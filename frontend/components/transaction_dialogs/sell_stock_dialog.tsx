@@ -2,6 +2,7 @@
 
 import { sellStock } from "@/database/stock_transactions"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
+import { playSound } from "@/lib/sounds"
 import { sharesFormat } from "@/lib/util"
 import PrimitiveDialog, {
 	type TDepot,
@@ -21,6 +22,7 @@ const handleStockSale: TTransactionHandler = async (
 		return { error: error, success: null }
 	}
 
+	playSound("sell")
 	return {
 		error: null,
 		success: {
