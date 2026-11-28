@@ -40,6 +40,7 @@ dbinit/02-types/details_provider.sql
 dbinit/02-types/profile_ref.sql
 dbinit/02-types/savings_period.sql
 dbinit/02-types/special_role.sql
+dbinit/02-types/asset_list_mode.sql
 dbinit/02-types/transaction_type.sql
 
 # --- 03-tables ---------------------------------------------------------------
@@ -51,6 +52,14 @@ dbinit/03-tables/api/asset_details.sql
 dbinit/03-tables/api/asset_prices.sql
 dbinit/03-tables/api/asset_prices_intraday.sql
 dbinit/03-tables/api/latest_prices.sql
+# spaces before depots.depots (depots.space_id FK + default public_space_id)
+dbinit/03-tables/users/spaces.sql
+dbinit/03-tables/users/space_memberships.sql
+dbinit/03-tables/users/space_admins.sql
+dbinit/03-tables/users/space_invites.sql
+dbinit/03-tables/users/space_asset_list.sql
+dbinit/03-tables/users/space_creation_keys.sql
+dbinit/04-functions/users/public_space_id.sql
 # default of depots.depots.name (reads no tables, so it can come first)
 dbinit/04-functions/depots/random_depot_name.sql
 dbinit/03-tables/depots/depots.sql
@@ -83,6 +92,10 @@ dbinit/04-functions/users/has_role.sql
 dbinit/04-functions/users/has_any_role.sql
 dbinit/04-functions/users/is_guest.sql
 dbinit/04-functions/users/is_superuser_session.sql
+dbinit/04-functions/users/space_of.sql
+dbinit/04-functions/users/current_space_id.sql
+dbinit/04-functions/users/can_manage_space.sql
+dbinit/04-functions/users/asset_allowed_in_space.sql
 dbinit/04-functions/users/get_all_profiles.sql
 dbinit/04-functions/users/grant_role.sql
 dbinit/04-functions/users/grant_teacher.sql
@@ -115,6 +128,8 @@ dbinit/04-functions/depots/buy_asset.sql
 dbinit/04-functions/depots/sell_asset.sql
 dbinit/04-functions/depots/execute_savings_plans.sql
 dbinit/04-functions/depots/is_depot_member.sql
+dbinit/04-functions/depots/can_manage_depot.sql
+dbinit/04-functions/depots/is_depot_visible.sql
 dbinit/04-functions/depots/new_depot_for_user.sql
 dbinit/04-functions/depots/delete_own_depot.sql
 dbinit/04-functions/depots/rename_depot.sql
@@ -195,6 +210,12 @@ dbinit/09-policies/users/lesson_progress.sql
 dbinit/09-policies/users/lesson_attempts.sql
 dbinit/09-policies/users/learner_stats.sql
 dbinit/09-policies/users/inactivity_warnings.sql
+dbinit/09-policies/users/spaces.sql
+dbinit/09-policies/users/space_memberships.sql
+dbinit/09-policies/users/space_admins.sql
+dbinit/09-policies/users/space_invites.sql
+dbinit/09-policies/users/space_asset_list.sql
+dbinit/09-policies/users/space_creation_keys.sql
 
 # --- 10-grants ---------------------------------------------------------------
 dbinit/10-grants/api/assets.sql
@@ -249,6 +270,8 @@ dbinit/10-grants/depots/upsert_savings_plan.sql
 dbinit/10-grants/depots/delete_savings_plan.sql
 dbinit/10-grants/depots/execute_savings_plans.sql
 dbinit/10-grants/depots/get_intraday_values.sql
+dbinit/10-grants/depots/can_manage_depot.sql
+dbinit/10-grants/depots/is_depot_visible.sql
 dbinit/10-grants/users/special_roles.sql
 dbinit/10-grants/users/profile.sql
 dbinit/10-grants/users/admin_overview.sql
@@ -281,6 +304,17 @@ dbinit/10-grants/users/record_lesson_completion.sql
 dbinit/10-grants/users/complete_lesson.sql
 dbinit/10-grants/users/tutorial_class_overview.sql
 dbinit/10-grants/users/tutorial_class_lessons.sql
+dbinit/10-grants/users/spaces.sql
+dbinit/10-grants/users/space_memberships.sql
+dbinit/10-grants/users/space_admins.sql
+dbinit/10-grants/users/space_invites.sql
+dbinit/10-grants/users/space_asset_list.sql
+dbinit/10-grants/users/space_creation_keys.sql
+dbinit/10-grants/users/public_space_id.sql
+dbinit/10-grants/users/space_of.sql
+dbinit/10-grants/users/current_space_id.sql
+dbinit/10-grants/users/can_manage_space.sql
+dbinit/10-grants/users/asset_allowed_in_space.sql
 
 # --- 11-config ---------------------------------------------------------------
 dbinit/11-config/config.sql

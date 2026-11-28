@@ -48,7 +48,7 @@ BEGIN
   -- =========================================================================
   -- TYPES  (02-types/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['public.assettype','public.priceprovider','public.detailsprovider','public.savingsperiod','depots.transactiontype','users.special_role','users.profile_ref'] LOOP
+  FOREACH _ IN ARRAY ARRAY['public.assettype','public.priceprovider','public.detailsprovider','public.savingsperiod','depots.transactiontype','users.special_role','users.profile_ref','users.asset_list_mode'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_type t JOIN pg_namespace s ON s.oid = t.typnamespace
@@ -59,7 +59,7 @@ BEGIN
   -- =========================================================================
   -- TABLES  (03-tables/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['api.assets','api.asset_prices','api.asset_prices_intraday','api.latest_prices','api.funds','api.fund_holdings','api.fund_countries','api.asset_details','depots.depots','depots.transactions','depots.holdings','depots.daily_values','depots.savings_plans','depots.savings_plans_budget','users.special_roles'] LOOP
+  FOREACH _ IN ARRAY ARRAY['api.assets','api.asset_prices','api.asset_prices_intraday','api.latest_prices','api.funds','api.fund_holdings','api.fund_countries','api.asset_details','depots.depots','depots.transactions','depots.holdings','depots.daily_values','depots.savings_plans','depots.savings_plans_budget','users.special_roles','users.spaces','users.space_memberships','users.space_admins','users.space_invites','users.space_asset_list','users.space_creation_keys'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
@@ -70,7 +70,7 @@ BEGIN
   -- =========================================================================
   -- ROW LEVEL SECURITY flags  (09-policies/ enable statements)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['api.assets','api.asset_prices','api.asset_prices_intraday','api.latest_prices','api.funds','api.fund_holdings','api.fund_countries','api.asset_details','depots.depots','depots.transactions','depots.holdings','depots.daily_values','depots.savings_plans','depots.savings_plans_budget','users.special_roles'] LOOP
+  FOREACH _ IN ARRAY ARRAY['api.assets','api.asset_prices','api.asset_prices_intraday','api.latest_prices','api.funds','api.fund_holdings','api.fund_countries','api.asset_details','depots.depots','depots.transactions','depots.holdings','depots.daily_values','depots.savings_plans','depots.savings_plans_budget','users.special_roles','users.spaces','users.space_memberships','users.space_admins','users.space_invites','users.space_asset_list','users.space_creation_keys'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
@@ -107,7 +107,7 @@ BEGIN
   -- =========================================================================
   -- FUNCTIONS + PROCEDURES  (04-functions/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.delete_own_depot','depots.rename_depot','users.on_auth_user_deleted','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats'] LOOP
+  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.delete_own_depot','depots.rename_depot','users.on_auth_user_deleted','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats','users.public_space_id','users.space_of','users.current_space_id','users.can_manage_space','users.asset_allowed_in_space','depots.can_manage_depot','depots.is_depot_visible'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
@@ -178,7 +178,7 @@ BEGIN
   -- =========================================================================
   -- INDEXES  (all explicitly-created indexes across 03-tables/ and 05-matviews/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['api.idx_asset_symbol','api.assets_symbol_trgm_idx','api.assets_name_trgm_idx','api.assets_description_trgm_idx','api.idx_asset_prices_asset_tstamp','api.idx_asset_prices_intraday_asset_tstamp','depots.idx_transaction_assets_depot','depots.idx_transaction_asset','depots.idx_transaction_depot','depots.idx_transactions_depot_asset_date','depots.idx_savings_assets_depot','depots.idx_savings_asset','depots.idx_savings_depot','depots.idx_holdings_asset'] LOOP
+  FOREACH _ IN ARRAY ARRAY['api.idx_asset_symbol','api.assets_symbol_trgm_idx','api.assets_name_trgm_idx','api.assets_description_trgm_idx','api.idx_asset_prices_asset_tstamp','api.idx_asset_prices_intraday_asset_tstamp','depots.idx_transaction_assets_depot','depots.idx_transaction_asset','depots.idx_transaction_depot','depots.idx_transactions_depot_asset_date','depots.idx_savings_assets_depot','depots.idx_savings_asset','depots.idx_savings_depot','depots.idx_holdings_asset','depots.idx_depots_space','users.spaces_one_public','users.idx_space_memberships_space','users.idx_space_admins_user'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
@@ -213,7 +213,13 @@ BEGIN
     'users.special_roles|Admins can update roles',
     'users.special_roles|Admins can insert roles',
     'users.special_roles|Admins can delete roles',
-    'users.special_roles|Teachers can view special roles'
+    'users.special_roles|Teachers can view special roles',
+    'users.spaces|Members and managers can read spaces',
+    'users.space_memberships|Own membership and managers can read space_memberships',
+    'users.space_admins|Own rows and managers can read space_admins',
+    'users.space_invites|Managers can read space_invites',
+    'users.space_asset_list|Members and managers can read space_asset_list',
+    'users.space_creation_keys|Admins can read space_creation_keys'
   ] LOOP
     n := n + 1;
     IF NOT EXISTS (
@@ -382,6 +388,18 @@ BEGIN
     fails := fails || ('SECURITY DEFINER without search_path: ' || _);
   END LOOP;
   n := n + 1;
+
+  -- =========================================================================
+  -- SPACES  (03-tables/users/spaces.sql public row, depots.space_id)
+  -- =========================================================================
+  n := n + 1;
+  IF (SELECT count(*) FROM users.spaces WHERE is_public) <> 1 THEN fails := fails || 'exactly one public space'; END IF;
+  n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'depots.depots'::regclass AND attname = 'space_id' AND attnotnull)
+    THEN fails := fails || 'depots.depots.space_id NOT NULL'; END IF;
+  n := n + 1;
+  IF has_function_privilege('authenticated', 'users.space_of(uuid)', 'EXECUTE')
+    THEN fails := fails || 'authenticated must not EXECUTE users.space_of'; END IF;
 
   -- =========================================================================
   -- SEED  (seed/assets.sql)

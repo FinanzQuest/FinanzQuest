@@ -2,6 +2,7 @@
 -- depots.depots
 -- Trigger depots.grant_default_budget is defined in
 -- 07-triggers/depots/grant_default_budget.sql
+-- Depends on: users.spaces, users.public_space_id (default of space_id)
 -- cash is derived state: depots.apply_ledger_delta keeps it equal to
 -- cash_start - SUM(expenses + commission) over the depot's transactions, so
 -- buy_asset can check it under the depot row lock. Never written elsewhere.
@@ -16,5 +17,12 @@ CREATE TABLE IF NOT EXISTS depots.depots (
   -- shown to users instead of the id; chosen at creation or random
   name       text      NOT NULL DEFAULT depots.random_depot_name()
              CONSTRAINT depots_name_length CHECK (char_length(btrim(name)) BETWEEN 1 AND 40),
+  -- the space the depot counts in (leaderboard, teacher views); moves with its
+  -- members. new_depot_for_user sets it to users.space_of(owner); the default
+  -- (public space) only covers direct inserts (maintenance, tests).
+  space_id   bigint    NOT NULL DEFAULT users.public_space_id()
+             CONSTRAINT depots_space_id_fkey REFERENCES users.spaces (id),
   CONSTRAINT Depots_pkey PRIMARY KEY (id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_depots_space ON depots.depots (space_id);
