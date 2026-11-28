@@ -5,8 +5,11 @@
 -- anon), users.can_manage_space (platform admin / space admin / stranger),
 -- read policies on the space tables, no client writes, depots.space_id via
 -- new_depot_for_user, depots.can_manage_depot / is_depot_visible and
--- users.asset_allowed_in_space. Tried as the client (role authenticated or
--- anon with JWT claims, as PostgREST runs it).
+-- users.asset_allowed_in_space; scoping (2026-12-16); lifecycle (2026-12-17):
+-- join / leave / remove / archive move members and depots, settings, invites,
+-- creation keys, users.create_space as service_role, depot values hidden
+-- across spaces. Tried as the client (role authenticated, anon or
+-- service_role with JWT claims, as PostgREST runs it).
 --
 -- One transaction, ROLLs BACK. Needs seeded api.assets ids 1 and 2.
 --
@@ -485,6 +488,273 @@ SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.transactions WHERE depot_i
   'execute_savings_plans skips plans on assets the space no longer allows');
 SELECT pg_temp.check(EXISTS (SELECT 1 FROM depots.transactions WHERE depot_id = :dc AND type = 'savings_plan' AND asset_id = 2),
   'execute_savings_plans still runs allowed plans');
+
+-- ===========================================================================
+-- Lifecycle (2026-12-17_spaces_lifecycle.sql)
+-- ===========================================================================
+-- More fixture: J1 (confirmed, J1@Schule.DE) and J2 (confirmed, other.de)
+-- with a public depot each, J3 unconfirmed. S1 admits schule.de only.
+INSERT INTO auth.users (id, is_anonymous, email, email_confirmed_at) VALUES
+  ('dddddddd-0000-0000-0000-0000000000a1', false, 'J1@Schule.DE', now()),
+  ('dddddddd-0000-0000-0000-0000000000a2', false, 'j2@other.de', now()),
+  ('dddddddd-0000-0000-0000-0000000000a3', false, 'j3@schule.de', NULL);
+\set j1 '''dddddddd-0000-0000-0000-0000000000a1'''
+\set j2 '''dddddddd-0000-0000-0000-0000000000a2'''
+\set j3 '''dddddddd-0000-0000-0000-0000000000a3'''
+SELECT pg_temp.check(NOT pg_temp.as_user(:j1, $$INSERT INTO ids VALUES ('j1', depots.new_depot_for_user('dddddddd-0000-0000-0000-0000000000a1'))$$)
+                 AND NOT pg_temp.as_user(:j2, $$INSERT INTO ids VALUES ('j2', depots.new_depot_for_user('dddddddd-0000-0000-0000-0000000000a2'))$$),
+  'J1 and J2 create (public) depots');
+\set dj1 '(SELECT v FROM ids WHERE k = ''j1'')'
+\set dj2 '(SELECT v FROM ids WHERE k = ''j2'')'
+UPDATE users.spaces SET allowed_email_domains = '{schule.de}' WHERE id = 990001;
+SELECT code AS s1code FROM users.space_invites WHERE space_id = 990001 \gset
+SELECT code AS s2code FROM users.space_invites WHERE space_id = 990002 \gset
+\set join1 'SELECT users.join_space(''' :s1code ''')'
+
+-- SQLSTATE of p_sql run as a role with JWT claims (NULL if it succeeds)
+CREATE FUNCTION pg_temp.err_role(p_role text, p_uid uuid, p_sql text) RETURNS text
+LANGUAGE plpgsql AS $$
+DECLARE v text;
+BEGIN
+  PERFORM set_config('request.jwt.claims',
+    json_strip_nulls(json_build_object('sub', p_uid, 'role', p_role))::text, true);
+  EXECUTE format('SET LOCAL ROLE %I', p_role);
+  BEGIN EXECUTE p_sql; EXCEPTION WHEN OTHERS THEN v := SQLSTATE || ' ' || SQLERRM; END;
+  EXECUTE 'RESET ROLE';
+  RETURN v;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- join_space / leave_space
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.check(pg_temp.err_as(:j2, :'join1') LIKE '42501%',
+  'join_space: email domain not allowed -> 42501');
+SELECT pg_temp.check(pg_temp.err_as(:g, :'join1') LIKE '42501%',
+  'join_space: guests cannot join');
+SELECT pg_temp.check(pg_temp.err_as(:j3, :'join1') LIKE '42501%',
+  'join_space: unconfirmed email cannot join');
+SELECT pg_temp.check(pg_temp.err_as(:j1, $$SELECT users.join_space('nope')$$) LIKE 'P0002%',
+  'join_space: unknown code -> P0002');
+SELECT pg_temp.check(pg_temp.err_role('anon', NULL, :'join1') LIKE '42501 permission denied%',
+  'join_space: anon has no EXECUTE');
+SELECT (pg_temp.val(:j1, :'join1')::bigint = 990001) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT space_id FROM users.space_memberships WHERE user_id = :j1) = 990001
+                 AND (SELECT space_id FROM depots.depots WHERE id = :dj1) = 990001,
+  'join_space: domain matches case-insensitively; membership set, depot moved');
+SELECT pg_temp.check(pg_temp.val(:a, 'SELECT count(*) FROM depots.depots WHERE id = ' || :'dj1')::int = 1
+                 AND pg_temp.val(:b, 'SELECT count(*) FROM depots.depots WHERE id = ' || :'dj1')::int = 0,
+  'join_space: the moved depot is visible in S1, no longer in public');
+SELECT pg_temp.check(pg_temp.err_as(:j1, :'join1') IS NULL,
+  'join_space: joining the same space again is a no-op');
+SELECT (pg_temp.err_as(:j1, 'SELECT users.leave_space()') IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND NOT EXISTS (SELECT 1 FROM users.space_memberships WHERE user_id = :j1)
+                 AND (SELECT space_id FROM depots.depots WHERE id = :dj1) = users.public_space_id(),
+  'leave_space: back to public, depot moved back');
+SELECT pg_temp.check(pg_temp.err_as(:x, 'SELECT users.set_space_invite_enabled(990001, false)') LIKE '42501%'
+                 AND pg_temp.err_as(:a, 'SELECT users.set_space_invite_enabled(990001, false)') LIKE '42501%'
+                 AND pg_temp.err_as(:p, 'SELECT users.set_space_invite_enabled(users.public_space_id(), true)') LIKE '22023%',
+  'set_space_invite_enabled: managers only, not for the public space');
+SELECT pg_temp.err_as(:t, 'SELECT users.set_space_invite_enabled(990001, false)') IS NULL AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND pg_temp.err_as(:j1, :'join1') LIKE 'P0002%'
+                 AND pg_temp.val(NULL, $$SELECT is_enabled FROM api.space_invite_info('$$ || :'s1code' || $$')$$)::boolean = false,
+  'set_space_invite_enabled: a paused invite cannot be used (P0002), same code');
+SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT users.set_space_invite_enabled(990001, true)') IS NULL,
+  'set_space_invite_enabled: space admin reopens the invite');
+
+-- ---------------------------------------------------------------------------
+-- remove_space_member
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.val(:j1, :'join1');
+SELECT pg_temp.check(pg_temp.err_as(:x, 'SELECT users.remove_space_member(990001, ' || :'j1' || ')') LIKE '42501%'
+                 AND pg_temp.err_as(:a, 'SELECT users.remove_space_member(990001, ' || :'j1' || ')') LIKE '42501%',
+  'remove_space_member: other space admins and members cannot');
+SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT users.remove_space_member(990001, ' || :'c' || ')') LIKE 'P0002%',
+  'remove_space_member: not a member of that space -> P0002');
+SELECT (pg_temp.err_as(:t, 'SELECT users.remove_space_member(990001, ' || :'j1' || ')') IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND NOT EXISTS (SELECT 1 FROM users.space_memberships WHERE user_id = :j1)
+                 AND (SELECT space_id FROM depots.depots WHERE id = :dj1) = users.public_space_id(),
+  'remove_space_member: space admin returns the member and their depot to public');
+
+-- ---------------------------------------------------------------------------
+-- settings, asset list, invite, my_space, space_invite_info
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.check(pg_temp.err_as(:x, $$SELECT users.update_space_settings(990001, 'X', '{}', enum_range(NULL::AssetType), 'blocklist')$$) LIKE '42501%',
+  'update_space_settings: other space admins cannot');
+SELECT (pg_temp.err_as(:t, $$SELECT users.update_space_settings(990001, ' Klasse 1b ', '{" @Schule.DE ","gym.de","schule.de"}', enum_range(NULL::AssetType), 'allowlist')$$) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT name || '|' || allowed_email_domains::text FROM users.spaces WHERE id = 990001) = 'Klasse 1b|{gym.de,schule.de}',
+  'update_space_settings: name trimmed, domains normalized');
+SELECT pg_temp.check(pg_temp.err_as(:t, $$SELECT users.update_space_settings(990001, 'K', '{"not a domain"}', enum_range(NULL::AssetType), 'allowlist')$$) IS NOT NULL,
+  'update_space_settings: invalid domains rejected');
+SELECT (pg_temp.err_as(:t, 'SELECT users.set_space_asset_list(990001, ''{1,2,2}'')') IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT array_agg(asset_id ORDER BY asset_id) FROM users.space_asset_list WHERE space_id = 990001) = '{1,2}'
+                 AND pg_temp.err_as(:t, 'SELECT users.set_space_asset_list(990001, ''{1,-5}'')') LIKE '22023%'
+                 AND pg_temp.err_as(:x, 'SELECT users.set_space_asset_list(990001, ''{}'')') LIKE '42501%',
+  'set_space_asset_list: replaces the list; unknown ids 22023; managers only');
+SELECT pg_temp.check(pg_temp.val(:a, 'SELECT id || ''|'' || is_public || ''|'' || is_admin || ''|'' || asset_list_mode || ''|'' || asset_ids::text FROM users.my_space()') = '990001|false|false|allowlist|{1,2}'
+                 AND pg_temp.val(:t, 'SELECT is_public || ''|'' || is_admin FROM users.my_space()') = 'true|false'
+                 AND pg_temp.val(:p, 'SELECT is_public || ''|'' || is_admin FROM users.my_space()') = 'true|true',
+  'my_space: own space with rules; is_admin only for its managers');
+SELECT pg_temp.check(pg_temp.val(NULL, $$SELECT name || '|' || allowed_email_domains::text || '|' || is_archived || '|' || is_enabled FROM api.space_invite_info('$$ || :'s1code' || $$')$$) = 'Klasse 1b|{gym.de,schule.de}|false|true'
+                 AND pg_temp.val(NULL, $$SELECT count(*) FROM api.space_invite_info('nope')$$)::int = 0,
+  'space_invite_info: anon sees name, domains and flags; nothing for unknown codes');
+SELECT pg_temp.check(pg_temp.err_as(:x, 'SELECT users.rotate_space_invite(990001)') LIKE '42501%'
+                 AND pg_temp.err_as(:p, 'SELECT users.rotate_space_invite(users.public_space_id())') LIKE '22023%',
+  'rotate_space_invite: managers only, not for the public space');
+SELECT pg_temp.val(:t, 'SELECT users.rotate_space_invite(990001)') AS s1new \gset
+SELECT pg_temp.check(:'s1new' <> :'s1code'
+                 AND pg_temp.err_as(:j1, :'join1') LIKE 'P0002%'
+                 AND pg_temp.err_as(:j1, 'SELECT users.join_space(''' || :'s1new' || ''')') IS NULL,
+  'rotate_space_invite: old code stops working, new one joins');
+SELECT pg_temp.val(:j1, 'SELECT users.leave_space()');
+
+-- ---------------------------------------------------------------------------
+-- depot values only for visible depots (leak fix)
+-- ---------------------------------------------------------------------------
+-- anon has no SELECT on aggregated_values
+\set vals_anon 'SELECT (SELECT count(*) FROM depots.values WHERE depot_id = %s) || ''|'' || (SELECT count(*) FROM depots.current_values WHERE depot_id = %s) || ''|'' || (SELECT count(*) FROM depots.get_intraday_values(%s))'
+\set vals 'SELECT (SELECT count(*) FROM depots.values WHERE depot_id = %s) || ''|'' || (SELECT count(*) FROM depots.current_values WHERE depot_id = %s) || ''|'' || (SELECT count(*) FROM depots.aggregated_values WHERE depot_id = %s) || ''|'' || (SELECT count(*) FROM depots.get_intraday_values(%s))'
+SELECT pg_temp.check(pg_temp.val(:a, format(:'vals', :dc, :dc, :dc, :dc)) = '0|0|0|0'
+                 AND pg_temp.val(:b, format(:'vals', :da, :da, :da, :da)) = '0|0|0|0'
+                 AND pg_temp.val(NULL, format(:'vals_anon', :da, :da, :da)) = '0|0|0',
+  'values / current_values / aggregated_values / get_intraday_values: other spaces'' depots hidden (anon too)');
+SELECT pg_temp.check(pg_temp.val(:c, format(:'vals', :dc, :dc, :dc, :dc)) ~ '^[1-9][0-9]*\|1\|1\|[1-9]'
+                 AND pg_temp.val(:a, format(:'vals', :dj2, :dj2, :dj2, :dj2)) = '0|0|0|0'
+                 AND pg_temp.val(NULL, format(:'vals_anon', :db, :db, :db)) ~ '^[1-9][0-9]*\|1\|[1-9]'
+                 AND pg_temp.val(:x, format(:'vals', :dc, :dc, :dc, :dc)) ~ '^[1-9][0-9]*\|1\|1\|[1-9]',
+  'depot values: own space, public depots for anon and managed spaces stay readable');
+SELECT pg_temp.check(pg_temp.err_as(:a, 'SELECT * FROM depots.visible_depots') LIKE '42501%',
+  'depots.visible_depots is internal (no client SELECT)');
+
+-- ---------------------------------------------------------------------------
+-- creation keys and create_space (service_role)
+-- ---------------------------------------------------------------------------
+\set k_rec    '''dddddddd-2222-0000-0000-000000000001'''
+\set k_rev    '''dddddddd-2222-0000-0000-000000000002'''
+\set k_exp    '''dddddddd-2222-0000-0000-000000000003'''
+\set k_unrec  '''dddddddd-2222-0000-0000-000000000004'''
+\set k_unrev  '''dddddddd-2222-0000-0000-000000000005'''
+SELECT pg_temp.check(pg_temp.err_as(:a, 'SELECT users.record_space_key(' || :'k_rec' || ', now() + interval ''1 day'', ''x'')') LIKE '42501%'
+                 AND pg_temp.err_as(:t, 'SELECT users.revoke_space_key(' || :'k_rec' || ')') LIKE '42501%',
+  'record_space_key / revoke_space_key: platform admins only');
+SELECT (pg_temp.err_as(:p, 'SELECT users.record_space_key(' || :'k_rec' || ', now() + interval ''1 day'', '' Klasse 9 '')') IS NULL
+                 AND pg_temp.err_as(:p, 'SELECT users.record_space_key(' || :'k_rev' || ', NULL)') IS NULL
+                 AND pg_temp.err_as(:p, 'SELECT users.record_space_key(' || :'k_exp' || ', now() + interval ''1 day'')') IS NULL
+                 AND pg_temp.err_as(:p, 'SELECT users.revoke_space_key(' || :'k_rev' || ')') IS NULL
+                 AND pg_temp.err_as(:p, 'SELECT users.revoke_space_key(' || :'k_unrev' || ')') IS NULL
+                 AND pg_temp.err_as(:p, 'SELECT users.record_space_key(' || :'k_rec' || ', NULL)') LIKE '23505%') AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT minted_by = :p AND note = 'Klasse 9' FROM users.space_creation_keys WHERE key_id = :k_rec),
+  'record_space_key / revoke_space_key: platform admin records and revokes (also unrecorded kids)');
+-- the recorded key K_exp expires
+UPDATE users.space_creation_keys SET expires_at = now() - interval '1 minute' WHERE key_id = :k_exp;
+
+\set cs 'SELECT space_id || ''|'' || invite_code FROM users.create_space(%L, %s, %L, ''Neue Klasse'', ''{schule.de}'', enum_range(NULL::AssetType), ''allowlist'', ''{1}'')'
+SELECT pg_temp.check(pg_temp.err_as(:j2, format(:'cs', :k_rec, 'NULL', :j2)) LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('anon', NULL, format(:'cs', :k_rec, 'NULL', :j2)) LIKE '42501 permission denied%',
+  'create_space: authenticated and anon have no EXECUTE');
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL, format(:'cs', :k_rec, 'NULL', :g)) LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, format(:'cs', :k_rec, 'NULL', :j3)) LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, format(:'cs', :k_rec, 'NULL', 'dddddddd-9999-0000-0000-000000000000')) LIKE '42501%',
+  'create_space: creator must exist, not be a guest and have a confirmed email');
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL, format(:'cs', :k_rev, 'NULL', :j2)) LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, format(:'cs', :k_unrev, 'NULL', :j2)) LIKE '42501%',
+  'create_space: revoked key fails (recorded or not)');
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL, format(:'cs', :k_exp, 'NULL', :j2)) LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, format(:'cs', :k_unrec, quote_literal(now() - interval '1 minute'), :j2)) LIKE '42501%',
+  'create_space: expired key fails (ledger expiry or token expiry)');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM users.spaces WHERE name = 'Neue Klasse'),
+  'create_space: failed calls leave no space behind');
+
+CREATE TEMP TABLE created (space_id bigint, invite_code text);
+GRANT ALL ON created TO service_role;
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL,
+         'INSERT INTO created SELECT * FROM users.create_space(' || :'k_rec' || ', NULL, ' || :'j2' || $$, ' Neue Klasse ', '{"@Schule.de"}', '{stock}', 'allowlist', '{1,1}')$$) IS NULL,
+  'create_space: service_role creates a space with a recorded key');
+SELECT space_id AS new_space, invite_code AS new_code FROM created \gset
+SELECT (
+  (SELECT s.name = 'Neue Klasse' AND s.allowed_email_domains = '{schule.de}' AND s.allowed_asset_types = '{stock}'
+          AND s.asset_list_mode = 'allowlist' AND s.created_by = :j2 FROM users.spaces s WHERE s.id = :new_space)) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+  AND (SELECT array_agg(asset_id) FROM users.space_asset_list WHERE space_id = :new_space) = '{1}'
+  AND EXISTS (SELECT 1 FROM users.space_admins WHERE space_id = :new_space AND user_id = :j2 AND is_owner)
+  AND (SELECT code FROM users.space_invites WHERE space_id = :new_space AND enabled) = :'new_code'
+  AND (SELECT space_id FROM users.space_memberships WHERE user_id = :j2) = :new_space
+  AND (SELECT space_id FROM depots.depots WHERE id = :dj2) = :new_space
+  AND (SELECT redeemed_by = :j2 AND space_id = :new_space AND redeemed_at IS NOT NULL
+       FROM users.space_creation_keys WHERE key_id = :k_rec),
+  'create_space: space, owner, invite, asset list; creator and depot moved in; key redeemed');
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL, format(:'cs', :k_rec, 'NULL', :j1)) LIKE '42501%',
+  'create_space: a redeemed key cannot be used again');
+SELECT (pg_temp.err_role('service_role', NULL, format(:'cs', :k_unrec, quote_literal(now() + interval '1 hour'), :j1)) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT redeemed_by = :j1 FROM users.space_creation_keys WHERE key_id = :k_unrec)
+                 AND pg_temp.err_role('service_role', NULL, format(:'cs', :k_unrec, 'NULL', :j1)) LIKE '42501%',
+  'create_space: an unrecorded (validly signed) key is redeemed once by inserting it');
+SELECT pg_temp.check(pg_temp.err_as(:p, 'SELECT users.revoke_space_key(' || :'k_rec' || ')') LIKE '22023%',
+  'revoke_space_key: redeemed keys cannot be revoked');
+
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL, 'SELECT * FROM depots.depots') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM depots.values') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM users.admin_overview') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM users.learner_overview') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM users.space_memberships') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM users.space_creation_keys') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM users.special_roles') LIKE '42501%',
+  'service_role: permission denied on depots and users tables / admin views');
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL, 'SELECT users.join_space(''x'')') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.archive_space(990001)') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.record_space_key(gen_random_uuid(), NULL)') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.set_user_space(gen_random_uuid(), 1)') LIKE '42501%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM users.get_admin_overview()') LIKE '42501%',
+  'service_role: no other space or admin functions');
+SELECT pg_temp.check(pg_temp.err_role('service_role', NULL, 'SELECT * FROM users.get_all_profiles()') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, $$SELECT users.has_role('admin')$$) LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.current_space_id()') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.public_space_id()') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.can_manage_space(990001)') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, $$SELECT users.grant_role(gen_random_uuid(), 'admin')$$) LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.revoke_teacher(gen_random_uuid())') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT users.my_space()') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT depots.is_depot_member(1)') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('service_role', NULL, 'SELECT * FROM api.space_invite_info(''x'')') LIKE '42501 permission denied%',
+  'service_role: get_all_profiles and other users / depots / api functions denied');
+SELECT pg_temp.check(NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.pronamespace IN ('api'::regnamespace, 'depots'::regnamespace, 'users'::regnamespace)
+      AND has_function_privilege('service_role', p.oid, 'EXECUTE')
+      AND p.oid <> 'users.create_space(uuid,timestamptz,uuid,text,text[],assettype[],users.asset_list_mode,bigint[])'::regprocedure),
+  'service_role: EXECUTE on users.create_space only');
+SELECT pg_temp.check(NOT (SELECT rolbypassrls OR rolinherit OR rolcanlogin FROM pg_roles WHERE rolname = 'service_role')
+                 AND pg_has_role('authenticator', 'service_role', 'MEMBER'),
+  'service_role: NOLOGIN NOINHERIT, no BYPASSRLS, switchable from authenticator');
+
+-- ---------------------------------------------------------------------------
+-- archive_space
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT users.archive_space(990002)') LIKE '42501%'
+                 AND pg_temp.err_as(:c, 'SELECT users.archive_space(990002)') LIKE '42501%'
+                 AND pg_temp.err_as(:p, 'SELECT users.archive_space(users.public_space_id())') LIKE '22023%',
+  'archive_space: managers only; the public space cannot be archived');
+SELECT (pg_temp.err_as(:x, 'SELECT users.archive_space(990002)') IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT archived_at IS NOT NULL FROM users.spaces WHERE id = 990002)
+                 AND NOT EXISTS (SELECT 1 FROM users.space_memberships WHERE space_id = 990002)
+                 AND NOT EXISTS (SELECT 1 FROM depots.depots WHERE space_id = 990002)
+                 AND (SELECT space_id FROM depots.depots WHERE id = :dc) = users.public_space_id()
+                 AND NOT (SELECT enabled FROM users.space_invites WHERE space_id = 990002),
+  'archive_space: archived, members and their depots back in public, invite disabled');
+SELECT pg_temp.check(pg_temp.val(NULL, $$SELECT is_archived || '|' || is_enabled FROM api.space_invite_info('$$ || :'s2code' || $$')$$) = 'true|false'
+                 AND pg_temp.err_as(:j1, 'SELECT users.join_space(''' || :'s2code' || ''')') LIKE 'P0002%'
+                 AND pg_temp.err_as(:x, 'SELECT users.rotate_space_invite(990002)') LIKE '22023%'
+                 AND pg_temp.err_as(:x, $$SELECT users.update_space_settings(990002, 'K', '{}', enum_range(NULL::AssetType), 'blocklist')$$) LIKE '22023%'
+                 AND pg_temp.err_as(:x, 'SELECT users.archive_space(990002)') IS NULL,
+  'archive_space: archived spaces cannot be joined or edited; archiving again is a no-op');
 
 \o
 \echo 'spaces.sql: ALL PASS'

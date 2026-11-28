@@ -7,6 +7,8 @@
 -- stored day before today, and the last stored day at least one month / one
 -- year ago (calendar-based; NULL when the history is shorter). Each previous
 -- value is a single backward primary-key probe into daily_values.
+-- Only depots the reader may see (via depots.current_values ->
+-- depots.visible_depots).
 -- =============================================================================
 
 CREATE OR REPLACE VIEW depots.aggregated_values AS

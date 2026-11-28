@@ -15,6 +15,13 @@ Schemas: `api`, `depots`, `users` (+ `auth` from GoTrue).
 - Existing DBs never re-run the manifest. Every schema change also needs a
   migration file in `migrations/` (rules load from `.claude/rules/db-migrations.md`).
 - RLS/roles/grants rules load from `.claude/rules/db-security.md`.
+- Functions in `api`/`depots`/`users` get no PUBLIC EXECUTE
+  (`10-grants/function_execute_defaults.sql`; `verify_schema.sql` fails
+  otherwise). Postgres still grants PUBLIC on create, so every new function's
+  grant file starts with `REVOKE EXECUTE ... FROM PUBLIC` and then grants the
+  roles that call it, including for functions used inside RLS policies, views
+  and column defaults (checked with the caller's rights). `service_role` may
+  only execute `users.create_space`.
 
 ## Commands
 - Fresh init: `docker compose up` runs `init.sh` (phase 1), then

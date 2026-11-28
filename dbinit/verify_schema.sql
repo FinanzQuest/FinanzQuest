@@ -81,7 +81,7 @@ BEGIN
   -- =========================================================================
   -- VIEWS  (06-views/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['depots.current_values','depots.values','depots.aggregated_values','users.profile','users.admin_overview','depots.depot_overview','depots.savings_plans_budget_overview','depots.savings_plans_with_asset','depots.leaderboard'] LOOP
+  FOREACH _ IN ARRAY ARRAY['depots.visible_depots','depots.current_values','depots.values','depots.aggregated_values','users.profile','users.admin_overview','depots.depot_overview','depots.savings_plans_budget_overview','depots.savings_plans_with_asset','depots.leaderboard'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
@@ -107,7 +107,7 @@ BEGIN
   -- =========================================================================
   -- FUNCTIONS + PROCEDURES  (04-functions/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.delete_own_depot','depots.rename_depot','users.on_auth_user_deleted','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats','users.public_space_id','users.space_of','users.current_space_id','users.can_manage_space','users.asset_allowed_in_space','depots.can_manage_depot','depots.is_depot_visible','users.space_members_overview'] LOOP
+  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.delete_own_depot','depots.rename_depot','users.on_auth_user_deleted','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats','users.public_space_id','users.space_of','users.current_space_id','users.can_manage_space','users.asset_allowed_in_space','depots.can_manage_depot','depots.is_depot_visible','users.space_members_overview','users.normalize_email_domains','users.set_user_space','users.join_space','users.leave_space','users.remove_space_member','users.update_space_settings','users.set_space_asset_list','users.rotate_space_invite','users.set_space_invite_enabled','users.archive_space','users.my_space','users.record_space_key','users.revoke_space_key','users.create_space','api.space_invite_info'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
@@ -235,7 +235,7 @@ BEGIN
   -- =========================================================================
   -- ROLES  (00-preauth auth_admin + 08-roles/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['auth_admin','anon','authenticated','authenticator','service_worker','view_refresher'] LOOP
+  FOREACH _ IN ARRAY ARRAY['auth_admin','anon','authenticated','authenticator','service_worker','view_refresher','service_role'] LOOP
     n := n + 1;
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = _) THEN fails := fails || 'role ' || _; END IF;
   END LOOP;
@@ -572,6 +572,54 @@ BEGIN
   n := n + 1;
   IF pg_get_viewdef('depots.leaderboard'::regclass) !~ 'current_space_id'
     THEN fails := fails || 'depots.leaderboard is scoped to users.current_space_id'::text; END IF;
+
+  -- =========================================================================
+  -- SPACES LIFECYCLE  (2026-12-17_spaces_lifecycle.sql)
+  -- =========================================================================
+  n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role' AND NOT rolbypassrls AND NOT rolinherit AND NOT rolcanlogin)
+    THEN fails := fails || 'role service_role (NOLOGIN NOINHERIT, no BYPASSRLS)'::text;
+  ELSE
+    IF NOT pg_has_role('authenticator', 'service_role', 'MEMBER')
+      THEN fails := fails || 'membership: service_role granted to authenticator'::text; END IF;
+    IF NOT has_function_privilege('service_role', 'users.create_space(uuid,timestamptz,uuid,text,text[],assettype[],users.asset_list_mode,bigint[])', 'EXECUTE')
+      THEN fails := fails || 'grant EXECUTE users.create_space to service_role'::text; END IF;
+    IF has_schema_privilege('service_role', 'depots', 'USAGE')
+      THEN fails := fails || 'service_role must not have USAGE on schema depots'::text; END IF;
+  END IF;
+  n := n + 1;
+  IF has_function_privilege('authenticated', 'users.create_space(uuid,timestamptz,uuid,text,text[],assettype[],users.asset_list_mode,bigint[])', 'EXECUTE')
+     OR has_function_privilege('anon', 'users.create_space(uuid,timestamptz,uuid,text,text[],assettype[],users.asset_list_mode,bigint[])', 'EXECUTE')
+    THEN fails := fails || 'clients must not EXECUTE users.create_space'::text; END IF;
+  n := n + 1;
+  IF EXISTS (SELECT 1 FROM pg_proc p
+             WHERE p.pronamespace IN ('api'::regnamespace, 'depots'::regnamespace, 'users'::regnamespace)
+               AND (p.proacl IS NULL OR EXISTS (SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee = 0)))
+    THEN fails := fails || 'functions in api/depots/users must not be PUBLIC-executable'::text; END IF;
+  n := n + 1;
+  IF EXISTS (SELECT 1 FROM pg_proc p
+             WHERE p.pronamespace IN ('api'::regnamespace, 'depots'::regnamespace, 'users'::regnamespace)
+               AND has_function_privilege('service_role', p.oid, 'EXECUTE')
+               AND p.oid <> 'users.create_space(uuid,timestamptz,uuid,text,text[],assettype[],users.asset_list_mode,bigint[])'::regprocedure)
+    THEN fails := fails || 'service_role may EXECUTE only users.create_space'::text; END IF;
+  n := n + 1;
+  IF has_function_privilege('authenticated', 'users.set_user_space(uuid,bigint)', 'EXECUTE')
+    THEN fails := fails || 'authenticated must not EXECUTE users.set_user_space'::text; END IF;
+  n := n + 1;
+  IF NOT has_function_privilege('anon', 'api.space_invite_info(text)', 'EXECUTE')
+    THEN fails := fails || 'grant EXECUTE api.space_invite_info to anon'::text; END IF;
+  n := n + 1;
+  IF has_table_privilege('authenticated', 'depots.visible_depots', 'SELECT')
+     OR has_table_privilege('anon', 'depots.visible_depots', 'SELECT')
+    THEN fails := fails || 'clients must not SELECT depots.visible_depots'::text; END IF;
+  FOREACH _ IN ARRAY ARRAY['depots.current_values', 'depots.values'] LOOP
+    n := n + 1;
+    IF pg_get_viewdef(_::regclass) !~ 'visible_depots'
+      THEN fails := fails || (_ || ' is filtered by depots.visible_depots'); END IF;
+  END LOOP;
+  n := n + 1;
+  IF (SELECT prosrc FROM pg_proc WHERE oid = 'depots.get_intraday_values(bigint,timestamptz)'::regprocedure) !~ 'is_depot_visible'
+    THEN fails := fails || 'depots.get_intraday_values checks depots.is_depot_visible'::text; END IF;
 
   -- =========================================================================
   -- RESULT
