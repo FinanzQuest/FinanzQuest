@@ -11,7 +11,14 @@ export interface EventDraft {
 	title: string
 	body: string
 	source_url: string
+	kind: string
 }
+
+const EVENT_KINDS = [
+	{ value: "news", label: "Nachricht" },
+	{ value: "macro", label: "Makro" },
+	{ value: "company", label: "Unternehmen" },
+]
 
 export function EventsEditor({
 	events,
@@ -52,6 +59,20 @@ export function EventsEditor({
 							</Field>
 						</div>
 						<Field>
+							<FieldLabel>Art</FieldLabel>
+							<select
+								className="h-9 w-fit rounded-md border bg-transparent px-3 text-sm"
+								value={e.kind}
+								onChange={ev => patch(i, { kind: ev.target.value })}
+							>
+								{EVENT_KINDS.map(k => (
+									<option key={k.value} value={k.value}>
+										{k.label}
+									</option>
+								))}
+							</select>
+						</Field>
+						<Field>
 							<FieldLabel>Text</FieldLabel>
 							<Textarea
 								value={e.body}
@@ -85,7 +106,13 @@ export function EventsEditor({
 				onClick={() =>
 					onChange([
 						...events,
-						{ event_date: defaultDate, title: "", body: "", source_url: "" },
+						{
+							event_date: defaultDate,
+							title: "",
+							body: "",
+							source_url: "",
+							kind: "news",
+						},
 					])
 				}
 			>

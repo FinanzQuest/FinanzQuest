@@ -29,7 +29,7 @@ REVOKE EXECUTE ON FUNCTION depots.record_scenario_pause(uuid, bigint, boolean, t
 REVOKE EXECUTE ON FUNCTION depots.record_scenario_trade(uuid, bigint, text, numeric, numeric, timestamptz) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION depots.record_scenario_abandon(uuid, bigint, timestamptz)          FROM PUBLIC;
 
--- Evaluation and rewards (2026-12-22_scenario_rewards.sql)
+-- Evaluation and rewards (2026-12-20_scenarios.sql)
 REVOKE EXECUTE ON FUNCTION depots.finish_scenario_run(bigint, bigint)                       FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION depots.get_scenario_result(bigint)                               FROM PUBLIC;
 GRANT  EXECUTE ON FUNCTION depots.finish_scenario_run(bigint, bigint)                       TO authenticated;

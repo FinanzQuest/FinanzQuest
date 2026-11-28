@@ -113,9 +113,9 @@ export async function duplicateScenario(
 	])
 	if (sc.error || !sc.data) return fail("Dieses Szenario gibt es nicht (mehr).")
 	const s = sc.data
-	const created = await db
-		.from("scenarios")
-		.insert({
+	// atomic: scenario, rules and events in one transaction
+	const { data: newId, error } = await db.rpc("save_scenario", {
+		p_scenario: {
 			title: `${s.title} (Kopie)`,
 			summary: s.summary,
 			description_md: s.description_md,
@@ -129,41 +129,26 @@ export async function duplicateScenario(
 			min_bonus_score: s.min_bonus_score,
 			reward_virtual_cash: s.reward_virtual_cash,
 			bonus_virtual_cash: s.bonus_virtual_cash,
-		})
-		.select("id")
-		.single()
-	if (created.error || !created.data)
-		return fail(created.error ? mapError(created.error) : GENERIC)
-	const newId = created.data.id
-	if (rules.data?.length) {
-		const { error } = await db.from("scenario_rules").insert(
-			rules.data.map(r => ({
-				scenario_id: newId,
-				kind: r.kind,
-				from_date: r.from_date,
-				to_date: r.to_date,
-				min_value: r.min_value,
-				max_value: r.max_value,
-				weight: r.weight,
-				feedback_ok: r.feedback_ok,
-				feedback_fail: r.feedback_fail,
-			}))
-		)
-		if (error) return fail(mapError(error))
-	}
-	if (events.data?.length) {
-		const { error } = await db.from("scenario_events").insert(
-			events.data.map(e => ({
-				scenario_id: newId,
-				event_date: e.event_date,
-				title: e.title,
-				body: e.body,
-				source_url: e.source_url,
-				kind: e.kind,
-			}))
-		)
-		if (error) return fail(mapError(error))
-	}
+		},
+		p_rules: (rules.data ?? []).map(r => ({
+			kind: r.kind,
+			from_date: r.from_date,
+			to_date: r.to_date,
+			min_value: r.min_value,
+			max_value: r.max_value,
+			weight: r.weight,
+			feedback_ok: r.feedback_ok,
+			feedback_fail: r.feedback_fail,
+		})),
+		p_events: (events.data ?? []).map(e => ({
+			event_date: e.event_date,
+			title: e.title,
+			body: e.body,
+			source_url: e.source_url,
+			kind: e.kind,
+		})),
+	})
+	if (error || newId === null) return fail(error ? mapError(error) : GENERIC)
 	revalidatePath("/admin/scenarios")
 	return { res: { id: newId }, error: null }
 }

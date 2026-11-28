@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
 	CartesianGrid,
 	Line,
@@ -11,7 +11,7 @@ import {
 	YAxis,
 } from "recharts"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
@@ -36,21 +36,27 @@ export function ResultScreen({
 	const [error, setError] = useState<string | null>(null)
 	const started = useRef(false)
 
-	useEffect(() => {
-		if (started.current) return
-		started.current = true
+	const load = useCallback(() => {
+		setError(null)
 		finishScenario(runId).then(({ res, error }) => {
 			if (res) setData(res)
 			else setError(error)
 		})
 	}, [runId])
 
+	useEffect(() => {
+		if (started.current) return
+		started.current = true
+		load()
+	}, [load])
+
 	if (error) {
 		return (
-			<div className="mx-auto max-w-3xl p-4 md:p-8">
+			<div className="mx-auto flex max-w-3xl flex-col items-start gap-3 p-4 md:p-8">
 				<p role="alert" className="text-destructive">
 					{error}
 				</p>
+				<Button onClick={load}>Erneut versuchen</Button>
 			</div>
 		)
 	}

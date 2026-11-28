@@ -12,7 +12,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getServerClient } from "@/lib/auth"
+import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { dayFormat } from "@/lib/util"
 import { scenarioClient } from "./_lib/db_types"
@@ -39,7 +39,9 @@ export default function Page() {
 async function Catalog() {
 	// per user: the auth client reads the clock before the cookies
 	await connection()
-	const client = scenarioClient(await getServerClient())
+	const auth = await getServerClient()
+	const { user } = await getUser()
+	const client = scenarioClient(auth)
 	const [scenarios, runs, rewards] = await Promise.all([
 		client
 			.from("scenarios")
@@ -50,8 +52,13 @@ async function Catalog() {
 			.order("id"),
 		client
 			.from("scenario_runs")
-			.select("id, scenario_id, status")
-			.eq("status", "running"),
+			.select("id, scenario_id, status, strategy_score")
+			// admins can read every run: only the own ones count
+			.eq("user_id", user?.id ?? "")
+			// running, or finished lazily without score/rewards yet
+			.in("status", ["running", "finished"])
+			.is("strategy_score", null)
+			.order("id"),
 		client
 			.from("scenario_rewards")
 			.select("scenario_id, kind, virtual_amount, paid_at"),
@@ -70,14 +77,13 @@ async function Catalog() {
 			<p className="text-muted-foreground">Noch keine Szenarien verfügbar.</p>
 		)
 	}
-	const runByScenario = new Map(
-		(runs.data ?? []).map(r => [r.scenario_id, r.id])
-	)
+	const runByScenario = new Map((runs.data ?? []).map(r => [r.scenario_id, r]))
 
 	return (
 		<div className="grid gap-4 md:grid-cols-2">
 			{list.map(s => {
-				const runId = runByScenario.get(s.id)
+				const run = runByScenario.get(s.id)
+				const runId = run?.id
 				const earned = (rewards.data ?? []).filter(r => r.scenario_id === s.id)
 				return (
 					<Card key={s.id}>
@@ -120,7 +126,11 @@ async function Catalog() {
 										: `/scenarios/${s.id}`
 								}
 							>
-								{runId ? "Fortsetzen" : "Ansehen"}
+								{!run
+									? "Ansehen"
+									: run.status === "running"
+										? "Fortsetzen"
+										: "Ergebnis ansehen"}
 							</Link>
 						</CardFooter>
 					</Card>

@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS depots.scenarios (
   virtual_start_cash  numeric NOT NULL DEFAULT 10000 CHECK (virtual_start_cash > 0),
   start_exposure      numeric NOT NULL DEFAULT 0 CHECK (start_exposure BETWEEN 0 AND 1),
   min_return          numeric NOT NULL DEFAULT 0,
-  min_bonus_score     numeric NOT NULL DEFAULT 0.8 CHECK (min_bonus_score BETWEEN 0 AND 1),
+  min_bonus_score     numeric NOT NULL DEFAULT 0.8 CHECK (min_bonus_score > 0 AND min_bonus_score <= 1),
   reward_virtual_cash numeric NOT NULL DEFAULT 0 CHECK (reward_virtual_cash >= 0),
   bonus_virtual_cash  numeric NOT NULL DEFAULT 0 CHECK (bonus_virtual_cash >= 0),
   status              text    NOT NULL DEFAULT 'draft'

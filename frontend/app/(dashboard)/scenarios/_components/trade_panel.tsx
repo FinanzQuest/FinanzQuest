@@ -6,15 +6,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
-import { sharesFormat } from "@/lib/util"
+import {
+	floorTo,
+	formatDecimalInput,
+	parseDecimalInput,
+	sharesFormat,
+} from "@/lib/util"
 import type { ScenarioRunState } from "../_lib/db_types"
 import { tradeScenario } from "../actions"
 
 const PERCENTS = [25, 50, 75, 100]
 
 function parseAmount(text: string): number | null {
-	const n = Number(text.trim().replace(",", "."))
-	return Number.isFinite(n) && n > 0 ? n : null
+	const n = parseDecimalInput(text)
+	return n !== null && n > 0 ? n : null
 }
 
 export function TradePanel({
@@ -44,8 +49,8 @@ export function TradePanel({
 		const v = (base * pct) / 100
 		setText(
 			side === "buy"
-				? (Math.floor(v * 100) / 100).toString().replace(".", ",")
-				: v.toString().replace(".", ",")
+				? formatDecimalInput(floorTo(v, 2), 2)
+				: formatDecimalInput(floorTo(v, 6), 6)
 		)
 	}
 

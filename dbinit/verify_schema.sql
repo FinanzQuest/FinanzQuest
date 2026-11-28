@@ -531,7 +531,7 @@ BEGIN
     THEN fails := fails || 'timescale job users.cleanup_inactive'; END IF;
 
   -- =========================================================================
-  -- SCENARIOS  (2026-12-20_scenarios_catalog.sql, 2026-12-21_scenario_runs.sql, 2026-12-22_scenario_rewards.sql)
+  -- SCENARIOS  (2026-12-20_scenarios.sql)
   -- =========================================================================
   FOREACH _ IN ARRAY ARRAY['depots.scenarios','depots.scenario_days','depots.scenario_rules','depots.scenario_events',
                            'depots.scenario_runs','depots.scenario_trades','depots.scenario_rewards'] LOOP
@@ -571,11 +571,16 @@ BEGIN
     THEN fails := fails || 'policy Admins read scenario_runs'; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'depots' AND indexname = 'uq_scenario_runs_running')
     THEN fails := fails || 'index depots.uq_scenario_runs_running'; END IF;
+  n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'depots.scenarios'::regclass
+                 AND conname = 'scenarios_min_bonus_score_check' AND pg_get_constraintdef(oid) LIKE '%min_bonus_score > (0)::numeric%')
+    THEN fails := fails || 'check min_bonus_score > 0'; END IF;
   -- client RPCs: EXECUTE for authenticated only, SECURITY DEFINER
   FOREACH _ IN ARRAY ARRAY['depots.publish_scenario(bigint)','depots.save_scenario(jsonb,jsonb,jsonb)','depots.start_scenario_run(bigint)',
                            'depots.get_scenario_state(bigint,integer)','depots.set_scenario_paused(bigint,boolean)',
                            'depots.trade_scenario(bigint,text,numeric,numeric)','depots.abandon_scenario_run(bigint)',
-                           'depots.finish_scenario_run(bigint,bigint)','depots.get_scenario_result(bigint)'] LOOP
+                           'depots.finish_scenario_run(bigint,bigint)','depots.get_scenario_result(bigint)',
+                           'depots.scenario_run_counts()'] LOOP
     n := n + 1;
     IF NOT has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
       THEN fails := fails || ('EXECUTE for authenticated only: ' || _); END IF;

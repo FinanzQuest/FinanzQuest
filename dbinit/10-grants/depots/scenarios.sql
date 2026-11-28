@@ -15,6 +15,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON depots.scenario_events TO authenticated;
 REVOKE EXECUTE ON FUNCTION depots.publish_scenario(bigint) FROM PUBLIC;
 GRANT  EXECUTE ON FUNCTION depots.publish_scenario(bigint) TO authenticated;
 
--- Admin editor: atomic save (2026-12-23_scenario_admin.sql)
+-- Admin editor: atomic save (2026-12-20_scenarios.sql)
 REVOKE EXECUTE ON FUNCTION depots.save_scenario(jsonb, jsonb, jsonb) FROM PUBLIC;
 GRANT  EXECUTE ON FUNCTION depots.save_scenario(jsonb, jsonb, jsonb) TO authenticated;
+
+-- Admin run counts per scenario (checks the admin role itself)
+REVOKE EXECUTE ON FUNCTION depots.scenario_run_counts() FROM PUBLIC;
+GRANT  EXECUTE ON FUNCTION depots.scenario_run_counts() TO authenticated;

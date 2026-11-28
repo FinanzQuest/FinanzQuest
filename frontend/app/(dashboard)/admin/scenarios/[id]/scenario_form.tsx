@@ -217,6 +217,7 @@ export function ScenarioForm({
 			title: e.title,
 			body: e.body,
 			source_url: e.source_url ?? "",
+			kind: e.kind,
 		}))
 	)
 
@@ -276,6 +277,7 @@ export function ScenarioForm({
 					title: e.title,
 					body: e.body,
 					source_url: e.source_url || null,
+					kind: e.kind,
 				})),
 			})
 			if (error || !res) {

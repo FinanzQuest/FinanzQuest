@@ -35,23 +35,39 @@ export function ScenarioPlayer({
 		initial.days.length ? initial.days[initial.days.length - 1].day_index : -1
 	)
 
-	const refresh = useCallback(async () => {
-		const { res, error } = await fetchScenarioState(
-			run.id,
-			lastIndex.current >= 0 ? lastIndex.current : null
-		)
-		if (!res) {
-			setError(error)
-			return
-		}
-		setError(null)
-		if (res.days.length) {
-			lastIndex.current = res.days[res.days.length - 1].day_index
-			setDays(prev => [...prev, ...res.days])
-		}
-		setRun(res.run)
-		setTrades(res.trades)
-		setEvents(res.events)
+	// one refresh at a time: overlapping polls would append the same days twice
+	const inFlight = useRef<Promise<void> | null>(null)
+
+	const refresh = useCallback(() => {
+		if (inFlight.current) return inFlight.current
+		const p = (async () => {
+			const { res, error } = await fetchScenarioState(
+				run.id,
+				lastIndex.current >= 0 ? lastIndex.current : null
+			)
+			if (!res) {
+				setError(error)
+				return
+			}
+			setError(null)
+			if (res.days.length) {
+				lastIndex.current = Math.max(
+					lastIndex.current,
+					res.days[res.days.length - 1].day_index
+				)
+				setDays(prev => {
+					const seen = new Set(prev.map(d => d.day_index))
+					return [...prev, ...res.days.filter(d => !seen.has(d.day_index))]
+				})
+			}
+			setRun(res.run)
+			setTrades(res.trades)
+			setEvents(res.events)
+		})().finally(() => {
+			inFlight.current = null
+		})
+		inFlight.current = p
+		return p
 	}, [run.id])
 
 	const running = run.status === "running"

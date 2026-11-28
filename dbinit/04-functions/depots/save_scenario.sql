@@ -11,7 +11,8 @@
 --               bonus_virtual_cash.
 --   p_rules     jsonb array (kind, from_date, to_date, min_value, max_value,
 --               weight, feedback_ok, feedback_fail; "id" for existing rules).
---   p_events    jsonb array (event_date, title, body, source_url).
+--   p_events    jsonb array (event_date, title, body, source_url, kind; kind
+--               defaults to 'news').
 -- Draft: everything is written, rules replaced. Published/archived: only
 -- title, summary, description_md and the reward amounts of the scenario and
 -- the feedback texts of existing rules (the guard triggers enforce this too).
@@ -122,9 +123,10 @@ BEGIN
   END IF;
 
   DELETE FROM depots.scenario_events WHERE scenario_id = v_id;
-  INSERT INTO depots.scenario_events (scenario_id, event_date, title, body, source_url)
+  INSERT INTO depots.scenario_events (scenario_id, event_date, title, body, source_url, kind)
   SELECT v_id, (x ->> 'event_date')::date, x ->> 'title',
-         COALESCE(x ->> 'body', ''), NULLIF(x ->> 'source_url', '')
+         COALESCE(x ->> 'body', ''), NULLIF(x ->> 'source_url', ''),
+         COALESCE(NULLIF(x ->> 'kind', ''), 'news')
   FROM jsonb_array_elements(p_events) x;
 
   RETURN v_id;

@@ -280,3 +280,31 @@ export const sharesFormat = Intl.NumberFormat("de-DE", {
 	minimumFractionDigits: 0,
 	maximumFractionDigits: 4,
 })
+
+/** Rounds down to `digits` decimals; the epsilon absorbs float noise (0.29 * 100 = 28.999...). */
+export function floorTo(value: number, digits: number): number {
+	const f = 10 ** digits
+	return Math.floor(value * f + 1e-9) / f
+}
+
+/** Rounds up to `digits` decimals, with the same float tolerance as `floorTo`. */
+export function ceilTo(value: number, digits: number): number {
+	const f = 10 ** digits
+	return Math.ceil(value * f - 1e-9) / f
+}
+
+/** Parses a user-typed decimal ("1,5" or "1.5"); null if empty or not a number. */
+export function parseDecimalInput(text: string): number | null {
+	const t = text.trim().replace(",", ".")
+	if (t === "") return null
+	const n = Number(t)
+	return Number.isFinite(n) ? n : null
+}
+
+/** Formats a number for a text input: de-DE decimal comma, no grouping. */
+export function formatDecimalInput(value: number, maxDigits: number): string {
+	return value.toLocaleString("de-DE", {
+		useGrouping: false,
+		maximumFractionDigits: maxDigits,
+	})
+}

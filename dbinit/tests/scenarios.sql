@@ -580,6 +580,78 @@ SELECT pg_temp.check(
   AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000005', 'SELECT count(*) FROM depots.scenario_runs') > 0,
   'admin counts all scenario_runs, a student sees only their own');
 
+-- ===========================================================================
+-- Review fixes: rule moves, event kind, reward gates, run counts
+-- ===========================================================================
+-- (5) a rule cannot be moved from a draft into a published scenario
+SELECT pg_temp.check(pg_temp.sqlstate_of(format(
+  'UPDATE depots.scenario_rules SET scenario_id = 9906 WHERE id = (SELECT min(id) FROM depots.scenario_rules WHERE scenario_id = %s)', :sid)) = '55000'
+  AND (SELECT count(*) FROM depots.scenario_rules WHERE scenario_id = :sid) = 2,
+  'rules guard: moving a rule into a published scenario -> 55000');
+
+-- (6) event kind survives save_scenario; default news
+SELECT set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT depots.save_scenario(
+  json_build_object('id', :sid, 'title', 'Saved 3', 'asset_id', 990001, 'start_date', '2031-03-01', 'end_date', '2031-03-30',
+                    'seconds_per_day', 2, 'virtual_start_cash', 5000, 'start_exposure', 0.5, 'min_return', 0,
+                    'min_bonus_score', 0.8, 'reward_virtual_cash', 10, 'bonus_virtual_cash', 5)::jsonb,
+  '[]',
+  '[{"event_date":"2031-03-05","title":"M","kind":"macro"},{"event_date":"2031-03-06","title":"C","kind":"company"},{"event_date":"2031-03-07","title":"N"}]') AS sid3 \gset
+RESET ROLE;
+SELECT pg_temp.check((SELECT string_agg(kind, ',' ORDER BY event_date) FROM depots.scenario_events WHERE scenario_id = :sid3) = 'macro,company,news',
+  'save_scenario keeps the event kind (default news)');
+
+-- (7) min_bonus_score must be > 0
+SELECT pg_temp.check(pg_temp.sqlstate_of(
+  $$INSERT INTO depots.scenarios (title, asset_id, start_date, end_date, min_bonus_score) VALUES ('x', 990001, '2031-03-01', '2031-03-30', 0)$$) = '23514',
+  'min_bonus_score = 0 is rejected');
+
+-- (7) reward gates. 9907: start_exposure 0, min_return -0.5 (so only the trade gate matters),
+-- no rules. 9908: fully invested, min_return 0.1 = the exact return of holding.
+INSERT INTO depots.scenarios (id, title, asset_id, start_date, end_date, seconds_per_day, start_exposure,
+                              min_return, reward_virtual_cash, bonus_virtual_cash)
+OVERRIDING SYSTEM VALUE VALUES
+  (9907, 'Passive', 990003, '2031-03-01', '2031-03-30', 10, 0, -0.5, 100, 50),
+  (9908, 'Strict',  990003, '2031-03-01', '2031-03-30', 10, 1, 0.1, 100, 50);
+SELECT set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT depots.publish_scenario(9907);
+SELECT depots.publish_scenario(9908);
+RESET ROLE;
+DELETE FROM depots.scenario_rewards;
+
+-- passive (no trade, start_exposure 0): no base reward; no rules: no bonus
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000005', 9907, timestamptz '2031-08-01 12:00:00+00') AS run_np \gset
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', :run_np, NULL, timestamptz '2031-08-01 12:05:00+00') AS fin \gset
+SELECT pg_temp.check(jsonb_array_length(:'fin'::jsonb -> 'earned') = 0
+  AND NOT EXISTS (SELECT 1 FROM depots.scenario_rewards WHERE scenario_id = 9907),
+  'doing nothing with start_exposure 0 earns neither base nor bonus');
+
+-- trader (buys on day 0, +10%): base earned, bonus not (no rules)
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000006', 9907, timestamptz '2031-08-02 12:00:00+00') AS run_tr \gset
+SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000006', :run_tr, 'buy', NULL, NULL, timestamptz '2031-08-02 12:00:01+00');
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000006', :run_tr, NULL, timestamptz '2031-08-02 12:05:00+00') AS fin \gset
+SELECT pg_temp.check((:'fin'::jsonb #>> '{earned,0,kind}') = 'base' AND jsonb_array_length(:'fin'::jsonb -> 'earned') = 1
+  AND (SELECT count(*) FROM depots.scenario_rewards WHERE scenario_id = 9907 AND kind = 'bonus') = 0,
+  'a user trade earns the base reward; no rules -> no bonus');
+
+-- return exactly min_return: strict > means no base
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000005', 9908, timestamptz '2031-08-03 12:00:00+00') AS run_eq \gset
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', :run_eq, NULL, timestamptz '2031-08-03 12:05:00+00') AS fin \gset
+SELECT pg_temp.check(abs((:'fin'::jsonb ->> 'return')::numeric - 0.1) < 1e-9
+  AND jsonb_array_length(:'fin'::jsonb -> 'earned') = 0,
+  'return equal to min_return earns no base reward (strict)');
+
+-- (8) run counts: admin only, grouped
+SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', 'SELECT * FROM depots.scenario_run_counts()') = '42501'
+  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000001', 'SELECT count(*) FROM depots.scenario_run_counts()')
+      = (SELECT count(DISTINCT scenario_id) FROM depots.scenario_runs)
+  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000001', 'SELECT sum(runs) FROM depots.scenario_run_counts()')
+      = (SELECT count(*) FROM depots.scenario_runs)
+  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000001', 'SELECT runs FROM depots.scenario_run_counts() WHERE scenario_id = 9907') = 2,
+  'scenario_run_counts: admin only, grouped per scenario');
+
 \o
 \echo 'scenarios.sql: ALL PASS'
 ROLLBACK;

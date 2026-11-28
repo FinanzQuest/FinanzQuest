@@ -4,7 +4,7 @@ import { connection } from "next/server"
 import { Suspense } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getServerClient } from "@/lib/auth"
+import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { dayFormat, numberFormat } from "@/lib/util"
 import { StartButton } from "../_components/start_button"
@@ -37,6 +37,8 @@ async function Intro({ params }: { params: Params }) {
 	if (!Number.isInteger(id)) notFound()
 
 	const client = await getServerClient()
+	const { user } = await getUser()
+	if (!user) notFound()
 	const db = scenarioClient(client)
 	const { data: scenario } = await db
 		.from("scenarios")
@@ -55,9 +57,15 @@ async function Intro({ params }: { params: Params }) {
 			.maybeSingle(),
 		db
 			.from("scenario_runs")
-			.select("id, scenario_id, status")
+			.select("id, scenario_id, status, strategy_score")
 			.eq("scenario_id", id)
-			.eq("status", "running")
+			// admins can read every run: only the own ones count
+			.eq("user_id", user.id)
+			// running, or finished lazily without score/rewards yet
+			.in("status", ["running", "finished"])
+			.is("strategy_score", null)
+			.order("id", { ascending: false })
+			.limit(1)
 			.maybeSingle(),
 	])
 
@@ -103,7 +111,7 @@ async function Intro({ params }: { params: Params }) {
 					className={buttonVariants({ variant: "default" })}
 					href={`/scenarios/${id}/run/${run.id}`}
 				>
-					Fortsetzen
+					{run.status === "running" ? "Fortsetzen" : "Ergebnis ansehen"}
 				</Link>
 			) : (
 				<StartButton scenarioId={id} />

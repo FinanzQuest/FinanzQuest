@@ -55,10 +55,10 @@ async function List() {
 		return <p className="text-muted-foreground">Noch keine Szenarien.</p>
 	}
 
-	const runs = await db.from("scenario_runs").select("scenario_id")
-	const runCount = new Map<number, number>()
-	for (const r of runs.data ?? [])
-		runCount.set(r.scenario_id, (runCount.get(r.scenario_id) ?? 0) + 1)
+	const counts = await db.rpc("scenario_run_counts")
+	const runCount = new Map<number, number>(
+		(counts.data ?? []).map(c => [c.scenario_id, Number(c.runs)])
+	)
 
 	const client = await getServerClient()
 	const { data: assets } = await client

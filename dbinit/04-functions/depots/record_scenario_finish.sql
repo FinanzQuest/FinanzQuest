@@ -13,8 +13,12 @@
 --   be finished again (idempotent, can still pay pending rewards).
 -- * Sets strategy_score (and final_value) from depots.evaluate_scenario_run.
 -- * Rewards, each at most once per user/scenario/kind (PK + ON CONFLICT):
---     base  if return >= scenarios.min_return          (reward_virtual_cash)
---     bonus if strategy_score >= min_bonus_score       (bonus_virtual_cash)
+--     base  if return > scenarios.min_return (strict) and, when start_exposure
+--           is 0, the user made at least one trade of their own (the automatic
+--           day-0 start purchase does not count: doing nothing earns nothing)
+--           (reward_virtual_cash)
+--     bonus if strategy_score >= min_bonus_score (> 0) and the scenario has
+--           at least one rule                            (bonus_virtual_cash)
 -- * With p_depot_id every pending reward of the user (paid_at NULL, amount > 0)
 --   is credited to that depot as one 'movement' transaction per reward (single
 --   INSERT, ledger trigger runs once, like users.record_lesson_completion) and
@@ -88,8 +92,14 @@ BEGIN
   WITH ins AS (
     INSERT INTO depots.scenario_rewards (user_id, scenario_id, kind, run_id, virtual_amount)
     SELECT p_user_id, v_sc.id, k.kind, p_run_id, k.amount
-    FROM (VALUES ('base',  v_sc.reward_virtual_cash, v_return >= v_sc.min_return),
-                 ('bonus', v_sc.bonus_virtual_cash,  v_score  >= v_sc.min_bonus_score)) AS k(kind, amount, earned)
+    FROM (VALUES ('base',  v_sc.reward_virtual_cash,
+                   v_return > v_sc.min_return
+                   AND (v_sc.start_exposure > 0
+                        OR EXISTS (SELECT 1 FROM depots.scenario_trades t WHERE t.run_id = p_run_id))),
+                 ('bonus', v_sc.bonus_virtual_cash,
+                   v_score >= v_sc.min_bonus_score
+                   AND EXISTS (SELECT 1 FROM depots.scenario_rules ru WHERE ru.scenario_id = v_sc.id))
+          ) AS k(kind, amount, earned)
     WHERE k.earned
     ON CONFLICT (user_id, scenario_id, kind) DO NOTHING
     RETURNING kind, virtual_amount

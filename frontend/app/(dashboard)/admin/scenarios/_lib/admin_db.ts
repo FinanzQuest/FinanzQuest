@@ -36,7 +36,7 @@ export type ScenarioWrite = Omit<
 export type RuleWrite = Omit<ScenarioRuleRow, "id" | "scenario_id">
 export type EventWrite = Pick<
 	ScenarioEventRow,
-	"event_date" | "title" | "body" | "source_url"
+	"event_date" | "title" | "body" | "source_url" | "kind"
 >
 
 export interface AdminDb {
@@ -47,10 +47,9 @@ export interface AdminDb {
 	from(
 		table: "scenario_events"
 	): Table<ScenarioEventRow, Partial<ScenarioEventRow>>
-	/** admins read all runs (RLS) - only used for counts */
-	from(
-		table: "scenario_runs"
-	): Table<{ scenario_id: number }, { scenario_id: number }>
+	rpc(
+		fn: "scenario_run_counts"
+	): PromiseLike<Result<{ scenario_id: number; runs: number }[]>>
 	rpc(
 		fn: "save_scenario",
 		a: { p_scenario: object; p_rules: object[]; p_events: object[] }

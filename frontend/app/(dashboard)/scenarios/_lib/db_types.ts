@@ -22,6 +22,8 @@ export interface ScenarioRunRow {
 	id: number
 	scenario_id: number
 	status: "running" | "finished" | "abandoned"
+	/** NULL while running and for a run finished lazily but not yet scored */
+	strategy_score: number | null
 }
 
 export interface ScenarioRewardRow {
@@ -159,6 +161,9 @@ interface Result<T> {
 }
 interface Query<T> extends PromiseLike<Result<T>> {
 	eq(col: string, v: string | number): Query<T>
+	in(col: string, v: string[]): Query<T>
+	is(col: string, v: null): Query<T>
+	limit(n: number): Query<T>
 	order(col: string, o?: { ascending: boolean }): Query<T>
 	maybeSingle(): PromiseLike<Result<T extends (infer U)[] ? U : T>>
 }
