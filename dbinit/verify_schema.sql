@@ -531,6 +531,67 @@ BEGIN
     THEN fails := fails || 'timescale job users.cleanup_inactive'; END IF;
 
   -- =========================================================================
+  -- SCENARIOS  (2026-12-20_scenarios_catalog.sql, 2026-12-21_scenario_runs.sql)
+  -- =========================================================================
+  FOREACH _ IN ARRAY ARRAY['depots.scenarios','depots.scenario_days','depots.scenario_rules','depots.scenario_events',
+                           'depots.scenario_runs','depots.scenario_trades','depots.scenario_rewards'] LOOP
+    n := n + 1;
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
+      WHERE (s.nspname || '.' || c.relname) = _ AND c.relkind = 'r' AND c.relrowsecurity
+    ) THEN fails := fails || ('table with RLS ' || _); END IF;
+    n := n + 1;
+    IF NOT has_table_privilege('authenticated', _, 'SELECT') OR has_table_privilege('anon', _, 'SELECT')
+      THEN fails := fails || ('SELECT for authenticated only on ' || _); END IF;
+  END LOOP;
+  -- run tables (and the day snapshot) are read-only for clients
+  FOREACH _ IN ARRAY ARRAY['depots.scenario_days','depots.scenario_runs','depots.scenario_trades','depots.scenario_rewards'] LOOP
+    n := n + 1;
+    IF has_table_privilege('authenticated', _, 'INSERT') OR has_table_privilege('authenticated', _, 'UPDATE')
+       OR has_table_privilege('authenticated', _, 'DELETE')
+    THEN fails := fails || ('authenticated SELECT-only on ' || _); END IF;
+  END LOOP;
+  FOREACH _ IN ARRAY ARRAY['depots.scenario_runs','depots.scenario_trades','depots.scenario_rewards'] LOOP
+    n := n + 1;
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname || '.' || tablename = _ AND cmd = 'SELECT')
+       OR EXISTS (SELECT 1 FROM pg_policies WHERE schemaname || '.' || tablename = _ AND cmd <> 'SELECT')
+    THEN fails := fails || ('only SELECT policies on ' || _); END IF;
+  END LOOP;
+  FOREACH _ IN ARRAY ARRAY['depots.scenarios_guard','depots.scenario_rules_guard'] LOOP
+    n := n + 1;
+    IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
+                   WHERE (s.nspname || '.' || p.proname) = _) THEN fails := fails || ('function ' || _); END IF;
+  END LOOP;
+  n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'depots.scenarios'::regclass AND tgname = 'scenarios_guard' AND NOT tgisinternal)
+     OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'depots.scenario_rules'::regclass AND tgname = 'scenario_rules_guard' AND NOT tgisinternal)
+    THEN fails := fails || 'scenario guard triggers'; END IF;
+  n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'depots' AND indexname = 'uq_scenario_runs_running')
+    THEN fails := fails || 'index depots.uq_scenario_runs_running'; END IF;
+  -- client RPCs: EXECUTE for authenticated only, SECURITY DEFINER
+  FOREACH _ IN ARRAY ARRAY['depots.publish_scenario(bigint)','depots.start_scenario_run(bigint)',
+                           'depots.get_scenario_state(bigint,integer)','depots.set_scenario_paused(bigint,boolean)',
+                           'depots.trade_scenario(bigint,text,numeric,numeric)','depots.abandon_scenario_run(bigint)'] LOOP
+    n := n + 1;
+    IF NOT has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
+      THEN fails := fails || ('EXECUTE for authenticated only: ' || _); END IF;
+    n := n + 1;
+    IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = _::regprocedure)
+      THEN fails := fails || ('SECURITY DEFINER: ' || _); END IF;
+  END LOOP;
+  -- internal workers / helper: no client EXECUTE
+  FOREACH _ IN ARRAY ARRAY['depots.scenario_run_day(bigint,timestamptz)','depots.record_scenario_start(uuid,bigint,timestamptz)',
+                           'depots.read_scenario_state(uuid,bigint,integer,timestamptz)',
+                           'depots.record_scenario_pause(uuid,bigint,boolean,timestamptz)',
+                           'depots.record_scenario_trade(uuid,bigint,text,numeric,numeric,timestamptz)',
+                           'depots.record_scenario_abandon(uuid,bigint,timestamptz)'] LOOP
+    n := n + 1;
+    IF has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
+      THEN fails := fails || ('expected no client EXECUTE on internal ' || _); END IF;
+  END LOOP;
+
+  -- =========================================================================
   -- RESULT
   -- =========================================================================
   IF cardinality(fails) > 0 THEN
