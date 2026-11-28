@@ -1,5 +1,6 @@
 import { connection } from "next/server"
 import { Suspense } from "react"
+import { NoiseBackground } from "@/components/noise_background"
 import { paths } from "./_engine/catalog"
 import { getProgress } from "./_engine/progress"
 import { SkillTree } from "./_engine/skill_tree"
@@ -7,10 +8,13 @@ import { getAllLessonStates, getPathState } from "./_engine/unlock"
 
 export default function Page() {
 	return (
-		<main className="h-full w-full overflow-y-auto bg-background">
-			<Suspense>
-				<Overview />
-			</Suspense>
+		<main className="relative h-full w-full">
+			<NoiseBackground dim />
+			<div className="relative h-full w-full overflow-y-auto">
+				<Suspense>
+					<Overview />
+				</Suspense>
+			</div>
 		</main>
 	)
 }
