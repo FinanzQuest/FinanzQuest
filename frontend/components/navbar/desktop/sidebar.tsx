@@ -12,6 +12,7 @@ import {
 	PiggyBank,
 	SearchIcon,
 	Trophy,
+	Users,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -82,6 +83,7 @@ function useNavTree(isTeacher: boolean): Record<string, Array<ItemT>> {
 		tree.Administration = [
 			{ title: "Dashboard", url: "/admin", icon: LayoutDashboard },
 			{ title: "Lernfortschritt", url: "/admin/learning", icon: GraduationCap },
+			{ title: "Spaces", url: "/admin/spaces", icon: Users },
 		]
 	}
 	return tree
