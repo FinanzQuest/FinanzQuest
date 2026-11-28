@@ -126,6 +126,33 @@ export interface ScenarioResult {
 	}[]
 }
 
+// Admin editor rows
+export type ScenarioStatus = "draft" | "published" | "archived"
+export type RuleKind = "exposure_band" | "net_buy" | "no_sell"
+
+export interface ScenarioAdminRow extends ScenarioRow {
+	start_exposure: number
+	status: ScenarioStatus
+	published_at: string | null
+}
+
+export interface ScenarioRuleRow {
+	id: number
+	scenario_id: number
+	kind: RuleKind
+	from_date: string
+	to_date: string
+	min_value: number | null
+	max_value: number | null
+	weight: number
+	feedback_ok: string
+	feedback_fail: string
+}
+
+export interface ScenarioEventRow extends ScenarioEvent {
+	scenario_id: number
+}
+
 interface Result<T> {
 	data: T | null
 	error: { code?: string; message: string } | null
