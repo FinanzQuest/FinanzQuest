@@ -81,6 +81,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 				depot={depot}
 				position={positions.at(0)}
 				commission={commission}
+				depotValue={depotValue}
 			/>
 			<ChartCard
 				className="w-full"

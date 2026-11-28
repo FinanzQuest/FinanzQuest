@@ -2,33 +2,29 @@
 
 import { sellStock } from "@/database/stock_transactions"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
+import { sharesFormat } from "@/lib/util"
 import PrimitiveDialog, {
 	type TDepot,
 	type TStock,
 	type TTransactionHandler,
 } from "./primitive_dialog"
 
-const amountFormat = new Intl.NumberFormat("de-DE", {
-	maximumFractionDigits: 4,
-})
-
 const handleStockSale: TTransactionHandler = async (
 	stock,
 	worth,
 	commission,
-	depot
+	depot,
+	shares
 ) => {
 	const { error } = await sellStock(stock.id, depot.id, worth)
 	if (error) {
 		return { error: error, success: null }
 	}
 
-	const amount = worth / stock.price
-
 	return {
 		error: null,
 		success: {
-			message: `${amountFormat.format(amount)} × ${stock.name} für ${currencyFormatFixedLength.format(worth - commission)} verkauft`,
+			message: `${sharesFormat.format(shares)} × ${stock.name} für ${currencyFormatFixedLength.format(worth - commission)} verkauft`,
 		},
 	}
 }
@@ -38,6 +34,8 @@ export default function SellStockDialog(props: {
 	depot: TDepot
 	commission: number
 	limit: number
+	depotValue: number
+	held: number
 	triggerSize?: "xs" | "sm" | "default" | "lg"
 	triggerClassName?: string
 }) {
@@ -46,6 +44,7 @@ export default function SellStockDialog(props: {
 			title="Verkaufen"
 			action="Verkaufen"
 			reload
+			side="sell"
 			triggerVariant="outline"
 			{...props}
 			handleTransaction={handleStockSale}

@@ -12,7 +12,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "../ui/dialog"
-import BuyStockForm, { type onSubmitValues } from "./buy_stock_form"
+import TradeForm, { type onSubmitValues, type TradeSide } from "./trade_form"
 
 interface props extends React.ComponentPropsWithoutRef<"div"> {
 	stock: TStock
@@ -22,7 +22,12 @@ interface props extends React.ComponentPropsWithoutRef<"div"> {
 	title?: string
 	action?: string
 	reload?: boolean
+	side: TradeSide
 	limit: number
+	/** cash + market value of all positions */
+	depotValue: number
+	/** shares of this asset currently held */
+	held: number
 	commission: number
 	triggerVariant?: "default" | "secondary" | "outline"
 	triggerSize?: "xs" | "sm" | "default" | "lg"
@@ -43,7 +48,8 @@ export type TTransactionHandler = (
 	stock: TStock,
 	worth: number,
 	commission: number,
-	depot: TDepot
+	depot: TDepot,
+	shares: number
 ) => Promise<{ error: Error | null; success: { message: string } | null }>
 
 export default function PrimitiveDialog({
@@ -56,18 +62,22 @@ export default function PrimitiveDialog({
 	title,
 	action,
 	commission,
+	side,
+	depotValue,
+	held,
 	triggerVariant,
 	triggerSize,
 	triggerClassName,
 }: props) {
 	const router = useRouter()
 	const [isOpen, setOpen] = React.useState(false)
-	const handleSubmit = async ({ worth }: onSubmitValues) => {
+	const handleSubmit = async ({ worth, shares }: onSubmitValues) => {
 		const { error, success } = await handleTransaction(
 			stock,
 			worth,
 			commission,
-			depot
+			depot,
+			shares
 		)
 
 		if (error) {
@@ -113,10 +123,14 @@ export default function PrimitiveDialog({
 					<DialogDescription>{description}</DialogDescription>
 					<DialogClose />
 				</DialogHeader>
-				<BuyStockForm
+				<TradeForm
+					side={side}
 					onSubmit={handleSubmit}
+					price={stock.price}
+					cash={depot.monetaryAssets}
 					commission={commission}
-					limit={limit}
+					depotValue={depotValue}
+					held={held}
 				/>
 			</DialogContent>
 		</Dialog>
