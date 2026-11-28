@@ -107,7 +107,7 @@ BEGIN
   -- =========================================================================
   -- FUNCTIONS + PROCEDURES  (04-functions/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats'] LOOP
+  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.delete_own_depot','depots.rename_depot','users.on_auth_user_deleted','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
@@ -130,6 +130,12 @@ BEGIN
     WHERE t.tgname = 'grant_default_budget' AND NOT t.tgisinternal
       AND t.tgrelid = 'depots.depots'::regclass
   ) THEN fails := fails || 'trigger depots.grant_default_budget on depots.depots'; END IF;
+  n := n + 1;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger t
+    WHERE t.tgname = 'on_auth_user_deleted' AND NOT t.tgisinternal
+      AND t.tgrelid = 'auth.users'::regclass
+  ) THEN fails := fails || 'trigger users.on_auth_user_deleted on auth.users'; END IF;
   FOREACH _ IN ARRAY ARRAY['transactions_ledger_insert','transactions_ledger_update','transactions_ledger_delete'] LOOP
     n := n + 1;
     IF NOT EXISTS (
@@ -337,6 +343,14 @@ BEGIN
   IF NOT has_function_privilege('authenticated', 'depots.new_depot_for_user(uuid, text)', 'EXECUTE') THEN fails := fails || 'grant EXECUTE depots.new_depot_for_user to authenticated'; END IF;
   n := n + 1;
   IF has_function_privilege('anon', 'depots.new_depot_for_user(uuid, text)', 'EXECUTE') THEN fails := fails || 'expected no EXECUTE on depots.new_depot_for_user for anon'; END IF;
+  n := n + 1;
+  IF NOT has_function_privilege('authenticated', 'depots.delete_own_depot(bigint)', 'EXECUTE') THEN fails := fails || 'grant EXECUTE depots.delete_own_depot to authenticated'; END IF;
+  n := n + 1;
+  IF has_function_privilege('anon', 'depots.delete_own_depot(bigint)', 'EXECUTE') THEN fails := fails || 'expected no EXECUTE on depots.delete_own_depot for anon'; END IF;
+  n := n + 1;
+  IF NOT has_function_privilege('authenticated', 'depots.rename_depot(bigint,text)', 'EXECUTE') THEN fails := fails || 'grant EXECUTE depots.rename_depot to authenticated'; END IF;
+  n := n + 1;
+  IF has_function_privilege('anon', 'depots.rename_depot(bigint,text)', 'EXECUTE') THEN fails := fails || 'expected no EXECUTE on depots.rename_depot for anon'; END IF;
   n := n + 1;
   IF has_function_privilege('anon', 'depots.buy_asset(bigint,bigint,numeric)', 'EXECUTE') THEN fails := fails || 'expected no EXECUTE on depots.buy_asset for anon'; END IF;
 

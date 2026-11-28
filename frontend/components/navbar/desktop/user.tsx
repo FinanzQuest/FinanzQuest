@@ -1,5 +1,6 @@
 "use client"
-import { LogOut, UserIcon } from "lucide-react"
+import { LogOut, Settings, UserIcon } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
 import { logout } from "@/app/(auth)/actions"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"
@@ -51,6 +52,10 @@ export default function User({
 							<div>{userData?.email}</div>
 						</DropdownMenuLabel>
 						<DropdownMenuSeparator />
+						<DropdownMenuItem render={<Link href="/settings" />}>
+							<Settings />
+							Einstellungen
+						</DropdownMenuItem>
 						<DropdownMenuItem
 							variant="destructive"
 							onClick={() => (isGuest ? setConfirmOpen(true) : logout())}

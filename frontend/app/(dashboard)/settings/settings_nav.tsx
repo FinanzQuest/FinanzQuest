@@ -1,0 +1,53 @@
+"use client"
+
+import { Landmark, Shield, Trash2, User } from "lucide-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Suspense } from "react"
+import { cn } from "@/lib/utils"
+
+const items = [
+	{ href: "/settings", label: "Profil", icon: User },
+	{ href: "/settings/security", label: "Sicherheit", icon: Shield },
+	{ href: "/settings/depots", label: "Depots", icon: Landmark },
+	{ href: "/settings/account", label: "Konto löschen", icon: Trash2 },
+]
+
+function Items() {
+	const pathname = usePathname()
+	return (
+		<>
+			<span className="hidden px-2 pb-1 text-xs font-medium text-muted-foreground md:block">
+				Einstellungen
+			</span>
+			<nav className="flex flex-row gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+				{items.map(item => (
+					<Link
+						key={item.href}
+						href={item.href}
+						aria-current={pathname === item.href ? "page" : undefined}
+						className={cn(
+							"flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-nowrap hover:bg-accent/60",
+							pathname === item.href && "bg-accent font-medium"
+						)}
+					>
+						<item.icon className="size-4" />
+						{item.label}
+					</Link>
+				))}
+			</nav>
+		</>
+	)
+}
+
+/** Inner settings navigation: left column on md+, scrollable tab row on phones. */
+export function SettingsNav() {
+	return (
+		<aside className="flex shrink-0 flex-col gap-1 md:w-52">
+			{/* usePathname needs a Suspense boundary for static prerendering */}
+			<Suspense fallback={null}>
+				<Items />
+			</Suspense>
+		</aside>
+	)
+}

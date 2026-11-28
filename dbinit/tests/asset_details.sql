@@ -78,8 +78,10 @@ RESET ROLE;
 
 -- the updater writes details, but cannot add funds or change hand-kept facts
 SET LOCAL ROLE service_worker;
+-- upsert: a database with real fund details already has this row
 INSERT INTO api.fund_countries (fund_id, country, weight)
-SELECT id, 'US', 0.7 FROM api.funds WHERE isin = 'IE00B4L5Y983';
+SELECT id, 'US', 0.7 FROM api.funds WHERE isin = 'IE00B4L5Y983'
+ON CONFLICT (fund_id, country) DO UPDATE SET weight = EXCLUDED.weight;
 UPDATE api.funds SET fund_size = 1e9, holdings_count = 1000 WHERE isin = 'IE00B4L5Y983';
 SELECT pg_temp.check(true, 'service_worker writes countries and fund size');
 DO $$ BEGIN

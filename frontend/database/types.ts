@@ -1791,6 +1791,7 @@ export type Database = {
 				}
 				Returns: undefined
 			}
+			delete_own_depot: { Args: { p_depot_id: number }; Returns: string }
 			delete_savings_plan: { Args: { p_ids: number[] }; Returns: undefined }
 			execute_savings_plans: { Args: never; Returns: number }
 			get_commission: { Args: never; Returns: number }
@@ -1877,6 +1878,10 @@ export type Database = {
 				Returns: undefined
 			}
 			rebuild_holdings: { Args: never; Returns: undefined }
+			rename_depot: {
+				Args: { p_depot_id: number; p_name: string }
+				Returns: undefined
+			}
 			sell_asset: {
 				Args: { p_asset_id: number; p_depot_id: number; p_worth: number }
 				Returns: undefined
@@ -1929,7 +1934,21 @@ export type Database = {
 	}
 	public: {
 		Tables: {
-			[_ in never]: never
+			schema_migrations: {
+				Row: {
+					applied_at: string
+					name: string
+				}
+				Insert: {
+					applied_at?: string
+					name: string
+				}
+				Update: {
+					applied_at?: string
+					name?: string
+				}
+				Relationships: []
+			}
 		}
 		Views: {
 			[_ in never]: never
@@ -2578,6 +2597,127 @@ export type Database = {
 	}
 	users: {
 		Tables: {
+			learner_stats: {
+				Row: {
+					last_active_day: string | null
+					streak_best: number
+					streak_current: number
+					updated_at: string
+					user_id: string
+					xp_total: number
+				}
+				Insert: {
+					last_active_day?: string | null
+					streak_best?: number
+					streak_current?: number
+					updated_at?: string
+					user_id: string
+					xp_total?: number
+				}
+				Update: {
+					last_active_day?: string | null
+					streak_best?: number
+					streak_current?: number
+					updated_at?: string
+					user_id?: string
+					xp_total?: number
+				}
+				Relationships: []
+			}
+			lesson_attempts: {
+				Row: {
+					berlin_day: string
+					completed_at: string | null
+					id: number
+					lesson_id: string
+					passed: boolean | null
+					score: number | null
+					started_at: string
+					user_id: string
+					xp_awarded: number
+				}
+				Insert: {
+					berlin_day: string
+					completed_at?: string | null
+					id?: number
+					lesson_id: string
+					passed?: boolean | null
+					score?: number | null
+					started_at?: string
+					user_id: string
+					xp_awarded?: number
+				}
+				Update: {
+					berlin_day?: string
+					completed_at?: string | null
+					id?: number
+					lesson_id?: string
+					passed?: boolean | null
+					score?: number | null
+					started_at?: string
+					user_id?: string
+					xp_awarded?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "lesson_attempts_lesson_id_fkey"
+						columns: ["lesson_id"]
+						isOneToOne: false
+						referencedRelation: "tutorial_lessons"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			lesson_progress: {
+				Row: {
+					best_score: number
+					completions: number
+					first_completed_at: string
+					last_completed_at: string
+					lesson_id: string
+					mastery: number
+					reward_depot_id: number | null
+					reward_paid_at: string | null
+					reward_transaction_id: number | null
+					user_id: string
+					virtual_cash_reward: number
+				}
+				Insert: {
+					best_score: number
+					completions?: number
+					first_completed_at: string
+					last_completed_at: string
+					lesson_id: string
+					mastery: number
+					reward_depot_id?: number | null
+					reward_paid_at?: string | null
+					reward_transaction_id?: number | null
+					user_id: string
+					virtual_cash_reward?: number
+				}
+				Update: {
+					best_score?: number
+					completions?: number
+					first_completed_at?: string
+					last_completed_at?: string
+					lesson_id?: string
+					mastery?: number
+					reward_depot_id?: number | null
+					reward_paid_at?: string | null
+					reward_transaction_id?: number | null
+					user_id?: string
+					virtual_cash_reward?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "lesson_progress_lesson_id_fkey"
+						columns: ["lesson_id"]
+						isOneToOne: false
+						referencedRelation: "tutorial_lessons"
+						referencedColumns: ["id"]
+					},
+				]
+			}
 			special_roles: {
 				Row: {
 					granted_at: string
@@ -2593,6 +2733,92 @@ export type Database = {
 					granted_at?: string
 					user_id?: string
 					user_role?: Database["users"]["Enums"]["special_role"]
+				}
+				Relationships: []
+			}
+			tutorial_lessons: {
+				Row: {
+					id: string
+					is_checkpoint: boolean
+					min_score: number
+					min_seconds: number
+					path_id: string
+					position: number
+					virtual_cash_reward: number
+					xp: number
+				}
+				Insert: {
+					id: string
+					is_checkpoint?: boolean
+					min_score?: number
+					min_seconds?: number
+					path_id: string
+					position: number
+					virtual_cash_reward?: number
+					xp?: number
+				}
+				Update: {
+					id?: string
+					is_checkpoint?: boolean
+					min_score?: number
+					min_seconds?: number
+					path_id?: string
+					position?: number
+					virtual_cash_reward?: number
+					xp?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "tutorial_lessons_path_id_fkey"
+						columns: ["path_id"]
+						isOneToOne: false
+						referencedRelation: "tutorial_paths"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			tutorial_path_requires: {
+				Row: {
+					path_id: string
+					requires_path_id: string
+				}
+				Insert: {
+					path_id: string
+					requires_path_id: string
+				}
+				Update: {
+					path_id?: string
+					requires_path_id?: string
+				}
+				Relationships: [
+					{
+						foreignKeyName: "tutorial_path_requires_path_id_fkey"
+						columns: ["path_id"]
+						isOneToOne: false
+						referencedRelation: "tutorial_paths"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "tutorial_path_requires_requires_path_id_fkey"
+						columns: ["requires_path_id"]
+						isOneToOne: false
+						referencedRelation: "tutorial_paths"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			tutorial_paths: {
+				Row: {
+					id: string
+					position: number
+				}
+				Insert: {
+					id: string
+					position: number
+				}
+				Update: {
+					id?: string
+					position?: number
 				}
 				Relationships: []
 			}
@@ -2614,6 +2840,33 @@ export type Database = {
 				}
 				Relationships: []
 			}
+			learner_overview: {
+				Row: {
+					last_active_day: string | null
+					lessons_completed: number | null
+					streak: number | null
+					streak_best: number | null
+					user_id: string | null
+					xp_total: number | null
+				}
+				Insert: {
+					last_active_day?: string | null
+					lessons_completed?: never
+					streak?: never
+					streak_best?: number | null
+					user_id?: string | null
+					xp_total?: number | null
+				}
+				Update: {
+					last_active_day?: string | null
+					lessons_completed?: never
+					streak?: never
+					streak_best?: number | null
+					user_id?: string | null
+					xp_total?: number | null
+				}
+				Relationships: []
+			}
 			profile: {
 				Row: {
 					created_at: string | null
@@ -2624,6 +2877,24 @@ export type Database = {
 			}
 		}
 		Functions: {
+			can_view_learner: { Args: { p_user_id: string }; Returns: boolean }
+			complete_lesson: {
+				Args: {
+					p_attempt_id: number
+					p_depot_id?: number
+					p_lesson_id: string
+					p_score: number
+				}
+				Returns: {
+					first_completion: boolean
+					mastery: number
+					passed: boolean
+					streak: number
+					virtual_cash_awarded: number
+					xp_awarded: number
+					xp_total: number
+				}[]
+			}
 			get_admin_overview: {
 				Args: never
 				Returns: {
@@ -2664,7 +2935,39 @@ export type Database = {
 				Args: { required_role: Database["users"]["Enums"]["special_role"] }
 				Returns: boolean
 			}
+			is_guest: { Args: { p_user_id: string }; Returns: boolean }
+			is_lesson_unlocked: {
+				Args: { p_lesson_id: string; p_user_id: string }
+				Returns: boolean
+			}
 			is_superuser_session: { Args: never; Returns: boolean }
+			record_lesson_completion: {
+				Args: {
+					p_at: string
+					p_attempt_id: number
+					p_depot_id: number
+					p_lesson_id: string
+					p_score: number
+					p_user_id: string
+				}
+				Returns: {
+					first_completion: boolean
+					mastery: number
+					passed: boolean
+					streak: number
+					virtual_cash_awarded: number
+					xp_awarded: number
+					xp_total: number
+				}[]
+			}
+			record_lesson_start: {
+				Args: { p_at: string; p_lesson_id: string; p_user_id: string }
+				Returns: number
+			}
+			require_asset_tutorial: {
+				Args: { p_asset_id: number; p_user_id: string }
+				Returns: undefined
+			}
 			revoke_role: {
 				Args: {
 					p_user_id: string
@@ -2673,6 +2976,7 @@ export type Database = {
 				Returns: undefined
 			}
 			revoke_teacher: { Args: { p_user_id: string }; Returns: undefined }
+			start_lesson: { Args: { p_lesson_id: string }; Returns: number }
 			stats: {
 				Args: never
 				Returns: {
@@ -2680,6 +2984,34 @@ export type Database = {
 					student_count: number
 					teacher_count: number
 					user_count: number
+				}[]
+			}
+			tutorial_class_lessons: {
+				Args: { p_user_id?: string }
+				Returns: {
+					best_score: number
+					completions: number
+					first_completed_at: string
+					last_completed_at: string
+					lesson_id: string
+					mastery: number
+					path_id: string
+					user_id: string
+				}[]
+			}
+			tutorial_class_overview: {
+				Args: never
+				Returns: {
+					current_lesson_id: string
+					current_path_id: string
+					email: string
+					last_active_day: string
+					lessons_completed: number
+					streak: number
+					streak_best: number
+					user_id: string
+					user_name: string
+					xp_total: number
 				}[]
 			}
 		}

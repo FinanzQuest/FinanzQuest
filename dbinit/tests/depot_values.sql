@@ -206,8 +206,12 @@ SELECT pg_temp.check(
   'leaderboard: live value and 7-point sparkline');
 SELECT pg_temp.check(
   (SELECT rank FROM depots.leaderboard WHERE id = 990001)
-  = 1 + (SELECT COUNT(DISTINCT value) FROM depots.current_values
-         WHERE value > pg_temp.today_value(990001)),
+  = 1 + (SELECT COUNT(DISTINCT c.value) FROM depots.current_values c
+         JOIN depots.depots d ON d.id = c.depot_id
+         WHERE c.value > pg_temp.today_value(990001)
+           -- the leaderboard lists only depots with a non-guest member
+           AND EXISTS (SELECT 1 FROM auth.users au
+                       WHERE au.id = ANY(d.users) AND NOT au.is_anonymous)),
   'leaderboard: dense rank by live value');
 
 -- -----------------------------------------------------------------------------

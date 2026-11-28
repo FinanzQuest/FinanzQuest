@@ -49,9 +49,8 @@ export default function URLIcon({
 			priority={false}
 			src={iconURL}
 			alt=""
-			// the logo service already serves webp at the requested size; loading
-			// it directly also keeps missing logos out of the server log
-			unoptimized
+			// served through the Next.js image optimizer: the browser never
+			// contacts the logo service (no visitor IP goes to a third party)
 			onError={() => setFailed(iconURL)}
 		/>
 	)

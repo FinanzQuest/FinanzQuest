@@ -4,7 +4,7 @@ import { jwtVerify } from "jose"
 import { type NextRequest, NextResponse } from "next/server"
 import type { Database } from "@/database/types"
 
-/** Reachable without a session (login, sign-up, guest start, e-mail confirmation and its templates, errors). */
+/** Reachable without a session (login, sign-up, guest start, e-mail confirmation and its templates, errors, privacy policy). */
 const PUBLIC_PATHS = [
 	"/login",
 	"/signup",
@@ -12,6 +12,7 @@ const PUBLIC_PATHS = [
 	"/confirm",
 	"/error",
 	"/email",
+	"/datenschutz",
 ]
 
 function isPublic(pathname: string) {

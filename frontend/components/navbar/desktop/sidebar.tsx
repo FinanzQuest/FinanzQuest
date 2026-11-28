@@ -17,6 +17,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense, useState } from "react"
+import { LegalLinks } from "@/components/legal_links"
 import DepotPicker from "@/components/navbar/desktop/depot_picker"
 import { SearchBarPopOut } from "@/components/search_bar"
 import { Button } from "@/components/ui/button"
@@ -236,6 +237,7 @@ function DesktopSidebar({
 					)}
 				>
 					<SidebarAccount data={data} collapsed={collapsed} />
+					{!collapsed && <LegalLinks className="bg-transparent! pt-2" />}
 				</SidebarFooter>
 			</Sidebar>
 		</>
@@ -399,6 +401,7 @@ function MobileTabBar({
 							<div className="mx-3 mt-3 mb-3 flex flex-col overflow-hidden rounded-2xl border bg-background/50">
 								<SidebarAccount data={data} />
 							</div>
+							<LegalLinks className="mb-4" />
 						</SheetContent>
 					</Sheet>
 				</li>

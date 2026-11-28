@@ -5,10 +5,9 @@
 -- TimescaleDB job (12-jobs/cleanup_guests.sql). Deletes stale guests: anonymous
 -- users whose last activity (newest session / refresh token update, else last sign-in, else
 -- creation; a pending email_change_sent_at counts as activity) is older than config->>'days' days (default 30), together with
--- their depots. depots.depots.users is a uuid[] without FK, so depots whose
--- members are all stale guests are deleted explicitly (holdings, transactions,
--- daily_values, savings plans cascade from the depot); the stale ids are
--- removed from depots that keep other members. Everything keyed on
+-- their depots. depots.depots.users is a uuid[] without FK; the trigger
+-- users.on_auth_user_deleted (auth.users) deletes depots whose members are all
+-- gone and removes the id from shared depots. Everything keyed on
 -- auth.users (special_roles, lesson_*, learner_stats, GoTrue sessions and
 -- identities) cascades from the user row.
 -- =============================================================================
@@ -40,11 +39,7 @@ BEGIN
     RETURN;
   END IF;
 
-  DELETE FROM depots.depots d WHERE d.users <@ v_stale;
-  -- shared depots that keep a non-stale member: drop the dangling guest ids
-  UPDATE depots.depots d
-  SET users = ARRAY(SELECT m FROM unnest(d.users) AS m WHERE m <> ALL (v_stale))
-  WHERE d.users && v_stale;
+  -- depots / transactions are cleaned up by the trigger users.on_auth_user_deleted
   DELETE FROM auth.users u WHERE u.id = ANY(v_stale);
 END;
 $$;
