@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import { connection } from "next/server"
 import type React from "react"
 import { Suspense } from "react"
+import { ResumeSpaceSetup } from "@/app/(auth)/spaces/new/_components/resume"
 import { GuestBanner } from "@/components/guest_banner"
 import {
 	AppSidebar,
@@ -96,6 +97,7 @@ export default function DashboardLayout({
 				</div>
 			</SidebarProvider>
 			{/* phones: above the bottom tab bar */}
+			<ResumeSpaceSetup />
 			<Toaster
 				mobileOffset={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
 			/>
