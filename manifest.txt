@@ -150,6 +150,7 @@ dbinit/04-functions/users/tutorial_class_lessons.sql
 dbinit/04-functions/depots/scenarios_guard.sql
 dbinit/04-functions/depots/scenario_rules_guard.sql
 dbinit/04-functions/depots/publish_scenario.sql
+dbinit/04-functions/depots/save_scenario.sql
 dbinit/04-functions/depots/scenario_run_day.sql
 dbinit/04-functions/depots/record_scenario_start.sql
 dbinit/04-functions/depots/start_scenario_run.sql

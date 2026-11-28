@@ -535,6 +535,51 @@ SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_
   AND pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', format('SELECT depots.finish_scenario_run(%s, 9906002)', :run_h)) = '42501',
   'abandoned run cannot finish; workers have no client EXECUTE; wrapper checks depot membership');
 
+-- =============================================================================
+-- Admin editor: atomic save_scenario and run counts
+-- =============================================================================
+SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000005',
+  $$SELECT depots.save_scenario('{"title":"x","asset_id":990001,"start_date":"2031-03-01","end_date":"2031-03-30"}', '[]', '[]')$$) = '42501',
+  'non-admin cannot save_scenario');
+
+SELECT set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT depots.save_scenario(
+  '{"title":"Saved","asset_id":990001,"start_date":"2031-03-01","end_date":"2031-03-30","seconds_per_day":2,"start_exposure":0.5}',
+  '[{"kind":"exposure_band","from_date":"2031-03-05","to_date":"2031-03-20","min_value":0.5,"max_value":1,"feedback_ok":"ok"}]',
+  '[{"event_date":"2031-03-05","title":"News","source_url":""}]') AS sid \gset
+-- update replaces rules and events
+SELECT depots.save_scenario(
+  json_build_object('id', :sid, 'title', 'Saved 2', 'asset_id', 990001, 'start_date', '2031-03-01', 'end_date', '2031-03-30',
+                    'seconds_per_day', 2, 'virtual_start_cash', 5000, 'start_exposure', 0.5, 'min_return', 0,
+                    'min_bonus_score', 0.8, 'reward_virtual_cash', 10, 'bonus_virtual_cash', 5)::jsonb,
+  '[{"kind":"no_sell","from_date":"2031-03-05","to_date":"2031-03-10"},{"kind":"no_sell","from_date":"2031-03-11","to_date":"2031-03-12"}]',
+  '[]') AS sid2 \gset
+RESET ROLE;
+SELECT pg_temp.check(:sid = :sid2
+  AND (SELECT title = 'Saved 2' AND virtual_start_cash = 5000 AND status = 'draft' FROM depots.scenarios WHERE id = :sid)
+  AND (SELECT count(*) FROM depots.scenario_rules WHERE scenario_id = :sid) = 2
+  AND (SELECT count(*) FROM depots.scenario_events WHERE scenario_id = :sid) = 0,
+  'admin save_scenario creates and updates a draft, replacing rules and events');
+
+-- invalid input rolls the whole save back
+SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001',
+  format($$SELECT depots.save_scenario('{"id":%s,"title":"Broken","asset_id":990001,"start_date":"2031-03-01","end_date":"2031-03-30","seconds_per_day":2,"virtual_start_cash":5000,"start_exposure":0.5,"min_return":0,"min_bonus_score":0.8,"reward_virtual_cash":0,"bonus_virtual_cash":0}',
+    '[{"kind":"exposure_band","from_date":"2031-03-05","to_date":"2031-03-10","min_value":0.9,"max_value":0.1}]', '[]')$$, :sid)) = '23514'
+  AND (SELECT title FROM depots.scenarios WHERE id = :sid) = 'Saved 2'
+  AND (SELECT count(*) FROM depots.scenario_rules WHERE scenario_id = :sid) = 2,
+  'invalid rule aborts save_scenario atomically (scenario and rules unchanged)');
+
+-- run counts: admin sees foreign runs, a student only their own
+SELECT pg_temp.check(
+  pg_temp.count_as('cccccccc-0000-0000-0000-000000000001', 'SELECT count(*) FROM depots.scenario_runs')
+    = (SELECT count(*) FROM depots.scenario_runs)
+  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000001', 'SELECT count(DISTINCT user_id) FROM depots.scenario_runs') >= 2
+  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000005',
+        $$SELECT count(*) FROM depots.scenario_runs WHERE user_id <> 'cccccccc-0000-0000-0000-000000000005'$$) = 0
+  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000005', 'SELECT count(*) FROM depots.scenario_runs') > 0,
+  'admin counts all scenario_runs, a student sees only their own');
+
 \o
 \echo 'scenarios.sql: ALL PASS'
 ROLLBACK;

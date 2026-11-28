@@ -567,10 +567,12 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'depots.scenario_rules'::regclass AND tgname = 'scenario_rules_guard' AND NOT tgisinternal)
     THEN fails := fails || 'scenario guard triggers'; END IF;
   n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'depots' AND tablename = 'scenario_runs' AND policyname = 'Admins read scenario_runs')
+    THEN fails := fails || 'policy Admins read scenario_runs'; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'depots' AND indexname = 'uq_scenario_runs_running')
     THEN fails := fails || 'index depots.uq_scenario_runs_running'; END IF;
   -- client RPCs: EXECUTE for authenticated only, SECURITY DEFINER
-  FOREACH _ IN ARRAY ARRAY['depots.publish_scenario(bigint)','depots.start_scenario_run(bigint)',
+  FOREACH _ IN ARRAY ARRAY['depots.publish_scenario(bigint)','depots.save_scenario(jsonb,jsonb,jsonb)','depots.start_scenario_run(bigint)',
                            'depots.get_scenario_state(bigint,integer)','depots.set_scenario_paused(bigint,boolean)',
                            'depots.trade_scenario(bigint,text,numeric,numeric)','depots.abandon_scenario_run(bigint)',
                            'depots.finish_scenario_run(bigint,bigint)','depots.get_scenario_result(bigint)'] LOOP

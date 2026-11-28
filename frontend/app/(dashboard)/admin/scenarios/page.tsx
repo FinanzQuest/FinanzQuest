@@ -14,7 +14,7 @@ import {
 	TableRow,
 } from "@/components/ui/table"
 import { getServerClient } from "@/lib/auth"
-import { dayFormat } from "@/lib/util"
+import { dayFormat, numberFormat } from "@/lib/util"
 import { requireAdmin, STATUS_LABEL } from "./_lib/admin_db"
 
 export default function Page() {
@@ -55,6 +55,11 @@ async function List() {
 		return <p className="text-muted-foreground">Noch keine Szenarien.</p>
 	}
 
+	const runs = await db.from("scenario_runs").select("scenario_id")
+	const runCount = new Map<number, number>()
+	for (const r of runs.data ?? [])
+		runCount.set(r.scenario_id, (runCount.get(r.scenario_id) ?? 0) + 1)
+
 	const client = await getServerClient()
 	const { data: assets } = await client
 		.schema("api")
@@ -71,6 +76,7 @@ async function List() {
 					<TableHead>Wertpapier</TableHead>
 					<TableHead>Zeitraum</TableHead>
 					<TableHead>Status</TableHead>
+					<TableHead className="text-right">Durchläufe</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>
@@ -93,6 +99,9 @@ async function List() {
 							<Badge variant={s.status === "published" ? "default" : "outline"}>
 								{STATUS_LABEL[s.status]}
 							</Badge>
+						</TableCell>
+						<TableCell className="text-right tabular-nums">
+							{numberFormat.format(runCount.get(s.id) ?? 0)}
 						</TableCell>
 					</TableRow>
 				))}

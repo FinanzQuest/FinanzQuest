@@ -51,17 +51,6 @@ export interface SaveInput {
 	events: EventWrite[]
 }
 
-/** Texts and rewards: what the DB guard still allows after publish. */
-function textsOnly(s: ScenarioWrite): Partial<ScenarioWrite> {
-	return {
-		title: s.title,
-		summary: s.summary,
-		description_md: s.description_md,
-		reward_virtual_cash: s.reward_virtual_cash,
-		bonus_virtual_cash: s.bonus_virtual_cash,
-	}
-}
-
 export async function saveScenario(
 	input: SaveInput
 ): Promise<ActionResult<{ id: number }>> {
@@ -69,81 +58,19 @@ export async function saveScenario(
 	if (!db) return fail(NO_ADMIN)
 	if (!input.scenario.title.trim()) return fail("Bitte gib einen Titel an.")
 
-	let id = input.id
-	let isDraft = true
-	if (id === null) {
-		const { data, error } = await db
-			.from("scenarios")
-			.insert(input.scenario)
-			.select("id")
-			.single()
-		if (error || !data) return fail(error ? mapError(error) : GENERIC)
-		id = data.id
-	} else {
-		const { data: cur, error: curErr } = await db
-			.from("scenarios")
-			.select("status")
-			.eq("id", id)
-			.single()
-		if (curErr || !cur) return fail("Dieses Szenario gibt es nicht (mehr).")
-		isDraft = cur.status === "draft"
-		const { error } = await db
-			.from("scenarios")
-			.update(isDraft ? input.scenario : textsOnly(input.scenario))
-			.eq("id", id)
-		if (error) return fail(mapError(error))
-	}
-
-	// rules: a draft's rules are replaced; afterwards only feedback texts change
-	if (isDraft) {
-		const del = await db.from("scenario_rules").delete().eq("scenario_id", id)
-		if (del.error) return fail(mapError(del.error))
-		if (input.rules.length > 0) {
-			const ins = await db.from("scenario_rules").insert(
-				input.rules.map(r => ({
-					scenario_id: id,
-					kind: r.kind,
-					from_date: r.from_date,
-					to_date: r.to_date,
-					min_value: r.min_value,
-					max_value: r.max_value,
-					weight: r.weight,
-					feedback_ok: r.feedback_ok,
-					feedback_fail: r.feedback_fail,
-				}))
-			)
-			if (ins.error) return fail(mapError(ins.error))
-		}
-	} else {
-		for (const r of input.rules) {
-			if (r.id === undefined) continue
-			const { error } = await db
-				.from("scenario_rules")
-				.update({ feedback_ok: r.feedback_ok, feedback_fail: r.feedback_fail })
-				.eq("id", r.id)
-			if (error) return fail(mapError(error))
-		}
-	}
-
-	// events are plain content: always replaced
-	const delEv = await db.from("scenario_events").delete().eq("scenario_id", id)
-	if (delEv.error) return fail(mapError(delEv.error))
-	if (input.events.length > 0) {
-		const ins = await db.from("scenario_events").insert(
-			input.events.map(e => ({
-				scenario_id: id,
-				event_date: e.event_date,
-				title: e.title,
-				body: e.body,
-				source_url: e.source_url || null,
-			}))
-		)
-		if (ins.error) return fail(mapError(ins.error))
-	}
+	// one transaction in the DB; after publish it only takes texts, rewards
+	// and rule feedback
+	const { data, error } = await db.rpc("save_scenario", {
+		p_scenario:
+			input.id === null ? input.scenario : { id: input.id, ...input.scenario },
+		p_rules: input.rules,
+		p_events: input.events,
+	})
+	if (error || data === null) return fail(error ? mapError(error) : GENERIC)
 
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
-	return { res: { id }, error: null }
+	return { res: { id: data }, error: null }
 }
 
 export async function publishScenario(

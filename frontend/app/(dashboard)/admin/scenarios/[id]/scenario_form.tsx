@@ -12,6 +12,7 @@ import {
 } from "recharts"
 import { toast } from "sonner"
 import AssetPickerDialog from "@/components/asset_picker_dialog"
+import SimpleAlertDialog from "@/components/simple_alert_dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -217,6 +218,10 @@ export function ScenarioForm({
 			body: e.body,
 			source_url: e.source_url ?? "",
 		}))
+	)
+
+	const [confirming, setConfirming] = useState<"publish" | "archive" | null>(
+		null
 	)
 
 	const run = (
@@ -463,19 +468,7 @@ export function ScenarioForm({
 						variant="secondary"
 						disabled={pending}
 						onClick={() => {
-							if (
-								!confirm(
-									"Szenario veröffentlichen? Danach sind Kurse, Zeitraum und Regeln fest."
-								)
-							)
-								return
-							save(id =>
-								run(
-									() => publishScenario(id),
-									"Veröffentlicht.",
-									() => router.refresh()
-								)
-							)
+							setConfirming("publish")
 						}}
 					>
 						Speichern und veröffentlichen
@@ -487,17 +480,7 @@ export function ScenarioForm({
 						variant="outline"
 						disabled={pending}
 						onClick={() => {
-							if (
-								!confirm(
-									"Szenario archivieren? Es verschwindet aus dem Katalog."
-								)
-							)
-								return
-							run(
-								() => archiveScenario(scenario.id),
-								"Archiviert.",
-								() => router.refresh()
-							)
+							setConfirming("archive")
 						}}
 					>
 						Archivieren
@@ -524,6 +507,41 @@ export function ScenarioForm({
 					</Button>
 				)}
 			</div>
+			<SimpleAlertDialog
+				open={confirming !== null}
+				onOpenChange={open => {
+					if (!open) setConfirming(null)
+				}}
+				cancel="Abbrechen"
+				confirm={confirming === "publish" ? "Veröffentlichen" : "Archivieren"}
+				title={
+					confirming === "publish"
+						? "Szenario veröffentlichen?"
+						: "Szenario archivieren?"
+				}
+				description={
+					confirming === "publish"
+						? "Danach sind Kurse, Zeitraum und Regeln fest."
+						: "Es verschwindet aus dem Katalog."
+				}
+				onConfirm={() => {
+					if (!scenario) return
+					if (confirming === "publish")
+						save(id =>
+							run(
+								() => publishScenario(id),
+								"Veröffentlicht.",
+								() => router.refresh()
+							)
+						)
+					else
+						run(
+							() => archiveScenario(scenario.id),
+							"Archiviert.",
+							() => router.refresh()
+						)
+				}}
+			/>
 		</form>
 	)
 }

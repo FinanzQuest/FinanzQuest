@@ -47,6 +47,14 @@ export interface AdminDb {
 	from(
 		table: "scenario_events"
 	): Table<ScenarioEventRow, Partial<ScenarioEventRow>>
+	/** admins read all runs (RLS) - only used for counts */
+	from(
+		table: "scenario_runs"
+	): Table<{ scenario_id: number }, { scenario_id: number }>
+	rpc(
+		fn: "save_scenario",
+		a: { p_scenario: object; p_rules: object[]; p_events: object[] }
+	): PromiseLike<Result<number>>
 	rpc(
 		fn: "publish_scenario",
 		a: { p_scenario_id: number }

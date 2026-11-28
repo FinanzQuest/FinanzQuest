@@ -15,6 +15,12 @@ CREATE POLICY "Read own scenario_runs" ON depots.scenario_runs
 FOR SELECT TO authenticated
 USING (user_id = (SELECT auth.uid()));
 
+-- the scenario editor shows run counts
+DROP POLICY IF EXISTS "Admins read scenario_runs" ON depots.scenario_runs;
+CREATE POLICY "Admins read scenario_runs" ON depots.scenario_runs
+FOR SELECT TO authenticated
+USING (users.has_role('admin'));
+
 DROP POLICY IF EXISTS "Read own scenario_trades" ON depots.scenario_trades;
 CREATE POLICY "Read own scenario_trades" ON depots.scenario_trades
 FOR SELECT TO authenticated
