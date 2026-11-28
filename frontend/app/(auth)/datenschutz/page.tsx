@@ -129,7 +129,9 @@ export default function Page() {
 							mit einem Bestätigungslink. Für den Versand nutzen wir den Dienst
 							Brevo (Sendinblue SAS, 106 boulevard Haussmann, 75008 Paris,
 							Frankreich) als Auftragsverarbeiter. Dabei werden Ihre
-							E-Mail-Adresse und der Inhalt der E-Mail an Brevo übermittelt.{" "}
+							E-Mail-Adresse und der Inhalt der E-Mail an Brevo übermittelt.
+							Über Brevo versenden wir außerdem den Hinweis vor der Löschung
+							inaktiver Konten (Abschnitt 9).{" "}
 							<Open>Auftragsverarbeitungsvertrag mit Brevo bestätigen</Open>
 						</p>
 						<p>
@@ -255,7 +257,10 @@ export default function Page() {
 							<li>
 								Reguläre Konten speichern wir, solange sie bestehen. Inaktive
 								Konten, in die sich zwei Jahre lang niemand angemeldet hat,
-								löschen wir mit ihren Daten.
+								löschen wir mit ihren Daten. Etwa 30 Tage vorher erhalten Sie
+								eine Hinweis-E-Mail; eine Anmeldung genügt, um das Konto zu
+								behalten. Konten mit nie bestätigter E-Mail-Adresse löschen wir
+								nach zwei Jahren ohne Hinweis.
 							</li>
 							<li>
 								Gastkonten werden nach 30 Tagen ohne Aktivität automatisch mit

@@ -130,6 +130,17 @@ in
       description = "Seconds a deploy waits for healthy containers before rolling back.";
     };
 
+    logRetention = mkOption {
+      type = types.str;
+      default = "14day";
+      description = ''
+        How long the journal keeps logs (journald MaxRetentionSec). Applies
+        host-wide: container logs go to the journal via the journald log
+        driver. Must match the retention stated in the privacy policy
+        (frontend/app/(auth)/datenschutz).
+      '';
+    };
+
     dockerPackage = mkOption {
       type = types.package;
       default = pkgs.docker;
@@ -177,6 +188,8 @@ in
     # Rootless Docker for this user only, as a system service (the nixpkgs
     # virtualisation.docker.rootless module would enable it for every user).
     # Settings follow that module's user unit.
+    services.journald.extraConfig = "MaxRetentionSec=${cfg.logRetention}";
+
     systemd.services.finanzquest-docker = {
       description = "Rootless Docker daemon for FinanzQuest";
       wantedBy = [ "multi-user.target" ];
@@ -197,7 +210,10 @@ in
         Group = cfg.user;
         # cgroupfs: there is no `systemd --user` session for the systemd
         # driver; Delegate=yes hands this unit's cgroup subtree to dockerd
-        ExecStart = "${cfg.dockerPackage}/bin/dockerd-rootless --exec-opt native.cgroupdriver=cgroupfs";
+        # journald log driver: container logs (incl. the stack's Caddy) land
+        # in the journal, which keeps them for cfg.logRetention (privacy
+        # policy: server logs are deleted after 14 days)
+        ExecStart = "${cfg.dockerPackage}/bin/dockerd-rootless --exec-opt native.cgroupdriver=cgroupfs --log-driver=journald";
         ExecReload = "${pkgs.procps}/bin/kill -s HUP $MAINPID";
         RuntimeDirectory = baseNameOf runtimeDir;
         RuntimeDirectoryMode = "0700";
