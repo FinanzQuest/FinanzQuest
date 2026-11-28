@@ -18,6 +18,7 @@ export interface MySpaceRow {
 }
 
 export interface SpaceInviteInfoRow {
+	space_id: number
 	name: string
 	allowed_email_domains: string[] | null
 	is_archived: boolean
@@ -54,13 +55,15 @@ export interface SpaceMemberRow {
 	xp_total: number
 	lessons_completed: number
 	last_active_day: string | null
-	/** most recently created depot of the member */
+	/** most recently created depot of the member in this space */
 	active_depot_id: number | null
 	active_value: number | null
 	/** profit_from_start / cash_start of the active depot (0.05 = +5 %) */
 	active_return: number | null
-	/** dense rank by active depot value among non-admin members */
+	/** leaderboard rank of the active depot (all depots of the space) */
 	space_rank: number | null
+	/** effective tutorial streak in days */
+	streak: number
 }
 
 /** users.spaces row as a manager reads it (dashboard). */

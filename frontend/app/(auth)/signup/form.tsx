@@ -70,7 +70,12 @@ export default function SignUpForm({
 	async function onSubmit(data: z.infer<typeof formSchema>) {
 		const result =
 			mode === "upgrade"
-				? await upgradeGuestRedirect(data.fullName, data.email, data.password)
+				? await upgradeGuestRedirect(
+						data.fullName,
+						data.email,
+						data.password,
+						next ?? undefined
+					)
 				: await signUpRedirect(
 						data.fullName,
 						data.email,

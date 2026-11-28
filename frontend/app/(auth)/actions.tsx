@@ -167,7 +167,8 @@ export async function startGuestRedirect() {
 export async function upgradeGuestRedirect(
 	name: string,
 	email: string,
-	password: string
+	password: string,
+	next?: string
 ) {
 	const client = await createClient()
 	const current = await client.auth.getUser()
@@ -175,11 +176,17 @@ export async function upgradeGuestRedirect(
 		return { message: "Kein Gast-Zugang" }
 	}
 
-	const { data, error } = await client.auth.updateUser({
-		email,
-		password,
-		data: { name },
-	})
+	const target = safeNext(next, "")
+	const origin = (await headers()).get("origin")
+	const { data, error } = await client.auth.updateUser(
+		{ email, password, data: { name } },
+		{
+			emailRedirectTo:
+				target && origin
+					? `${origin}/confirm?next=${encodeURIComponent(target)}`
+					: undefined,
+		}
+	)
 
 	if (error) {
 		if (
@@ -201,7 +208,7 @@ export async function upgradeGuestRedirect(
 
 	await client.auth.refreshSession()
 	revalidatePath("/", "layout")
-	redirect("/")
+	redirect(safeNext(target))
 }
 
 export async function logout() {

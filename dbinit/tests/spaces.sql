@@ -423,6 +423,13 @@ SELECT pg_temp.check(
           AND active_return IS NOT NULL AND space_rank = 1
    FROM users.space_members_overview(990001)),
   'space_members_overview: active depot, return and rank');
+-- the overview rank is the leaderboard rank of the member's active depot
+SELECT pg_temp.check(
+  (SELECT space_rank IS NOT NULL
+          AND space_rank = pg_temp.val(:a, 'SELECT rank FROM depots.leaderboard WHERE id = ' || active_depot_id)::bigint
+          AND streak IS NOT NULL
+   FROM users.space_members_overview(990001)),
+  'space_members_overview: rank equals the leaderboard rank; streak included');
 SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT * FROM users.space_members_overview(990002)') LIKE '42501%'
                  AND pg_temp.err_as(:x, 'SELECT * FROM users.space_members_overview(990001)') LIKE '42501%'
                  AND pg_temp.err_as(:a, 'SELECT * FROM users.space_members_overview(990001)') LIKE '42501%'
@@ -608,6 +615,9 @@ SELECT pg_temp.check(pg_temp.val(:a, 'SELECT id || ''|'' || is_public || ''|'' |
 SELECT pg_temp.check(pg_temp.val(NULL, $$SELECT name || '|' || allowed_email_domains::text || '|' || is_archived || '|' || is_enabled FROM api.space_invite_info('$$ || :'s1code' || $$')$$) = 'Klasse 1b|{gym.de,schule.de}|false|true'
                  AND pg_temp.val(NULL, $$SELECT count(*) FROM api.space_invite_info('nope')$$)::int = 0,
   'space_invite_info: anon sees name, domains and flags; nothing for unknown codes');
+-- space_invite_info returns the space id
+SELECT pg_temp.check(pg_temp.val(NULL, $$SELECT space_id FROM api.space_invite_info('$$ || :'s1code' || $$')$$)::bigint = 990001,
+  'space_invite_info: returns space_id');
 SELECT pg_temp.check(pg_temp.err_as(:x, 'SELECT users.rotate_space_invite(990001)') LIKE '42501%'
                  AND pg_temp.err_as(:p, 'SELECT users.rotate_space_invite(users.public_space_id())') LIKE '22023%',
   'rotate_space_invite: managers only, not for the public space');
@@ -760,6 +770,31 @@ SELECT pg_temp.check(pg_temp.val(NULL, $$SELECT is_archived || '|' || is_enabled
                  AND pg_temp.err_as(:x, $$SELECT users.update_space_settings(990002, 'K', '{}', enum_range(NULL::AssetType), 'blocklist')$$) LIKE '22023%'
                  AND pg_temp.err_as(:x, 'SELECT users.archive_space(990002)') IS NULL,
   'archive_space: archived spaces cannot be joined or edited; archiving again is a no-op');
+
+-- ---------------------------------------------------------------------------
+-- review fixes (2026-12-19)
+-- ---------------------------------------------------------------------------
+-- settings and asset list change in one call, atomically
+SELECT (pg_temp.err_as(:t, $$SELECT users.update_space_settings(990001, 'Klasse 1c', '{}', enum_range(NULL::AssetType), 'allowlist', '{2}')$$) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT name FROM users.spaces WHERE id = 990001) = 'Klasse 1c'
+                 AND (SELECT array_agg(asset_id) FROM users.space_asset_list WHERE space_id = 990001) = '{2}',
+  'update_space_settings: p_asset_ids replaces the list in the same call');
+SELECT pg_temp.check(pg_temp.err_as(:t, $$SELECT users.update_space_settings(990001, 'Klasse 1d', '{}', enum_range(NULL::AssetType), 'allowlist', '{1,-5}')$$) LIKE '22023%'
+                 AND (SELECT name FROM users.spaces WHERE id = 990001) = 'Klasse 1c'
+                 AND (SELECT array_agg(asset_id) FROM users.space_asset_list WHERE space_id = 990001) = '{2}',
+  'update_space_settings: an invalid asset list rolls the settings back');
+SELECT (pg_temp.err_as(:t, $$SELECT users.update_space_settings(990001, 'Klasse 1c', '{}', enum_range(NULL::AssetType), 'allowlist')$$) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT array_agg(asset_id) FROM users.space_asset_list WHERE space_id = 990001) = '{2}',
+  'update_space_settings: no p_asset_ids leaves the list unchanged');
+-- auth_admin (GoTrue fork) can insert a depot: the column defaults run with its rights
+SELECT pg_temp.check(pg_temp.err_role('auth_admin', NULL,
+    $$INSERT INTO depots.depots (created, cash, cash_start, users) VALUES (now(), 100, 100, ARRAY['dddddddd-0000-0000-0000-00000000000b'::uuid])$$) IS NULL,
+  'auth_admin: depots insert with default name and space works');
+SELECT pg_temp.check(pg_temp.err_role('auth_admin', NULL, 'SELECT users.has_role(''admin'')') LIKE '42501 permission denied%'
+                 AND pg_temp.err_role('auth_admin', NULL, 'SELECT * FROM users.spaces') LIKE '42501 permission denied%',
+  'auth_admin: schema USAGE on users grants nothing else');
 
 \o
 \echo 'spaces.sql: ALL PASS'

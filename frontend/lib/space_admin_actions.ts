@@ -6,26 +6,13 @@
 
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
-import { hasSpecialRoles } from "@/lib/db"
+import { requireAdmin } from "@/lib/require_admin"
 import { mintSpaceKey } from "@/lib/space_keys"
 import { untyped } from "@/lib/space_types"
-import { createClient } from "@/utils/supabase/server"
 
 type Result<T> =
 	| { res: T; error: null }
 	| { res: null; error: { message: string } }
-
-async function requireAdmin() {
-	const client = await createClient()
-	const { error, hasPermission } = await hasSpecialRoles(["admin"], client)
-	if (error || !hasPermission) {
-		return {
-			client: null,
-			error: { message: error?.message ?? "Keine Berechtigung" },
-		}
-	}
-	return { client, error: null }
-}
 
 /** Mints a key; the setup link is returned once and never stored. */
 export async function mintSpaceKeyAction(input: {

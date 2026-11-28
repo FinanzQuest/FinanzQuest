@@ -76,20 +76,16 @@ export async function saveSpaceSettings(
 		assetIds: number[]
 	}
 ): Promise<ActionResult> {
-	const db = await users()
-	const settings = await db.rpc("update_space_settings", {
+	// one RPC: settings and asset list change in the same transaction
+	const { error } = await (await users()).rpc("update_space_settings", {
 		p_space_id: spaceId,
 		p_name: input.name.trim(),
 		p_domains: input.domains,
 		p_asset_types: input.assetTypes,
 		p_list_mode: input.listMode,
-	})
-	if (settings.error) return fail(settings.error)
-	const list = await db.rpc("set_space_asset_list", {
-		p_space_id: spaceId,
 		p_asset_ids: input.assetIds,
 	})
-	if (list.error) return fail(list.error)
+	if (error) return fail(error)
 	revalidatePath("/", "layout")
 	return {}
 }

@@ -9,7 +9,6 @@ import {
 import { getServerClient } from "@/lib/auth"
 import { type SpaceMemberRow, untyped } from "@/lib/space_types"
 import { msPerDay, numberFormat, signedPercentFormat } from "@/lib/util"
-import { usersClient } from "../../tutorial/_engine/db_types"
 import { MembersTable, type MemberTableRow } from "./members_table"
 import { parseSpaceId } from "./space_id"
 
@@ -25,24 +24,14 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
 
 	const client = await getServerClient()
-	const [members, learning] = await Promise.all([
-		untyped(client)
-			.schema("users")
-			.rpc("space_members_overview", { p_space_id: spaceId }),
-		usersClient(client).rpc("tutorial_class_overview", {
-			p_space_id: spaceId,
-		}),
-	])
+	const members = await untyped(client)
+		.schema("users")
+		.rpc("space_members_overview", { p_space_id: spaceId })
 	if (members.error || !members.data) {
 		return (
 			<ErrorCard error={new Error(members.error?.message ?? "Keine Daten")} />
 		)
 	}
-	// streak only exists in the learning overview (best effort)
-	const streaks = new Map(
-		(learning.data ?? []).map(r => [r.user_id, r.streak] as const)
-	)
-
 	const all = members.data as SpaceMemberRow[]
 	// depot names for the reward picker (RLS: managers see the space's depots)
 	const depotIds = all.flatMap(m => m.depot_ids)
@@ -63,7 +52,6 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 
 	const tableRows: MemberTableRow[] = all.map(m => ({
 		...m,
-		streak: streaks.get(m.user_id) ?? 0,
 		depots: m.depot_ids.map(id => ({
 			id,
 			name: depotNames.get(id) ?? `Depot ${id}`,

@@ -11,11 +11,14 @@
 -- depots, today's total depot value (each depot fully counted for every
 -- member) and tutorial progress. is_space_admin / is_owner flag admins of the
 -- space who are also members. active_depot_id is the member's most recently
--- created depot; active_value / active_return (profit_from_start / cash_start,
+-- created depot in the space; active_value / active_return (profit_from_start / cash_start,
 -- the return the leaderboard shows) describe it and space_rank is its
--- DENSE_RANK by value among the non-admin members (as on the leaderboard;
--- NULL for admins and members without a depot). Managers of the space only
--- (users.can_manage_space), else 42501 (it exposes emails).
+-- depots.leaderboard rank (the same population: every depot of the space with
+-- a non-guest member, admins included, DENSE_RANK by today's value; NULL for
+-- members without a depot in the space). active_depot_id is restricted to
+-- depots of this space so that the rank is defined. streak is the effective
+-- tutorial streak. depots.current_values is read once. Managers of the space
+-- only (users.can_manage_space), else 42501 (it exposes emails).
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION users.space_members_overview(p_space_id bigint)
@@ -34,7 +37,8 @@ RETURNS TABLE (
   active_depot_id   bigint,
   active_value      numeric,
   active_return     numeric,
-  space_rank        bigint
+  space_rank        bigint,
+  streak            integer
 )
 LANGUAGE plpgsql
 STABLE
@@ -56,27 +60,38 @@ BEGIN
     LEFT JOIN users.space_memberships m ON m.user_id = au.id
     WHERE NOT au.is_anonymous
       AND COALESCE(m.space_id, v_public) = p_space_id
+  ), cv AS MATERIALIZED (
+    -- current_values once: the space's depots (leaderboard population) and
+    -- every depot of a member
+    SELECT d.id, d.created, d.cash_start, d.space_id, d.users,
+           c.value, c.profit_from_start
+    FROM depots.depots d
+    JOIN depots.current_values c ON c.depot_id = d.id
+    WHERE d.space_id = p_space_id
+       OR d.users && (SELECT array_agg(mb.id) FROM members mb)
+  ), lb AS (
+    -- same population and ranking as 06-views/depots/leaderboard.sql
+    SELECT x.id, DENSE_RANK() OVER (ORDER BY x.value DESC) AS rnk
+    FROM cv x
+    WHERE x.space_id = p_space_id
+      AND EXISTS (SELECT 1 FROM auth.users au
+                  WHERE au.id = ANY (x.users) AND NOT au.is_anonymous)
   ), member_depots AS (
     SELECT mb.id AS user_id,
-           array_agg(d.id ORDER BY d.id) AS depot_ids,
-           sum(cv.value) AS total_value
+           array_agg(x.id ORDER BY x.id) AS depot_ids,
+           sum(x.value) AS total_value
     FROM members mb
-    JOIN depots.depots d ON mb.id = ANY (d.users)
-    JOIN depots.current_values cv ON cv.depot_id = d.id
+    JOIN cv x ON mb.id = ANY (x.users)
     GROUP BY mb.id
   ), active AS (
     SELECT DISTINCT ON (mb.id)
-           mb.id AS user_id, d.id AS depot_id, cv.value,
-           cv.profit_from_start / NULLIF(d.cash_start, 0) AS ret
+           mb.id AS user_id, x.id AS depot_id, x.value,
+           x.profit_from_start / NULLIF(x.cash_start, 0) AS ret,
+           l.rnk
     FROM members mb
-    JOIN depots.depots d ON mb.id = ANY (d.users)
-    JOIN depots.current_values cv ON cv.depot_id = d.id
-    ORDER BY mb.id, d.created DESC, d.id DESC
-  ), ranked AS (
-    SELECT a.user_id, DENSE_RANK() OVER (ORDER BY a.value DESC) AS rnk
-    FROM active a
-    WHERE NOT EXISTS (SELECT 1 FROM users.space_admins x
-                      WHERE x.user_id = a.user_id AND x.space_id = p_space_id)
+    JOIN cv x ON mb.id = ANY (x.users) AND x.space_id = p_space_id
+    LEFT JOIN lb l ON l.id = x.id
+    ORDER BY mb.id, x.created DESC, x.id DESC
   )
   SELECT
     mb.id,
@@ -93,10 +108,10 @@ BEGIN
     ac.depot_id,
     ac.value,
     ac.ret,
-    rk.rnk
+    ac.rnk,
+    lo.streak::integer
   FROM members mb
   LEFT JOIN active ac ON ac.user_id = mb.id
-  LEFT JOIN ranked rk ON rk.user_id = mb.id
   LEFT JOIN users.space_admins sa ON sa.user_id = mb.id AND sa.space_id = p_space_id
   LEFT JOIN member_depots md ON md.user_id = mb.id
   LEFT JOIN users.learner_overview lo ON lo.user_id = mb.id

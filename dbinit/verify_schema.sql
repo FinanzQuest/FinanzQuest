@@ -609,6 +609,18 @@ BEGIN
   IF NOT has_function_privilege('anon', 'api.space_invite_info(text)', 'EXECUTE')
     THEN fails := fails || 'grant EXECUTE api.space_invite_info to anon'::text; END IF;
   n := n + 1;
+  IF NOT has_function_privilege('authenticated', 'depots.get_transactions_with_position(bigint)', 'EXECUTE')
+    THEN fails := fails || 'grant EXECUTE depots.get_transactions_with_position to authenticated'::text; END IF;
+  n := n + 1;
+  IF NOT has_function_privilege('authenticated', 'users.update_space_settings(bigint,text,text[],assettype[],users.asset_list_mode,bigint[])', 'EXECUTE')
+    THEN fails := fails || 'grant EXECUTE users.update_space_settings to authenticated'::text; END IF;
+  -- auth_admin inserts depots: the column defaults are evaluated with its rights
+  n := n + 1;
+  IF NOT (has_function_privilege('auth_admin', 'depots.random_depot_name()', 'EXECUTE')
+          AND has_function_privilege('auth_admin', 'users.public_space_id()', 'EXECUTE')
+          AND has_schema_privilege('auth_admin', 'users', 'USAGE'))
+    THEN fails := fails || 'auth_admin needs USAGE users + EXECUTE on the depots.depots column defaults'::text; END IF;
+  n := n + 1;
   IF has_table_privilege('authenticated', 'depots.visible_depots', 'SELECT')
      OR has_table_privilege('anon', 'depots.visible_depots', 'SELECT')
     THEN fails := fails || 'clients must not SELECT depots.visible_depots'::text; END IF;

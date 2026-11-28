@@ -1,13 +1,15 @@
 -- =============================================================================
 -- users.update_space_settings(p_space_id, p_name, p_domains, p_asset_types,
---                             p_list_mode)
+--                             p_list_mode, p_asset_ids)
 -- Depends on: users.spaces, users.can_manage_space,
---             users.normalize_email_domains
+--             users.normalize_email_domains, users.set_space_asset_list
 -- -----------------------------------------------------------------------------
 -- Managers (users.can_manage_space; public space: platform admins) change a
 -- space's name, allowed email domains (normalized; empty = any), tradable
--- asset types and list mode. Every argument is required (the full settings,
--- as the wizard slides send them). Changing the domains does not remove
+-- asset types and list mode. Every argument but p_asset_ids is required (the
+-- full settings, as the wizard slides send them). p_asset_ids replaces the
+-- allow-/blocklist in the same transaction (users.set_space_asset_list; NULL =
+-- list unchanged, empty array = clear). Changing the domains does not remove
 -- existing members. 42501 for non-managers, 22023 for archived spaces or
 -- invalid values (the table CHECKs: 23514).
 -- =============================================================================
@@ -17,7 +19,8 @@ CREATE OR REPLACE FUNCTION users.update_space_settings(
   p_name        text,
   p_domains     text[],
   p_asset_types AssetType[],
-  p_list_mode   users.asset_list_mode
+  p_list_mode   users.asset_list_mode,
+  p_asset_ids   bigint[] DEFAULT NULL
 ) RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -40,6 +43,9 @@ BEGIN
   WHERE s.id = p_space_id AND s.archived_at IS NULL;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Space ist archiviert' USING ERRCODE = '22023';
+  END IF;
+  IF p_asset_ids IS NOT NULL THEN
+    PERFORM users.set_space_asset_list(p_space_id, p_asset_ids);
   END IF;
 END;
 $$;

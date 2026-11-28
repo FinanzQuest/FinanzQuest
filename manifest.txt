@@ -243,6 +243,7 @@ dbinit/10-grants/function_execute_defaults.sql
 dbinit/10-grants/api/daily_price_as_of.sql
 dbinit/10-grants/depots/change_budget.sql
 dbinit/10-grants/depots/get_position_profits.sql
+dbinit/10-grants/depots/get_transactions_with_position.sql
 dbinit/10-grants/depots/is_depot_member.sql
 dbinit/10-grants/depots/random_depot_name.sql
 dbinit/10-grants/depots/sp_to_interval.sql
@@ -313,6 +314,7 @@ dbinit/10-grants/users/special_roles.sql
 dbinit/10-grants/users/profile.sql
 dbinit/10-grants/users/admin_overview.sql
 dbinit/10-grants/users/grant_teacher.sql
+dbinit/10-grants/users/is_superuser_session.sql
 dbinit/10-grants/users/revoke_role.sql
 dbinit/10-grants/users/has_role.sql
 dbinit/10-grants/users/has_any_role.sql

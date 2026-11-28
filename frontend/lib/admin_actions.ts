@@ -7,25 +7,10 @@
 
 import type { Client } from "@/database/custom_types"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
-import { createClient as createServerClient } from "@/utils/supabase/server"
 import { hasSpecialRoles } from "./db"
+import { requireAdmin } from "./require_admin"
 
 type ActionResult = { error?: { message: string } | null }
-
-/** The caller's server client if they are a platform admin, else an error. */
-async function requireAdmin(): Promise<
-	{ client: Client; error: null } | { client: null; error: { message: string } }
-> {
-	const client = await createServerClient()
-	const { error, hasPermission } = await hasSpecialRoles(["admin"], client)
-	if (error || !hasPermission) {
-		return {
-			client: null,
-			error: { message: error?.message ?? "Could not verify permissions" },
-		}
-	}
-	return { client, error: null }
-}
 
 /**
  * requireAdmin() plus protection of admin accounts: only admins may delete,

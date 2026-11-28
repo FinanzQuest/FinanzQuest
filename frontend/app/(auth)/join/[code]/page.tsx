@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
+import { usersClient } from "@/app/(dashboard)/tutorial/_engine/db_types"
 import { buttonVariants } from "@/components/ui/button"
 import {
 	Card,
@@ -9,7 +10,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { getServerClient, getUser } from "@/lib/auth"
-import type { MySpaceRow, SpaceInviteInfoRow } from "@/lib/space_types"
+import type { SpaceInviteInfoRow } from "@/lib/space_types"
 import { cn } from "@/lib/utils"
 import { JoinButton } from "./join_button"
 
@@ -134,17 +135,13 @@ async function Content({ code }: { code: string }) {
 			"Bitte bestätige zuerst deine E-Mail-Adresse (Link in deiner Postbox) und öffne diese Seite danach erneut."
 		footer = <HomeLink />
 	} else {
-		const space = await (
-			client.schema("users") as unknown as {
-				rpc(fn: "my_space"): Rpc<MySpaceRow[]>
-			}
-		).rpc("my_space")
+		const space = await usersClient(client).rpc("my_space")
 		const current = space.data?.[0]
 		const domain = user.email?.split("@").pop()?.toLowerCase()
 		if (domains.length > 0 && !(domain && domains.includes(domain))) {
 			body = `Deine E-Mail-Adresse (${user.email}) ist für diesen Space nicht zugelassen. Zugelassen: ${domainList}.`
 			footer = <HomeLink />
-		} else if (current && !current.is_public && current.name === info.name) {
+		} else if (current && !current.is_public && current.id === info.space_id) {
 			body = "Du bist bereits Mitglied dieses Spaces."
 			footer = <HomeLink />
 		} else {
