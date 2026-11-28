@@ -99,10 +99,10 @@ export default function Page() {
 							Beim Aufruf der App verarbeitet der Server technisch notwendig
 							Ihre IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse, den
 							HTTP-Status und die Browserkennung (User-Agent). Diese Daten
-							können in Server-Logs gespeichert werden. Logs werden nach{" "}
-							<Open>Speicherdauer der Server-Logs, z. B. 7 Tage</Open> gelöscht.
-							Beim Anlegen eines Gastzugangs wird die IP-Adresse zusätzlich zur
-							Begrenzung missbräuchlicher Anmeldungen verwendet (Rate-Limit).
+							können in Server-Logs gespeichert werden. Logs werden nach 14
+							Tagen gelöscht. Beim Anlegen eines Gastzugangs wird die IP-Adresse
+							zusätzlich zur Begrenzung missbräuchlicher Anmeldungen verwendet
+							(Rate-Limit).
 						</p>
 						<Basis>
 							Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem
@@ -254,8 +254,8 @@ export default function Page() {
 						<ul>
 							<li>
 								Reguläre Konten speichern wir, solange sie bestehen. Inaktive
-								Konten löschen wir nach{" "}
-								<Open>Speicherdauer inaktiver Konten</Open>.
+								Konten, in die sich zwei Jahre lang niemand angemeldet hat,
+								löschen wir mit ihren Daten.
 							</li>
 							<li>
 								Gastkonten werden nach 30 Tagen ohne Aktivität automatisch mit
