@@ -8,6 +8,7 @@ mod priceframe;
 use alpaca::AlpacaClient;
 
 mod details;
+mod inactivity;
 mod providers;
 mod yf;
 
@@ -34,6 +35,10 @@ enum Mode {
     /// Resolves the details provider of stocks on the way (Yahoo has the
     /// figures -> 'yahoo').
     Details,
+    /// Warning mails (Brevo) to accounts that will be deleted for inactivity
+    /// (users.pending_inactivity_warnings); a no-op without BREVO_API_KEY and
+    /// MAIL_SENDER
+    InactivityWarnings,
 }
 
 /// Intraday fetch window, ending at `now`. Normally from 00:00 UTC of the
@@ -101,6 +106,15 @@ struct Args {
     /// --mode details: refresh funds even if updated in the last 20 hours
     #[arg(long)]
     force: bool,
+    /// --mode inactivity-warnings: Brevo API key (not the SMTP key)
+    #[arg(long, env = "BREVO_API_KEY", hide_env_values = true)]
+    brevo_api_key: Option<String>,
+    /// --mode inactivity-warnings: sender address of the mails
+    #[arg(long, env = "MAIL_SENDER")]
+    mail_sender: Option<String>,
+    /// --mode inactivity-warnings: base URL of the app (login link)
+    #[arg(long, env = "APP_URL", default_value = "https://app.finanzquest.app")]
+    app_url: String,
 }
 
 #[tokio::main]
@@ -121,6 +135,9 @@ async fn main() -> anyhow::Result<()> {
         details_max_age_days,
         details_stock_limit,
         force,
+        brevo_api_key,
+        mail_sender,
+        app_url,
     } = Args::parse();
 
     let now = time::OffsetDateTime::now_utc();
@@ -147,6 +164,15 @@ async fn main() -> anyhow::Result<()> {
             force,
         };
         return details::run(&pool, &opts).await;
+    }
+
+    if mode == Mode::InactivityWarnings {
+        let opts = inactivity::Options {
+            brevo_api_key,
+            mail_sender,
+            app_url,
+        };
+        return inactivity::run(&pool, &opts).await;
     }
 
     print!("Fetching assets from database: ");
@@ -222,7 +248,7 @@ async fn main() -> anyhow::Result<()> {
                 Target::Intraday,
             )
         }
-        Mode::ResolveProviders | Mode::Details => unreachable!("returned above"),
+        Mode::ResolveProviders | Mode::Details | Mode::InactivityWarnings => unreachable!("returned above"),
     };
     let uploader = Uploader::new(pool.clone(), batch_size, target).await?;
 

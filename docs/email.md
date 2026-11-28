@@ -35,6 +35,17 @@ Local dev: put `MAILER_AUTOCONFIRM=true` in `.env.local`.
 
 Brevo's free plan has a daily send limit; sign-ups beyond it get no mail.
 
+## Inactivity warning mails (updater)
+
+The updater (`--mode inactivity-warnings`, at container start and every 6 h via
+cron) mails accounts that will be deleted for inactivity, through Brevo's
+transactional API. Brevo: SMTP & API → API keys → generate a key and set it as
+`BREVO_API_KEY`. This is a different key from the SMTP key (`SMTP_PASS`).
+The sender is `SMTP_ADMIN_EMAIL` (`MAIL_SENDER` in the updater), the login link
+uses `FRONTEND_URL` (`APP_URL`). Without `BREVO_API_KEY` or `MAIL_SENDER` the
+mode logs that warning mails are disabled and does nothing. Users are marked as
+warned only after Brevo answered 2xx; addresses are never logged.
+
 ## Existing databases
 
 Apply `dbinit/migrations/2026-12-12_email_verification.sql` (guests with a pending
