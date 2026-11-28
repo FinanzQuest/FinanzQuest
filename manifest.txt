@@ -69,6 +69,12 @@ dbinit/03-tables/users/lesson_attempts.sql
 dbinit/03-tables/users/learner_stats.sql
 dbinit/03-tables/users/inactivity_warnings.sql
 
+# scenarios catalog (FK api.assets)
+dbinit/03-tables/depots/scenarios.sql
+dbinit/03-tables/depots/scenario_days.sql
+dbinit/03-tables/depots/scenario_rules.sql
+dbinit/03-tables/depots/scenario_events.sql
+
 # --- 04-functions ------------------------------------------------------------
 dbinit/04-functions/api/search_assets.sql
 dbinit/04-functions/api/daily_price_as_of.sql
@@ -137,6 +143,9 @@ dbinit/04-functions/users/record_lesson_completion.sql
 dbinit/04-functions/users/complete_lesson.sql
 dbinit/04-functions/users/tutorial_class_overview.sql
 dbinit/04-functions/users/tutorial_class_lessons.sql
+dbinit/04-functions/depots/scenarios_guard.sql
+dbinit/04-functions/depots/scenario_rules_guard.sql
+dbinit/04-functions/depots/publish_scenario.sql
 
 # --- 05-materialized-views ---------------------------------------------------
 dbinit/05-materialized-views/api/asset_prices_weekly.sql
@@ -161,6 +170,7 @@ dbinit/06-views/depots/leaderboard.sql
 # --- 07-triggers -------------------------------------------------------------
 dbinit/07-triggers/depots/grant_default_budget.sql
 dbinit/07-triggers/depots/transactions_ledger.sql
+dbinit/07-triggers/depots/scenarios_guard.sql
 dbinit/07-triggers/api/asset_prices_latest.sql
 dbinit/07-triggers/users/on_auth_user_deleted.sql
 
@@ -187,6 +197,7 @@ dbinit/09-policies/depots/holdings.sql
 dbinit/09-policies/depots/daily_values.sql
 dbinit/09-policies/depots/savings_plans.sql
 dbinit/09-policies/depots/savings_plans_budget.sql
+dbinit/09-policies/depots/scenarios.sql
 dbinit/09-policies/users/special_roles.sql
 dbinit/09-policies/users/tutorial_paths.sql
 dbinit/09-policies/users/tutorial_path_requires.sql
@@ -248,6 +259,7 @@ dbinit/10-grants/depots/update_savings_plan.sql
 dbinit/10-grants/depots/upsert_savings_plan.sql
 dbinit/10-grants/depots/delete_savings_plan.sql
 dbinit/10-grants/depots/execute_savings_plans.sql
+dbinit/10-grants/depots/scenarios.sql
 dbinit/10-grants/depots/get_intraday_values.sql
 dbinit/10-grants/users/special_roles.sql
 dbinit/10-grants/users/profile.sql
