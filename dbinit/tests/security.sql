@@ -359,6 +359,65 @@ SELECT pg_temp.check(EXISTS (SELECT 1 FROM auth.users WHERE id = 'cccccccc-0000-
                  AND EXISTS (SELECT 1 FROM depots.depots WHERE id IN (991001, 991002)),
   'cleanup keeps fresh guests and normal users');
 SELECT pg_temp.check(pg_temp.as_user(:s1, $$CALL users.cleanup_guests(0, '{}')$$), 'client cannot call cleanup_guests');
+-- ---------------------------------------------------------------------------
+-- Account deletion cleanup + depot settings (delete_own_depot, rename_depot)
+-- ---------------------------------------------------------------------------
+INSERT INTO auth.users (id) VALUES
+  ('dddddddd-0000-0000-0000-000000000001'),
+  ('dddddddd-0000-0000-0000-000000000002'),
+  ('dddddddd-0000-0000-0000-000000000003');
+INSERT INTO depots.depots (id, created, cash, cash_start, users) OVERRIDING SYSTEM VALUE VALUES
+  (992001, now(), 50000, 50000, '{dddddddd-0000-0000-0000-000000000001}'),
+  (992002, now(), 50000, 50000, '{dddddddd-0000-0000-0000-000000000001,dddddddd-0000-0000-0000-000000000002}'),
+  (992003, now(), 50000, 50000, '{dddddddd-0000-0000-0000-000000000003}');
+INSERT INTO depots.transactions (depot_id, user_id, asset_id, amount, price, commission, type) VALUES
+  (992001, 'dddddddd-0000-0000-0000-000000000001', 1, 1, 10, 0, 'user'),
+  (992002, 'dddddddd-0000-0000-0000-000000000001', 1, 1, 10, 0, 'user');
+\set d1 '''dddddddd-0000-0000-0000-000000000001'''
+\set d2 '''dddddddd-0000-0000-0000-000000000002'''
+\set d3 '''dddddddd-0000-0000-0000-000000000003'''
+
+SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT depots.delete_own_depot(992002)$$),
+  'delete_own_depot rejects a non-member');
+SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT depots.rename_depot(992002, 'Hack')$$),
+  'rename_depot rejects a non-member');
+SELECT pg_temp.check(pg_temp.as_user(:d2, $$SELECT depots.rename_depot(992002, '   ')$$),
+  'rename_depot rejects an empty name');
+SELECT pg_temp.check(pg_temp.as_user(:d2, $$SELECT depots.rename_depot(992002, repeat('x', 41))$$),
+  'rename_depot rejects a name over 40 characters');
+-- the call and its effect are checked in separate statements: a subquery in
+-- the same statement reads the snapshot taken before the call
+SELECT pg_temp.check(NOT pg_temp.as_user(:d2, $$SELECT depots.rename_depot(992002, '  Neuer Name ')$$),
+  'member can rename a depot');
+SELECT pg_temp.check((SELECT name FROM depots.depots WHERE id = 992002) = 'Neuer Name',
+  '... and the name is trimmed');
+SELECT pg_temp.check(NOT pg_temp.as_user(:d3, $$SELECT depots.delete_own_depot(992003)$$),
+  'member can delete a solo depot');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.depots WHERE id = 992003),
+  '... and the solo depot is gone');
+SELECT set_config('request.jwt.claims', json_build_object('sub', :d2::uuid, 'role', 'authenticated')::text, true);
+SELECT pg_temp.check(depots.delete_own_depot(992002) = 'left',
+  'delete_own_depot on a shared depot returns left');
+SELECT set_config('request.jwt.claims', NULL, true);
+SELECT pg_temp.check((SELECT users FROM depots.depots WHERE id = 992002) = '{dddddddd-0000-0000-0000-000000000001}'::uuid[],
+  '... and only removes the caller');
+SELECT pg_temp.check(pg_temp.as_user(:d3, $$SELECT depots.delete_own_depot(992001)$$),
+  'delete_own_depot rejects a former member');
+
+-- put user 2 back so the shared depot is really shared
+UPDATE depots.depots SET users = '{dddddddd-0000-0000-0000-000000000001,dddddddd-0000-0000-0000-000000000002}' WHERE id = 992002;
+INSERT INTO depots.transactions (depot_id, user_id, asset_id, amount, price, commission, type)
+VALUES (992002, 'dddddddd-0000-0000-0000-000000000002', 1, 1, 10, 0, 'user');
+DELETE FROM auth.users WHERE id = 'dddddddd-0000-0000-0000-000000000001';
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.depots WHERE id = 992001),
+  'deleting a user removes depots only they were in');
+SELECT pg_temp.check((SELECT users FROM depots.depots WHERE id = 992002) = '{dddddddd-0000-0000-0000-000000000002}'::uuid[],
+  'deleting a user keeps shared depots without the id');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.transactions WHERE user_id = 'dddddddd-0000-0000-0000-000000000001')
+                 AND (SELECT count(*) FROM depots.transactions WHERE depot_id = 992002 AND user_id IS NULL) = 1
+                 AND (SELECT count(*) FROM depots.transactions WHERE depot_id = 992002) = 2,
+  'deleting a user nulls transactions.user_id in shared depots');
+
 \o
 \echo 'security.sql: ALL PASS'
 ROLLBACK;

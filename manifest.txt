@@ -90,6 +90,7 @@ dbinit/04-functions/users/revoke_role.sql
 dbinit/04-functions/users/get_admin_overview.sql
 dbinit/04-functions/users/stats.sql
 dbinit/04-functions/users/cleanup_guests.sql
+dbinit/04-functions/users/on_auth_user_deleted.sql
 dbinit/04-functions/depots/transaction_expense.sql
 dbinit/04-functions/depots/transaction_affects_commission.sql
 dbinit/04-functions/depots/apply_ledger_delta.sql
@@ -110,6 +111,8 @@ dbinit/04-functions/depots/sell_asset.sql
 dbinit/04-functions/depots/execute_savings_plans.sql
 dbinit/04-functions/depots/is_depot_member.sql
 dbinit/04-functions/depots/new_depot_for_user.sql
+dbinit/04-functions/depots/delete_own_depot.sql
+dbinit/04-functions/depots/rename_depot.sql
 dbinit/04-functions/depots/change_budget.sql
 dbinit/04-functions/depots/grant_default_budget_trigger.sql
 dbinit/04-functions/depots/update_savings_plan.sql
@@ -154,6 +157,7 @@ dbinit/06-views/depots/leaderboard.sql
 dbinit/07-triggers/depots/grant_default_budget.sql
 dbinit/07-triggers/depots/transactions_ledger.sql
 dbinit/07-triggers/api/asset_prices_latest.sql
+dbinit/07-triggers/users/on_auth_user_deleted.sql
 
 # --- 08-roles (roles must exist before 09-policies / 10-grants reference them)
 dbinit/08-roles/authenticator.sql
@@ -230,6 +234,8 @@ dbinit/10-grants/depots/rebuild_depot_values.sql
 dbinit/10-grants/depots/on_transactions_change.sql
 dbinit/10-grants/depots/get_commission.sql
 dbinit/10-grants/depots/new_depot_for_user.sql
+dbinit/10-grants/depots/delete_own_depot.sql
+dbinit/10-grants/depots/rename_depot.sql
 dbinit/10-grants/depots/get_depot_overview.sql
 dbinit/10-grants/depots/grant_reward.sql
 dbinit/10-grants/depots/update_savings_plan.sql
@@ -246,6 +252,7 @@ dbinit/10-grants/users/has_role.sql
 dbinit/10-grants/users/has_any_role.sql
 dbinit/10-grants/users/is_guest.sql
 dbinit/10-grants/users/cleanup_guests.sql
+dbinit/10-grants/users/on_auth_user_deleted.sql
 dbinit/10-grants/users/stats.sql
 dbinit/10-grants/users/tutorial_paths.sql
 dbinit/10-grants/users/tutorial_path_requires.sql
