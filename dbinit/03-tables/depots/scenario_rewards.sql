@@ -5,7 +5,7 @@
 -- Virtual cash rewards earned with scenarios, at most once per user, scenario
 -- and kind (base: min_return reached, bonus: strategy score reached).
 -- paid_at / depot_id stay NULL while the reward is pending (no depot chosen).
--- Written only by SECURITY DEFINER functions (payout follows in a later step).
+-- Written only by SECURITY DEFINER functions (depots.record_scenario_finish).
 -- =============================================================================
 
 CREATE TABLE IF NOT EXISTS depots.scenario_rewards (
@@ -16,9 +16,11 @@ CREATE TABLE IF NOT EXISTS depots.scenario_rewards (
   virtual_amount numeric NOT NULL CHECK (virtual_amount >= 0),
   depot_id       bigint REFERENCES depots.depots (id) ON DELETE SET NULL,
   paid_at        timestamptz,
+  transaction_id bigint REFERENCES depots.transactions (id) ON DELETE SET NULL,
   CONSTRAINT scenario_rewards_pkey PRIMARY KEY (user_id, scenario_id, kind)
 );
 
 CREATE INDEX IF NOT EXISTS idx_scenario_rewards_scenario ON depots.scenario_rewards (scenario_id);
 CREATE INDEX IF NOT EXISTS idx_scenario_rewards_run ON depots.scenario_rewards (run_id);
 CREATE INDEX IF NOT EXISTS idx_scenario_rewards_depot ON depots.scenario_rewards (depot_id);
+CREATE INDEX IF NOT EXISTS idx_scenario_rewards_transaction ON depots.scenario_rewards (transaction_id) WHERE transaction_id IS NOT NULL;

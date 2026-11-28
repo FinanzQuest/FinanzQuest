@@ -161,6 +161,11 @@ dbinit/04-functions/depots/record_scenario_trade.sql
 dbinit/04-functions/depots/trade_scenario.sql
 dbinit/04-functions/depots/record_scenario_abandon.sql
 dbinit/04-functions/depots/abandon_scenario_run.sql
+dbinit/04-functions/depots/evaluate_scenario_run.sql
+dbinit/04-functions/depots/record_scenario_finish.sql
+dbinit/04-functions/depots/finish_scenario_run.sql
+dbinit/04-functions/depots/read_scenario_result.sql
+dbinit/04-functions/depots/get_scenario_result.sql
 
 # --- 05-materialized-views ---------------------------------------------------
 dbinit/05-materialized-views/api/asset_prices_weekly.sql

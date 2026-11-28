@@ -249,6 +249,8 @@ SELECT set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-0000000
 SET LOCAL ROLE authenticated;
 SELECT depots.publish_scenario(9905);
 RESET ROLE;
+INSERT INTO depots.scenario_events (scenario_id, event_date, title) VALUES
+  (9905, '2031-03-03', 'Early news'), (9905, '2031-03-20', 'Late news');
 
 -- start: validation, start_exposure as day-0 trade
 SELECT pg_temp.check(pg_temp.sqlstate_of($$SELECT depots.record_scenario_start(NULL, 9905, now())$$) = '42501',
@@ -284,6 +286,9 @@ SELECT pg_temp.check((:'st'::jsonb #>> '{run,day_index}')::int = 2
   AND (:'st'::jsonb #>> '{run,close}')::numeric = 102
   AND (:'st'::jsonb #>> '{run,next_day_in}')::numeric = 5,
   'state: only days up to the current one, no future days leaked');
+SELECT pg_temp.check(jsonb_array_length(:'st'::jsonb -> 'events') = 1
+  AND (:'st'::jsonb #>> '{events,0,title}') = 'Early news',
+  'state: events up to the current day only (the day-19 event is hidden at day 2)');
 SELECT depots.read_scenario_state('cccccccc-0000-0000-0000-000000000002', :run_a, 1, timestamptz '2031-06-01 12:00:25+00') AS st \gset
 SELECT pg_temp.check(jsonb_array_length(:'st'::jsonb -> 'days') = 1 AND (:'st'::jsonb #>> '{days,0,day_index}')::int = 2,
   'state: p_after_index returns only newer days');
@@ -294,8 +299,15 @@ SELECT depots.read_scenario_state('cccccccc-0000-0000-0000-000000000002', :run_a
 SELECT pg_temp.check((:'st'::jsonb #>> '{run,day_index}')::int = 2 AND (:'st'::jsonb #>> '{run,paused}')::boolean
   AND jsonb_array_length(:'st'::jsonb -> 'days') = 3 AND (:'st'::jsonb #> '{run,next_day_in}') = 'null'::jsonb,
   'pause: clock frozen while paused');
-SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000002', %s, 'buy', 1, NULL, timestamptz '2031-06-01 12:16:40+00')$$, :run_a)) = '22023',
-  'trade while paused -> 22023');
+-- trades are allowed while paused, filled at the close of the day on screen (day 2 = 102)
+SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000002', :run_a, 'sell', NULL, 1, timestamptz '2031-06-01 12:16:40+00') AS tr \gset
+SELECT pg_temp.check((:'tr'::jsonb ->> 'price')::numeric = 102 AND (:'tr'::jsonb ->> 'day_index')::int = 2
+  AND (:'tr'::jsonb ->> 'virtual_cash')::numeric = 5102 AND (:'tr'::jsonb ->> 'units_held')::numeric = 49
+  AND (SELECT resumed_at IS NULL FROM depots.scenario_runs WHERE id = :run_a),
+  'trade while paused: allowed, fills at the current day close, run stays paused');
+SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000002', :run_a, 'buy', 102, NULL, timestamptz '2031-06-01 12:16:41+00');
+SELECT pg_temp.check((SELECT virtual_cash = 5000 AND units = 50 FROM depots.scenario_runs WHERE id = :run_a),
+  'trade while paused: buy back restores the position');
 SELECT depots.record_scenario_pause('cccccccc-0000-0000-0000-000000000002', :run_a, false, timestamptz '2031-06-01 12:16:40+00');
 SELECT pg_temp.check(depots.scenario_run_day(:run_a, timestamptz '2031-06-01 12:16:45+00') = 3
   AND depots.scenario_run_day(:run_a, timestamptz '2031-06-01 12:16:55+00') = 4,
@@ -316,7 +328,7 @@ SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_
   AND pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000002', %s, 'hold', 5, NULL, timestamptz '2031-06-01 12:16:45+00')$$, :run_a)) = '22023',
   'trade: negative amount and unknown side are rejected');
 SELECT pg_temp.check((SELECT virtual_cash = 3970 AND units = 60 FROM depots.scenario_runs WHERE id = :run_a)
-  AND (SELECT count(*) FROM depots.scenario_trades WHERE run_id = :run_a) = 2,
+  AND (SELECT count(*) FROM depots.scenario_trades WHERE run_id = :run_a) = 4,
   'rejected trades change nothing');
 SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000002', :run_a, 'sell', NULL, NULL, timestamptz '2031-06-01 12:16:45+00') AS tr \gset
 SELECT pg_temp.check((:'tr'::jsonb ->> 'virtual_cash')::numeric = 10150 AND (:'tr'::jsonb ->> 'units_held')::numeric = 0,
@@ -339,7 +351,7 @@ SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000003', for
 
 -- RLS and grants: own rows readable, no client writes, no worker EXECUTE
 SELECT pg_temp.check(pg_temp.count_as('cccccccc-0000-0000-0000-000000000002', 'SELECT count(*) FROM depots.scenario_runs') = 1
-  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000002', 'SELECT count(*) FROM depots.scenario_trades') = 4
+  AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000002', 'SELECT count(*) FROM depots.scenario_trades') = 6
   AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000003', 'SELECT count(*) FROM depots.scenario_runs') = 0
   AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000003', 'SELECT count(*) FROM depots.scenario_trades') = 0,
   'RLS: runs and trades readable by the owner only');
@@ -386,6 +398,142 @@ END $$;
 SELECT pg_temp.check(pg_temp.sqlstate_of($$SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000004', 9905, timestamptz '2031-06-02 11:00:00+00')$$) = '54000'
   AND pg_temp.sqlstate_of($$SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000004', 9905, timestamptz '2031-06-03 11:00:00+00')$$) IS NULL,
   'start rate limit: 21st start on a Berlin day -> 54000, next day allowed');
+
+
+-- events never beyond the current day; at day 0 none, at day 19 both
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000003', 9905, timestamptz '2031-06-01 12:01:00+00') AS run_c \gset
+SELECT depots.read_scenario_state('cccccccc-0000-0000-0000-000000000003', :run_c, NULL, timestamptz '2031-06-01 12:01:05+00') AS st \gset
+SELECT pg_temp.check(jsonb_array_length(:'st'::jsonb -> 'events') = 0, 'events: none before the first event date (day 0)');
+SELECT depots.read_scenario_state('cccccccc-0000-0000-0000-000000000003', :run_c, NULL, timestamptz '2031-06-01 12:04:10+00') AS st \gset
+SELECT pg_temp.check(jsonb_array_length(:'st'::jsonb -> 'events') = 2
+  AND (:'st'::jsonb #>> '{events,1,title}') = 'Late news', 'events: appear once their date is reached (day 19)');
+
+-- a trade or pause toggle at/past the last day is rejected; the state read then
+-- marks the run finished (the rejection itself rolls back)
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000004', 9905, timestamptz '2031-09-01 12:00:00+00') AS run_d \gset
+SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000004', %s, 'buy', 1, NULL, timestamptz '2031-09-01 12:05:00+00')$$, :run_d)) = '22023'
+  AND pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_pause('cccccccc-0000-0000-0000-000000000004', %s, true, timestamptz '2031-09-01 12:05:00+00')$$, :run_d)) = '22023'
+  AND (SELECT count(*) FROM depots.scenario_trades WHERE run_id = :run_d) = 1,
+  'trade and pause at the end of the clock -> 22023, nothing changes');
+SELECT depots.read_scenario_state('cccccccc-0000-0000-0000-000000000004', :run_d, 28, timestamptz '2031-09-01 12:05:00+00') AS st \gset
+SELECT pg_temp.check((:'st'::jsonb #>> '{run,status}') = 'finished', 'state read after the end marks the run finished');
+
+-- ===========================================================================
+-- Evaluation and rewards (step 3). Scenario 9906 on a synthetic crash asset:
+-- 100 for days 0-9, falling to 70 (day 19), recovering to 110 (day 29).
+-- Fully invested at the start (start_exposure 1). Rules: exposure_band
+-- 03-05..03-20 in [0.5,1], no_sell 03-10..03-15. min_return 0, bonus at 0.8,
+-- base reward 100, bonus 50. 10 s/day.
+-- ===========================================================================
+INSERT INTO auth.users (id) VALUES
+  ('cccccccc-0000-0000-0000-000000000005'),
+  ('cccccccc-0000-0000-0000-000000000006');
+INSERT INTO api.assets (id, symbol, name, asset_type) VALUES (990003, 'SCEN_TEST_C', 'Scenario crash asset', 'stock');
+INSERT INTO api.asset_prices (asset_id, tstamp, open, close)
+SELECT 990003, DATE '2031-03-01' + g, 100,
+       CASE WHEN g <= 9 THEN 100 WHEN g <= 19 THEN 100 - 3 * (g - 9) ELSE 70 + 4 * (g - 19) END
+FROM generate_series(0, 29) g;
+INSERT INTO depots.scenarios (id, title, asset_id, start_date, end_date, seconds_per_day, start_exposure,
+                              reward_virtual_cash, bonus_virtual_cash)
+OVERRIDING SYSTEM VALUE VALUES (9906, 'Crash', 990003, '2031-03-01', '2031-03-30', 10, 1, 100, 50);
+INSERT INTO depots.scenario_rules (scenario_id, kind, from_date, to_date, min_value, max_value, feedback_ok, feedback_fail) VALUES
+  (9906, 'exposure_band', '2031-03-05', '2031-03-20', 0.5, 1, 'stayed invested', 'left the market'),
+  (9906, 'no_sell',       '2031-03-10', '2031-03-15', NULL, NULL, 'did not panic', 'panic sale');
+SELECT set_config('request.jwt.claims', '{"sub":"cccccccc-0000-0000-0000-000000000001","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT depots.publish_scenario(9906);
+RESET ROLE;
+INSERT INTO depots.depots (id, created, cash, cash_start, users) OVERRIDING SYSTEM VALUE VALUES
+  (9906001, now(), 1000, 1000, ARRAY['cccccccc-0000-0000-0000-000000000005'::uuid]),
+  (9906002, now(), 1000, 1000, ARRAY['cccccccc-0000-0000-0000-000000000006'::uuid]);
+
+-- holder: buys everything on day 0 and sits through the crash
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000005', 9906, timestamptz '2031-07-01 12:00:00+00') AS run_h \gset
+SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', %s, NULL, timestamptz '2031-07-01 12:01:40+00')$$, :run_h)) = '22023'
+  AND pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', %s, 9906001, timestamptz '2031-07-01 12:01:40+00')$$, :run_h)) = '22023'
+  AND (SELECT status = 'running' AND strategy_score IS NULL FROM depots.scenario_runs WHERE id = :run_h),
+  'finish before the last day -> 22023, run untouched');
+SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', %s, 9906002, timestamptz '2031-07-01 12:05:00+00')$$, :run_h)) = '42501'
+  AND pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000006', %s, NULL, timestamptz '2031-07-01 12:05:00+00')$$, :run_h)) = '42501'
+  AND pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_finish(NULL, %s, NULL, timestamptz '2031-07-01 12:05:00+00')$$, :run_h)) = '42501'
+  AND NOT EXISTS (SELECT 1 FROM depots.scenario_rewards),
+  'finish with a foreign depot, as a foreign user, or not logged in -> 42501, nothing paid');
+SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.read_scenario_result('cccccccc-0000-0000-0000-000000000005', %s)$$, :run_h)) = '22023',
+  'result of a run that is not finished -> 22023');
+
+-- finish without depot: rewards earned but pending
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', :run_h, NULL, timestamptz '2031-07-01 12:05:00+00') AS fin \gset
+SELECT pg_temp.check((:'fin'::jsonb ->> 'strategy_score')::numeric = 1
+  AND abs((:'fin'::jsonb ->> 'return')::numeric - 0.1) < 1e-9
+  AND jsonb_array_length(:'fin'::jsonb -> 'earned') = 2
+  AND (:'fin'::jsonb ->> 'paid_amount')::numeric = 0 AND (:'fin'::jsonb ->> 'pending_amount')::numeric = 150
+  AND (SELECT status = 'finished' AND strategy_score = 1 AND abs(final_value - 11000) < 1e-6 FROM depots.scenario_runs WHERE id = :run_h)
+  AND (SELECT count(*) = 2 AND bool_and(paid_at IS NULL AND depot_id IS NULL) FROM depots.scenario_rewards),
+  'holder through the crash: base + bonus earned, pending without a depot');
+SELECT pg_temp.check((SELECT count(*) FROM depots.transactions WHERE depot_id = 9906001) = 0,
+  'no depot -> nothing booked');
+
+-- result: benchmark, rules, series, rewards
+SELECT depots.read_scenario_result('cccccccc-0000-0000-0000-000000000005', :run_h) AS res \gset
+SELECT pg_temp.check(abs((:'res'::jsonb ->> 'final_value')::numeric - 11000) < 1e-6
+  AND abs((:'res'::jsonb ->> 'benchmark_final_value')::numeric - 11000) < 1e-6
+  AND jsonb_array_length(:'res'::jsonb -> 'series') = 30
+  AND abs((:'res'::jsonb #>> '{series,15,value}')::numeric - 8200) < 1e-6
+  AND (SELECT bool_and((r ->> 'passed')::boolean) FROM jsonb_array_elements(:'res'::jsonb -> 'rules') r)
+  AND (:'res'::jsonb #>> '{rules,0,feedback}') = 'stayed invested'
+  AND jsonb_array_length(:'res'::jsonb -> 'rewards') = 2,
+  'result: value and benchmark series, per-rule feedback_ok, rewards listed');
+SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.read_scenario_result('cccccccc-0000-0000-0000-000000000006', %s)$$, :run_h)) = '42501'
+  AND pg_temp.as_user('cccccccc-0000-0000-0000-000000000006', format('SELECT depots.get_scenario_result(%s)', :run_h)) = '42501'
+  AND pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', format('SELECT depots.get_scenario_result(%s)', :run_h)) IS NULL,
+  'result: foreign run -> 42501, owner via wrapper ok');
+
+-- a later finish with a depot pays the pending rewards as movements
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', :run_h, 9906001, timestamptz '2031-07-01 12:06:00+00') AS fin \gset
+SELECT pg_temp.check((:'fin'::jsonb ->> 'paid_amount')::numeric = 150 AND (:'fin'::jsonb ->> 'pending_amount')::numeric = 0
+  AND jsonb_array_length(:'fin'::jsonb -> 'earned') = 0
+  AND (SELECT count(*) = 2 AND bool_and(type = 'movement' AND user_id = 'cccccccc-0000-0000-0000-000000000005')
+       AND sum(amount) = 150 FROM depots.transactions WHERE depot_id = 9906001)
+  AND (SELECT bool_and(paid_at IS NOT NULL AND depot_id = 9906001 AND transaction_id IS NOT NULL) FROM depots.scenario_rewards)
+  AND (SELECT cash FROM depots.depots WHERE id = 9906001) = 1150,
+  'pending rewards paid into the depot on a later finish (movement transactions)');
+
+-- second finish and a fresh run pay nothing more
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', :run_h, 9906001, timestamptz '2031-07-01 12:07:00+00') AS fin \gset
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000005', 9906, timestamptz '2031-07-02 12:00:00+00') AS run_h2 \gset
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000005', :run_h2, 9906001, timestamptz '2031-07-02 12:05:00+00') AS fin2 \gset
+SELECT pg_temp.check((:'fin'::jsonb ->> 'paid_amount')::numeric = 0 AND (:'fin2'::jsonb ->> 'paid_amount')::numeric = 0
+  AND jsonb_array_length(:'fin2'::jsonb -> 'earned') = 0
+  AND (SELECT count(*) FROM depots.scenario_rewards) = 2
+  AND (SELECT count(*) FROM depots.transactions WHERE depot_id = 9906001) = 2
+  AND (SELECT cash FROM depots.depots WHERE id = 9906001) = 1150,
+  'second finish and a repeated run pay nothing more (once per user/scenario/kind)');
+
+-- panic seller: sells everything on day 12 (close 91) -> loss, low score
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000006', 9906, timestamptz '2031-07-03 12:00:00+00') AS run_p \gset
+SELECT depots.record_scenario_trade('cccccccc-0000-0000-0000-000000000006', :run_p, 'sell', NULL, NULL, timestamptz '2031-07-03 12:02:05+00');
+SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000006', :run_p, 9906002, timestamptz '2031-07-03 12:06:00+00') AS fin \gset
+SELECT pg_temp.check((:'fin'::jsonb ->> 'strategy_score')::numeric = 0.25
+  AND abs((:'fin'::jsonb ->> 'return')::numeric - (-0.09)) < 1e-9
+  AND jsonb_array_length(:'fin'::jsonb -> 'earned') = 0 AND (:'fin'::jsonb ->> 'paid_amount')::numeric = 0
+  AND NOT EXISTS (SELECT 1 FROM depots.scenario_rewards WHERE user_id = 'cccccccc-0000-0000-0000-000000000006')
+  AND NOT EXISTS (SELECT 1 FROM depots.transactions WHERE depot_id = 9906002),
+  'panic seller: no bonus (score 0.25), loss below min_return -> no base either');
+SELECT depots.read_scenario_result('cccccccc-0000-0000-0000-000000000006', :run_p) AS res \gset
+SELECT pg_temp.check((SELECT bool_and(NOT (r ->> 'passed')::boolean) FROM jsonb_array_elements(:'res'::jsonb -> 'rules') r)
+  AND (:'res'::jsonb #>> '{rules,1,feedback}') = 'panic sale'
+  AND (:'res'::jsonb #>> '{rules,0,compliance}')::numeric = 0.5
+  AND abs((:'res'::jsonb ->> 'benchmark_return')::numeric - 0.1) < 1e-9,
+  'panic seller: per-rule feedback_fail, benchmark is buy-and-hold');
+
+-- abandoned runs cannot finish; workers stay internal
+SELECT depots.record_scenario_start('cccccccc-0000-0000-0000-000000000006', 9906, timestamptz '2031-07-04 12:00:00+00') AS run_x \gset
+SELECT depots.record_scenario_abandon('cccccccc-0000-0000-0000-000000000006', :run_x, timestamptz '2031-07-04 12:00:10+00');
+SELECT pg_temp.check(pg_temp.sqlstate_of(format($$SELECT depots.record_scenario_finish('cccccccc-0000-0000-0000-000000000006', %s, NULL, timestamptz '2031-07-04 12:10:00+00')$$, :run_x)) = '22023'
+  AND pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', format('SELECT depots.evaluate_scenario_run(%s)', :run_h)) = '42501'
+  AND pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', format('SELECT depots.record_scenario_finish(auth.uid(), %s, NULL, now())', :run_h)) = '42501'
+  AND pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', format('SELECT depots.finish_scenario_run(%s, 9906002)', :run_h)) = '42501',
+  'abandoned run cannot finish; workers have no client EXECUTE; wrapper checks depot membership');
 
 \o
 \echo 'scenarios.sql: ALL PASS'

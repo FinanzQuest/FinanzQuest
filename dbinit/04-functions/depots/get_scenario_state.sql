@@ -2,7 +2,7 @@
 -- depots.get_scenario_state(p_run_id, p_after_index)
 -- Depends on: depots.read_scenario_state, auth.uid()
 -- -----------------------------------------------------------------------------
--- Client RPC (polled by the scenario player): jsonb {run, days, trades} for
+-- Client RPC (polled by the scenario player): jsonb {run, days, trades, events} for
 -- an own run, days only up to the current one and after p_after_index. May set
 -- a run that reached its end to 'finished'. See read_scenario_state.
 -- =============================================================================

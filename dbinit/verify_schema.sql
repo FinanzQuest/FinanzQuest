@@ -531,7 +531,7 @@ BEGIN
     THEN fails := fails || 'timescale job users.cleanup_inactive'; END IF;
 
   -- =========================================================================
-  -- SCENARIOS  (2026-12-20_scenarios_catalog.sql, 2026-12-21_scenario_runs.sql)
+  -- SCENARIOS  (2026-12-20_scenarios_catalog.sql, 2026-12-21_scenario_runs.sql, 2026-12-22_scenario_rewards.sql)
   -- =========================================================================
   FOREACH _ IN ARRAY ARRAY['depots.scenarios','depots.scenario_days','depots.scenario_rules','depots.scenario_events',
                            'depots.scenario_runs','depots.scenario_trades','depots.scenario_rewards'] LOOP
@@ -572,7 +572,8 @@ BEGIN
   -- client RPCs: EXECUTE for authenticated only, SECURITY DEFINER
   FOREACH _ IN ARRAY ARRAY['depots.publish_scenario(bigint)','depots.start_scenario_run(bigint)',
                            'depots.get_scenario_state(bigint,integer)','depots.set_scenario_paused(bigint,boolean)',
-                           'depots.trade_scenario(bigint,text,numeric,numeric)','depots.abandon_scenario_run(bigint)'] LOOP
+                           'depots.trade_scenario(bigint,text,numeric,numeric)','depots.abandon_scenario_run(bigint)',
+                           'depots.finish_scenario_run(bigint,bigint)','depots.get_scenario_result(bigint)'] LOOP
     n := n + 1;
     IF NOT has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
       THEN fails := fails || ('EXECUTE for authenticated only: ' || _); END IF;
@@ -585,7 +586,9 @@ BEGIN
                            'depots.read_scenario_state(uuid,bigint,integer,timestamptz)',
                            'depots.record_scenario_pause(uuid,bigint,boolean,timestamptz)',
                            'depots.record_scenario_trade(uuid,bigint,text,numeric,numeric,timestamptz)',
-                           'depots.record_scenario_abandon(uuid,bigint,timestamptz)'] LOOP
+                           'depots.record_scenario_abandon(uuid,bigint,timestamptz)',
+                           'depots.evaluate_scenario_run(bigint)','depots.record_scenario_finish(uuid,bigint,bigint,timestamptz)',
+                           'depots.read_scenario_result(uuid,bigint)'] LOOP
     n := n + 1;
     IF has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
       THEN fails := fails || ('expected no client EXECUTE on internal ' || _); END IF;

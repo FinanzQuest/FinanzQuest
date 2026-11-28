@@ -4,12 +4,12 @@
 --             depots.scenario_run_day
 -- -----------------------------------------------------------------------------
 -- Internal worker behind depots.trade_scenario. No EXECUTE for clients.
--- Locks the run (FOR UPDATE). Fills at the close of the current day, no
--- commission, fractional units.
+-- Locks the run (FOR UPDATE). Fills at the close of the current day (also
+-- while paused), no commission, fractional units.
 -- * buy: p_virtual_amount in virtual EUR (NULL = all cash), p_units must be NULL.
 -- * sell: p_units (NULL = all units), p_virtual_amount must be NULL.
 -- Errors: not logged in / foreign run 42501; unknown run, side not buy|sell,
--- run not running or paused, amount/units <= 0, more than the cash or the
+-- run not running or its clock at/past the last day, amount/units <= 0, more than the cash or the
 -- units held, nothing to buy/sell -> 22023.
 -- Returns jsonb {trade_id, day_index, side, units, price, amount,
 -- virtual_cash, units_held}.
@@ -52,11 +52,15 @@ BEGIN
   IF v_run.status <> 'running' THEN
     RAISE EXCEPTION 'Run % is not running', p_run_id USING ERRCODE = '22023';
   END IF;
-  IF v_run.resumed_at IS NULL THEN
-    RAISE EXCEPTION 'Run % is paused', p_run_id USING ERRCODE = '22023';
-  END IF;
 
+  -- A paused run may trade (pausing is how users stop to think): the fill is
+  -- the close of the day shown on screen. A clock at/past the last day rejects.
   v_day := depots.scenario_run_day(p_run_id, p_at);
+  IF v_day >= (SELECT max(d.day_index) FROM depots.scenario_days d WHERE d.scenario_id = v_run.scenario_id) THEN
+    -- (raising rolls this transaction back, so the run is marked finished by
+    -- the next depots.get_scenario_state / finish_scenario_run call)
+    RAISE EXCEPTION 'Run % reached its last day', p_run_id USING ERRCODE = '22023';
+  END IF;
   SELECT d.close INTO v_price FROM depots.scenario_days d
   WHERE d.scenario_id = v_run.scenario_id AND d.day_index = v_day;
 

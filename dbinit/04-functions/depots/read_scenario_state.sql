@@ -8,7 +8,9 @@
 -- * Locks the run. A running run that reached the last day is set to
 --   'finished' here (lazily; final_value = cash + units x last close, clock
 --   frozen, no payout).
--- * Returns jsonb {run, days, trades}. days holds only days with
+-- * Returns jsonb {run, days, trades, events}; events are the scenario_events with
+--   event_date <= the current day's date (all of them, not only new ones).
+--   (Formerly {run, days, trades}.) days holds only days with
 --   p_after_index < day_index <= current day (NULL = from the start): the
 --   future is never sent. trades lists all trades of the run. run.day_index is
 --   the current day, run.next_day_in the seconds until the next one (NULL when
@@ -34,6 +36,7 @@ DECLARE
   v_next   numeric;
   v_days   jsonb;
   v_trades jsonb;
+  v_events jsonb;
 BEGIN
   IF p_user_id IS NULL THEN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
@@ -87,6 +90,16 @@ BEGIN
   INTO v_trades
   FROM depots.scenario_trades t WHERE t.run_id = p_run_id;
 
+  -- events up to the current day's date only (never future news)
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', e.id, 'event_date', e.event_date, 'title', e.title,
+                                               'body', e.body, 'source_url', e.source_url, 'kind', e.kind)
+                            ORDER BY e.event_date, e.id), '[]'::jsonb)
+  INTO v_events
+  FROM depots.scenario_events e
+  WHERE e.scenario_id = v_run.scenario_id
+    AND e.event_date <= (SELECT d.tstamp FROM depots.scenario_days d
+                         WHERE d.scenario_id = v_run.scenario_id AND d.day_index = v_day);
+
   RETURN jsonb_build_object(
     'run', jsonb_build_object(
       'id', v_run.id, 'scenario_id', v_run.scenario_id, 'status', v_run.status,
@@ -97,6 +110,7 @@ BEGIN
       'started_at', v_run.started_at, 'finished_at', v_run.finished_at,
       'final_value', v_run.final_value, 'server_time', p_at),
     'days', v_days,
-    'trades', v_trades);
+    'trades', v_trades,
+    'events', v_events);
 END;
 $$;

@@ -3,7 +3,7 @@
 -- Depends on: depots.record_scenario_trade, auth.uid()
 -- -----------------------------------------------------------------------------
 -- Client RPC: buy (by virtual EUR amount, NULL = all cash) or sell (by units,
--- NULL = all) in an own running, unpaused run, at the current day's close.
+-- NULL = all) in an own running run (paused is fine), at the current day's close.
 -- Returns the fill as jsonb. See record_scenario_trade for the errors.
 -- =============================================================================
 

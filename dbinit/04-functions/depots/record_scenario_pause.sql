@@ -6,7 +6,7 @@
 -- Pausing adds the time since resumed_at to elapsed_seconds and clears
 -- resumed_at (the clock freezes); resuming sets resumed_at = p_at. Repeating
 -- the current state changes nothing. Not logged in / foreign run -> 42501,
--- unknown or not running run -> 22023.
+-- unknown or not running run, or clock at/past the last day -> 22023.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION depots.record_scenario_pause(
@@ -38,6 +38,11 @@ BEGIN
   END IF;
   IF v_run.status <> 'running' THEN
     RAISE EXCEPTION 'Run % is not running', p_run_id USING ERRCODE = '22023';
+  END IF;
+  IF depots.scenario_run_day(p_run_id, p_at)
+       >= (SELECT max(d.day_index) FROM depots.scenario_days d WHERE d.scenario_id = v_run.scenario_id) THEN
+    -- (the rollback leaves marking the run finished to the next get_scenario_state)
+    RAISE EXCEPTION 'Run % reached its last day', p_run_id USING ERRCODE = '22023';
   END IF;
 
   IF p_paused AND v_run.resumed_at IS NOT NULL THEN
