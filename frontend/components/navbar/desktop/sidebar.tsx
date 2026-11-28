@@ -3,6 +3,7 @@
 import {
 	ArrowLeftRight,
 	GraduationCap,
+	History,
 	Home,
 	LayoutDashboard,
 	Lightbulb,
@@ -73,7 +74,10 @@ function useNavTree(isTeacher: boolean): Record<string, Array<ItemT>> {
 			{ title: "Sparplan", url: "/savings_plan", icon: PiggyBank },
 		],
 		Markt: [{ title: "Wertpapiersuche", url: "/search", icon: ListFilter }],
-		Wissen: [{ title: "Tutorial", url: "/tutorial", icon: Lightbulb }],
+		Wissen: [
+			{ title: "Tutorial", url: "/tutorial", icon: Lightbulb },
+			{ title: "Szenarien", url: "/scenarios", icon: History },
+		],
 		Wettbewerb: [{ title: "Leaderboard", url: "/leaderboard", icon: Trophy }],
 	}
 	if (isTeacher) {

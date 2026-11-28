@@ -274,3 +274,9 @@ export const signedCurrencyFormat = Intl.NumberFormat("de-DE", {
 	currency: "EUR",
 	signDisplay: "exceptZero",
 })
+
+/** Fractional share/unit counts, e.g. "0,4217". */
+export const sharesFormat = Intl.NumberFormat("de-DE", {
+	minimumFractionDigits: 0,
+	maximumFractionDigits: 4,
+})
