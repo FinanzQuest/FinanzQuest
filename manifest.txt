@@ -152,6 +152,7 @@ dbinit/04-functions/users/record_lesson_completion.sql
 dbinit/04-functions/users/complete_lesson.sql
 dbinit/04-functions/users/tutorial_class_overview.sql
 dbinit/04-functions/users/tutorial_class_lessons.sql
+dbinit/04-functions/users/space_members_overview.sql
 
 # --- 05-materialized-views ---------------------------------------------------
 dbinit/05-materialized-views/api/asset_prices_weekly.sql
@@ -315,6 +316,7 @@ dbinit/10-grants/users/space_of.sql
 dbinit/10-grants/users/current_space_id.sql
 dbinit/10-grants/users/can_manage_space.sql
 dbinit/10-grants/users/asset_allowed_in_space.sql
+dbinit/10-grants/users/space_members_overview.sql
 
 # --- 11-config ---------------------------------------------------------------
 dbinit/11-config/config.sql

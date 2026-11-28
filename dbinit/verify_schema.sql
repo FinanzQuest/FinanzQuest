@@ -107,7 +107,7 @@ BEGIN
   -- =========================================================================
   -- FUNCTIONS + PROCEDURES  (04-functions/)
   -- =========================================================================
-  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.delete_own_depot','depots.rename_depot','users.on_auth_user_deleted','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats','users.public_space_id','users.space_of','users.current_space_id','users.can_manage_space','users.asset_allowed_in_space','depots.can_manage_depot','depots.is_depot_visible'] LOOP
+  FOREACH _ IN ARRAY ARRAY['depots.transaction_expense','depots.transaction_affects_commission','depots.sp_to_per_month','depots.sp_to_interval','depots.get_position_profits','depots.get_transactions_with_position','depots.buy_asset','depots.sell_asset','depots.check_savings_budget','api.on_asset_prices_change','api.rebuild_latest_prices','api.daily_price_as_of','api.rollup_intraday','api.asset_performance','api.asset_moving_averages','api.find_assets','api.asset_facets','depots.get_intraday_values','users.is_superuser_session','depots.get_commission','depots.execute_savings_plans','depots.is_depot_member','depots.new_depot_for_user','depots.delete_own_depot','depots.rename_depot','users.on_auth_user_deleted','depots.random_depot_name','depots.change_budget','depots.grant_default_budget_trigger','depots.get_depot_overview','depots.grant_reward','depots.update_savings_plan','depots.upsert_savings_plan','depots.delete_savings_plan','depots.apply_ledger_delta','depots.rebuild_holdings','depots.rebuild_depot_values_for','depots.rebuild_depot_values','depots.on_transactions_change','api.search_assets','users.grant_role','users.grant_teacher','users.revoke_teacher','users.revoke_role','users.has_role','users.has_any_role','users.get_all_profiles','users.get_admin_overview','users.stats','users.public_space_id','users.space_of','users.current_space_id','users.can_manage_space','users.asset_allowed_in_space','depots.can_manage_depot','depots.is_depot_visible','users.space_members_overview'] LOOP
     n := n + 1;
     IF NOT EXISTS (
       SELECT 1 FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
@@ -198,22 +198,24 @@ BEGIN
     'api.fund_holdings|Anyone can read fund_holdings',
     'api.fund_countries|Anyone can read fund_countries',
     'api.asset_details|Anyone can read asset_details',
-    'depots.depots|Anyone can read depots',
+    'depots.depots|Visible depots can be read',
     'depots.depots|auth_admin_insert',
-    'depots.depots|Teachers can delete Depots',
+    'depots.depots|Space managers can delete depots',
     'depots.transactions|Users can read their depot transactions',
-    'depots.transactions|Teachers can view all transactions',
+    'depots.transactions|Space managers can view transactions',
+    'depots.holdings|Users can read their depot holdings',
+    'depots.holdings|Space managers can view holdings',
     'depots.savings_plans|Users can read their depot savings plans',
-    'depots.savings_plans|Teachers can view all savings plans entrys',
+    'depots.savings_plans|Space managers can view savings plans',
     'depots.savings_plans_budget|Users can read their budget',
-    'depots.savings_plans_budget|Teachers can read all budgets',
-    'depots.savings_plans_budget|Teachers can grant budget',
-    'depots.savings_plans_budget|Teachers can update all budgets',
+    'depots.savings_plans_budget|Space managers can read budgets',
+    'depots.savings_plans_budget|Space managers can grant budget',
+    'depots.savings_plans_budget|Space managers can update budgets',
     'users.special_roles|Users can view own role',
     'users.special_roles|Admins can update roles',
     'users.special_roles|Admins can insert roles',
     'users.special_roles|Admins can delete roles',
-    'users.special_roles|Teachers can view special roles',
+    'users.special_roles|Space managers can view special roles',
     'users.spaces|Members and managers can read spaces',
     'users.space_memberships|Own membership and managers can read space_memberships',
     'users.space_admins|Own rows and managers can read space_admins',
@@ -489,7 +491,8 @@ BEGIN
   IF NOT has_table_privilege('authenticated', 'users.learner_overview', 'SELECT')
     THEN fails := fails || 'grant SELECT users.learner_overview to authenticated'; END IF;
   FOREACH _ IN ARRAY ARRAY['users.can_view_learner(uuid)','users.start_lesson(text)','users.complete_lesson(text,bigint,numeric,bigint)',
-                           'users.tutorial_class_overview()','users.tutorial_class_lessons(uuid)'] LOOP
+                           'users.tutorial_class_overview(bigint)','users.tutorial_class_lessons(bigint,uuid)',
+                           'users.stats(bigint)','users.space_members_overview(bigint)'] LOOP
     n := n + 1;
     IF NOT has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
       THEN fails := fails || ('EXECUTE for authenticated only: ' || _); END IF;
@@ -547,6 +550,28 @@ BEGIN
   n := n + 1;
   IF NOT EXISTS (SELECT 1 FROM timescaledb_information.jobs WHERE proc_schema = 'users' AND proc_name = 'cleanup_inactive')
     THEN fails := fails || 'timescale job users.cleanup_inactive'; END IF;
+
+  -- =========================================================================
+  -- SPACES SCOPING  (2026-12-16_spaces_scoping.sql)
+  -- =========================================================================
+  FOREACH _ IN ARRAY ARRAY['users.stats()','users.tutorial_class_overview()','users.tutorial_class_lessons(uuid)'] LOOP
+    n := n + 1;
+    IF to_regprocedure(_) IS NOT NULL THEN fails := fails || ('old signature still present: ' || _); END IF;
+  END LOOP;
+  n := n + 1;
+  IF EXISTS (SELECT 1 FROM pg_policies
+             WHERE schemaname IN ('api', 'depots', 'users')
+               AND (coalesce(qual, '') || coalesce(with_check, '')) ~ 'teacher')
+     OR EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
+                WHERE s.nspname IN ('api', 'depots', 'users')
+                  AND p.prosrc ~ 'has_(any_)?role\([^)]*teacher')
+    THEN fails := fails || 'a policy or function still checks the retired teacher role'::text; END IF;
+  n := n + 1;
+  IF NOT has_function_privilege('anon', 'users.current_space_id()', 'EXECUTE')
+    THEN fails := fails || 'grant EXECUTE users.current_space_id to anon (depots.leaderboard)'::text; END IF;
+  n := n + 1;
+  IF pg_get_viewdef('depots.leaderboard'::regclass) !~ 'current_space_id'
+    THEN fails := fails || 'depots.leaderboard is scoped to users.current_space_id'::text; END IF;
 
   -- =========================================================================
   -- RESULT

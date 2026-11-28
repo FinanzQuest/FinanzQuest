@@ -1,10 +1,14 @@
 -- =============================================================================
 -- depots.get_depot_overview()
--- Depends on: users.has_any_role (04-functions/users/has_any_role.sql),
+-- Depends on: users.has_role, users.can_manage_space, users.is_superuser_session
+--             (04-functions/users/), users.space_admins,
 --             depots.depots, depots.transactions, depots.holdings,
 --             users.profile (06-views/users/profile.sql — at call time),
 --             depots.savings_plans_budget
 -- Used by depots.depot_overview view (06-views/depots/depot_overview.sql)
+-- -----------------------------------------------------------------------------
+-- Admin depot table: the depots of every space the caller manages (platform
+-- admins: all). Callers who manage no space get 42501.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION depots.get_depot_overview() RETURNS TABLE(
@@ -19,9 +23,13 @@ CREATE OR REPLACE FUNCTION depots.get_depot_overview() RETURNS TABLE(
     monthly_budget int,
     name text
 ) AS $$
+    DECLARE
+        v_all boolean := users.has_role('admin') OR users.is_superuser_session();
     BEGIN
-        IF NOT (users.has_any_role('admin', 'teacher') OR users.is_superuser_session()) THEN
-            RAISE EXCEPTION 'Unauthorized: Admin or Teacher role required'
+        IF NOT (v_all OR EXISTS (SELECT 1 FROM users.space_admins a
+                                 WHERE a.user_id = auth.uid()
+                                   AND users.can_manage_space(a.space_id))) THEN
+            RAISE EXCEPTION 'Unauthorized: Admin or space admin required'
                 USING ERRCODE = '42501';
         END IF;
 
@@ -51,6 +59,7 @@ CREATE OR REPLACE FUNCTION depots.get_depot_overview() RETURNS TABLE(
         ) u ON TRUE
         LEFT JOIN depots.savings_plans_budget AS dsb
         ON dsb.depot_id = d.id
+        WHERE v_all OR users.can_manage_space(d.space_id)
         GROUP BY d.id, u.user_names, u.user_ids, dsb.budget;
     END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' STABLE;

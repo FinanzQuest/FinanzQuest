@@ -296,6 +296,196 @@ SELECT pg_temp.check(users.asset_allowed_in_space(users.public_space_id(), 1)
 SELECT pg_temp.check(NOT users.asset_allowed_in_space(-1, 1) AND NOT users.asset_allowed_in_space(990001, -1),
   'unknown space or asset: not allowed');
 
+-- ===========================================================================
+-- Scoping (2026-12-16_spaces_scoping.sql)
+-- ===========================================================================
+-- More fixture: C is a member of S2 with depot dc; ledger rows (a reward and
+-- a position in asset 1) and learner stats for A, B and C.
+INSERT INTO auth.users (id, is_anonymous) VALUES ('dddddddd-0000-0000-0000-00000000000c', false);
+INSERT INTO users.space_memberships (user_id, space_id) VALUES ('dddddddd-0000-0000-0000-00000000000c', 990002);
+\set c '''dddddddd-0000-0000-0000-00000000000c'''
+SELECT pg_temp.check(NOT pg_temp.as_user(:c, $$INSERT INTO ids VALUES ('c', depots.new_depot_for_user('dddddddd-0000-0000-0000-00000000000c'))$$),
+  'S2 member creates a depot');
+\set dc '(SELECT v FROM ids WHERE k = ''c'')'
+INSERT INTO depots.transactions (depot_id, user_id, asset_id, amount, price, commission, type)
+SELECT v, NULL, NULL, 10, NULL, 0, 'movement' FROM ids WHERE k IN ('a', 'b', 'c');
+INSERT INTO depots.transactions (depot_id, user_id, asset_id, amount, price, commission, type)
+SELECT v, NULL, 1, 1, 10, 0, 'user' FROM ids WHERE k IN ('a', 'b', 'c');
+INSERT INTO users.learner_stats (user_id, xp_total) VALUES
+  ('dddddddd-0000-0000-0000-00000000000a', 10),
+  ('dddddddd-0000-0000-0000-00000000000b', 20),
+  ('dddddddd-0000-0000-0000-00000000000c', 30);
+
+-- SQLSTATE of p_sql run as the given user (NULL if it succeeds)
+CREATE FUNCTION pg_temp.err_as(p_uid uuid, p_sql text) RETURNS text
+LANGUAGE plpgsql AS $$
+DECLARE v text;
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  BEGIN EXECUTE p_sql; EXCEPTION WHEN OTHERS THEN v := SQLSTATE || ' ' || SQLERRM; END;
+  EXECUTE 'RESET ROLE';
+  RETURN v;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- depots.depots
+-- ---------------------------------------------------------------------------
+\set in3 '(' :da ',' :db ',' :dc ')'
+SELECT pg_temp.check(pg_temp.val(:a, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depots d ON d.id = ids.v') = '{a}',
+  'depots: S1 member sees only S1 depots');
+SELECT pg_temp.check(pg_temp.val(:c, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depots d ON d.id = ids.v') = '{c}',
+  'depots: S2 member sees only S2 depots');
+SELECT pg_temp.check(pg_temp.val(:b, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depots d ON d.id = ids.v') = '{b}'
+                 AND pg_temp.val(NULL, 'SELECT array_agg(d.id) FROM depots.depots d WHERE d.id IN ' || :'in3') = (SELECT '{' || v || '}' FROM ids WHERE k = 'b'),
+  'depots: public user and anon see only public depots');
+SELECT pg_temp.check(pg_temp.val(:t, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depots d ON d.id = ids.v') = '{a,b}'
+                 AND pg_temp.val(:x, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depots d ON d.id = ids.v') = '{b,c}',
+  'depots: space admin sees own (public) space and the managed space only');
+SELECT pg_temp.check(pg_temp.val(:p, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depots d ON d.id = ids.v') = '{a,b,c}',
+  'depots: platform admin sees all');
+
+-- ---------------------------------------------------------------------------
+-- transactions / holdings / budgets
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.check(pg_temp.val(:t, 'SELECT array_agg(DISTINCT k ORDER BY k) FROM ids JOIN depots.transactions t ON t.depot_id = ids.v') = '{a}'
+                 AND pg_temp.val(:x, 'SELECT array_agg(DISTINCT k ORDER BY k) FROM ids JOIN depots.transactions t ON t.depot_id = ids.v') = '{c}',
+  'transactions: space admins see only their space''s ledger');
+SELECT pg_temp.check(pg_temp.val(:t, 'SELECT array_agg(DISTINCT k ORDER BY k) FROM ids JOIN depots.holdings h ON h.depot_id = ids.v') = '{a}'
+                 AND pg_temp.val(:x, 'SELECT array_agg(DISTINCT k ORDER BY k) FROM ids JOIN depots.holdings h ON h.depot_id = ids.v') = '{c}',
+  'holdings: space admins see only their space''s positions');
+SELECT pg_temp.check(pg_temp.val(:a, 'SELECT array_agg(DISTINCT k ORDER BY k) FROM ids JOIN depots.transactions t ON t.depot_id = ids.v') = '{a}'
+                 AND pg_temp.val(:c, 'SELECT array_agg(DISTINCT k ORDER BY k) FROM ids JOIN depots.holdings h ON h.depot_id = ids.v') = '{c}'
+                 AND pg_temp.val(:b, 'SELECT count(*) FROM depots.transactions WHERE depot_id IN (' || :'da' || ',' || :'dc' || ')')::int = 0,
+  'transactions / holdings: members see their own, not other spaces''');
+SELECT pg_temp.check(pg_temp.val(:p, 'SELECT count(DISTINCT k) FROM ids JOIN depots.transactions t ON t.depot_id = ids.v')::int = 3
+                 AND pg_temp.val(:p, 'SELECT count(DISTINCT k) FROM ids JOIN depots.holdings h ON h.depot_id = ids.v')::int = 3,
+  'transactions / holdings: platform admin sees all');
+SELECT pg_temp.check(pg_temp.val(:t, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.savings_plans_budget b ON b.depot_id = ids.v') = '{a}',
+  'budgets: space admin sees only their space''s budgets');
+SELECT pg_temp.check(NOT pg_temp.as_user(:t, 'SELECT depots.change_budget(' || :'da' || ', 300)')
+                 AND pg_temp.as_user(:t, 'SELECT depots.change_budget(' || :'dc' || ', 300)'),
+  'budgets: space admin changes only their space''s budgets');
+SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT depots.grant_reward(' || :'dc' || ', 5)') LIKE '42501%'
+                 AND pg_temp.err_as(:t, 'SELECT depots.grant_reward(' || :'db' || ', 5)') LIKE '42501%'
+                 AND pg_temp.err_as(:t, 'SELECT depots.grant_reward(' || :'da' || ', 5)') IS NULL
+                 AND pg_temp.err_as(:p, 'SELECT depots.grant_reward(' || :'db' || ', 5)') IS NULL,
+  'grant_reward: space admin only in their space (not public), platform admin everywhere');
+SELECT pg_temp.check(pg_temp.as_user(:x, 'DELETE FROM depots.depots WHERE id = ' || :'da') OR EXISTS (SELECT 1 FROM depots.depots WHERE id = :da),
+  'space admin cannot delete another space''s depot');
+
+-- ---------------------------------------------------------------------------
+-- profiles, leaderboard
+-- ---------------------------------------------------------------------------
+\set profs 'SELECT array_agg(right(user_id::text, 1) ORDER BY user_id) FROM users.profile WHERE user_id IN (''dddddddd-0000-0000-0000-00000000000a'', ''dddddddd-0000-0000-0000-00000000000b'', ''dddddddd-0000-0000-0000-00000000000c'')'
+SELECT pg_temp.check(pg_temp.val(:a, :'profs') = '{a}'
+                 AND pg_temp.val(:c, :'profs') = '{c}'
+                 AND pg_temp.val(:b, :'profs') = '{b}',
+  'profiles: users see only their own space');
+SELECT pg_temp.check(pg_temp.val(:t, :'profs') = '{a,b}'
+                 AND pg_temp.val(:x, :'profs') = '{b,c}',
+  'profiles: space admins see their own space and the managed space');
+SELECT pg_temp.check(pg_temp.val(:p, :'profs') = '{a,b,c}',
+  'profiles: platform admin sees all');
+
+\set lb 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.leaderboard l ON l.id = ids.v'
+SELECT pg_temp.check(pg_temp.val(:a, :'lb') = '{a}'
+                 AND pg_temp.val(:c, :'lb') = '{c}'
+                 AND pg_temp.val(:b, :'lb') = '{b}'
+                 AND pg_temp.val(NULL, :'lb') = '{b}',
+  'leaderboard: only the reader''s space (anon: public)');
+SELECT pg_temp.check(pg_temp.val(:p, :'lb') = '{b}' AND pg_temp.val(:t, :'lb') = '{b}',
+  'leaderboard: admins see their own space''s board, not the managed ones');
+SELECT pg_temp.check(pg_temp.val(:a, 'SELECT rank FROM depots.leaderboard WHERE id = ' || :'da')::int = 1,
+  'leaderboard: ranks within the space');
+
+-- ---------------------------------------------------------------------------
+-- learner stats and manager RPCs
+-- ---------------------------------------------------------------------------
+\set ls 'SELECT array_agg(right(user_id::text, 1) ORDER BY user_id) FROM users.learner_overview WHERE user_id IN (''dddddddd-0000-0000-0000-00000000000a'', ''dddddddd-0000-0000-0000-00000000000b'', ''dddddddd-0000-0000-0000-00000000000c'')'
+SELECT pg_temp.check(pg_temp.val(:t, :'ls') = '{a}'
+                 AND pg_temp.val(:x, :'ls') = '{c}'
+                 AND pg_temp.val(:b, :'ls') = '{b}'
+                 AND pg_temp.val(:p, :'ls') = '{a,b,c}',
+  'learner stats: self, managers of the learner''s space, platform admin');
+SELECT pg_temp.check(pg_temp.val(:t, $$SELECT array_agg(right(user_id::text, 1)) FROM users.space_members_overview(990001)$$) = '{a}'
+                 AND pg_temp.val(:p, $$SELECT array_agg(right(user_id::text, 1)) FROM users.space_members_overview(990002)$$) = '{c}',
+  'space_members_overview: members of the space');
+SELECT pg_temp.check(
+  (SELECT depot_ids = ARRAY[(SELECT v FROM ids WHERE k = 'a')] AND total_value > 0 AND xp_total = 10 AND NOT is_space_admin
+   FROM users.space_members_overview(990001)),
+  'space_members_overview: depots, value and progress');
+SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT * FROM users.space_members_overview(990002)') LIKE '42501%'
+                 AND pg_temp.err_as(:x, 'SELECT * FROM users.space_members_overview(990001)') LIKE '42501%'
+                 AND pg_temp.err_as(:a, 'SELECT * FROM users.space_members_overview(990001)') LIKE '42501%'
+                 AND pg_temp.err_as(:t, 'SELECT * FROM users.space_members_overview(users.public_space_id())') LIKE '42501%',
+  'space_members_overview: space admin of A cannot read B (or public); members cannot');
+SELECT pg_temp.check(pg_temp.val(:t, $$SELECT array_agg(right(id::text, 1) ORDER BY id) FROM users.admin_overview WHERE id::text LIKE 'dddddddd-%'$$) = '{a}'
+                 AND pg_temp.val(:p, $$SELECT count(*) FROM users.admin_overview WHERE id::text LIKE 'dddddddd-%'$$)::int = 6,
+  'admin_overview: space admin sees their members, platform admin everyone (no guests)');
+SELECT pg_temp.check(pg_temp.val(:t, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depot_overview o ON o.id = ids.v') = '{a}'
+                 AND pg_temp.val(:p, 'SELECT array_agg(k ORDER BY k) FROM ids JOIN depots.depot_overview o ON o.id = ids.v') = '{a,b,c}',
+  'depot_overview: managed spaces only, platform admin all');
+SELECT pg_temp.check(pg_temp.err_as(:a, 'SELECT * FROM users.admin_overview') LIKE '42501%'
+                 AND pg_temp.err_as(:b, 'SELECT * FROM depots.depot_overview') LIKE '42501%',
+  'admin_overview / depot_overview: 42501 for non-managers');
+SELECT pg_temp.check(pg_temp.val(:t, 'SELECT user_count || ''/'' || teacher_count || ''/'' || student_count FROM users.stats(990001)') = '1/1/1'
+                 AND pg_temp.err_as(:t, 'SELECT * FROM users.stats(990002)') LIKE '42501%'
+                 AND pg_temp.err_as(:t, 'SELECT * FROM users.stats(NULL)') LIKE '42501%'
+                 AND pg_temp.err_as(:p, 'SELECT * FROM users.stats(NULL)') IS NULL,
+  'stats: per managed space; platform-wide for platform admins only');
+SELECT pg_temp.check(pg_temp.val(:x, $$SELECT array_agg(right(user_id::text, 1)) FROM users.tutorial_class_overview(990002)$$) = '{c}'
+                 AND pg_temp.err_as(:x, 'SELECT * FROM users.tutorial_class_overview(990001)') LIKE '42501%'
+                 AND pg_temp.err_as(:x, 'SELECT * FROM users.tutorial_class_lessons(990001)') LIKE '42501%',
+  'tutorial class RPCs: own space only');
+SELECT pg_temp.check(NOT pg_temp.as_user(:t, $$SELECT depots.new_depot_for_user('dddddddd-0000-0000-0000-00000000000a')$$)
+                 AND pg_temp.as_user(:t, $$SELECT depots.new_depot_for_user('dddddddd-0000-0000-0000-00000000000c')$$),
+  'new_depot_for_user: space admin for their members only');
+SELECT pg_temp.check(to_regprocedure('users.stats()') IS NULL
+                 AND to_regprocedure('users.tutorial_class_overview()') IS NULL
+                 AND to_regprocedure('users.tutorial_class_lessons(uuid)') IS NULL,
+  'old signatures without p_space_id are gone');
+
+-- ---------------------------------------------------------------------------
+-- Asset rules: buy_asset, upsert_savings_plan, execute_savings_plans
+-- ---------------------------------------------------------------------------
+INSERT INTO api.asset_prices (asset_id, tstamp, open, close) VALUES
+  (1, CURRENT_DATE - 1, 0, 80), (2, CURRENT_DATE - 1, 0, 25)
+ON CONFLICT (asset_id, tstamp) DO UPDATE SET close = EXCLUDED.close;
+DELETE FROM api.asset_prices WHERE asset_id IN (1, 2) AND tstamp >= CURRENT_DATE;
+SELECT api.rebuild_latest_prices();
+-- A and C pass every tutorial path (the tutorial gate is tested elsewhere)
+INSERT INTO users.lesson_progress (user_id, lesson_id, first_completed_at, last_completed_at, best_score, mastery)
+SELECT u, l.id, now(), now(), 1, 1
+FROM users.tutorial_lessons l,
+     (VALUES ('dddddddd-0000-0000-0000-00000000000a'::uuid), ('dddddddd-0000-0000-0000-00000000000c'::uuid)) AS t(u);
+
+SELECT pg_temp.check(pg_temp.err_as(:a, 'SELECT depots.buy_asset(2, ' || :'da' || ', 100)') = '42501 In deinem Space nicht handelbar'
+                 AND pg_temp.err_as(:a, 'SELECT depots.buy_asset(1, ' || :'da' || ', 100)') IS NULL,
+  'buy_asset: allowlist rejects unlisted assets (42501), allows listed');
+SELECT pg_temp.check(pg_temp.err_as(:c, 'SELECT depots.buy_asset(1, ' || :'dc' || ', 100)') = '42501 In deinem Space nicht handelbar',
+  'buy_asset: blocklist rejects listed assets');
+SELECT pg_temp.check(pg_temp.err_as(:c, 'SELECT depots.buy_asset(2, ' || :'dc' || ', 100)') = '42501 In deinem Space nicht handelbar',
+  'buy_asset: asset type switched off for the space is rejected');
+UPDATE users.spaces SET allowed_asset_types = enum_range(NULL::AssetType) WHERE id = 990002;
+SELECT pg_temp.check(pg_temp.err_as(:c, 'SELECT depots.buy_asset(2, ' || :'dc' || ', 100)') IS NULL,
+  'buy_asset: ... and allowed once the type is switched back on');
+
+SELECT pg_temp.check(pg_temp.err_as(:a, 'SELECT depots.upsert_savings_plan(' || :'da' || ', 2, 10, ''monthly'')') = '42501 In deinem Space nicht handelbar'
+                 AND pg_temp.err_as(:c, 'SELECT depots.upsert_savings_plan(' || :'dc' || ', 1, 10, ''monthly'')') = '42501 In deinem Space nicht handelbar',
+  'upsert_savings_plan: disallowed assets rejected (allowlist, blocklist)');
+SELECT pg_temp.check(pg_temp.err_as(:a, 'SELECT depots.upsert_savings_plan(' || :'da' || ', 1, 10, ''monthly'')') IS NULL
+                 AND pg_temp.err_as(:c, 'SELECT depots.upsert_savings_plan(' || :'dc' || ', 2, 10, ''monthly'')') IS NULL,
+  'upsert_savings_plan: allowed assets work');
+-- S1 drops asset 1 from its allowlist after A created the plan
+DELETE FROM users.space_asset_list WHERE space_id = 990001 AND asset_id = 1;
+SELECT depots.execute_savings_plans();
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.transactions WHERE depot_id = :da AND type = 'savings_plan')
+                 AND (SELECT last_executed IS NULL FROM depots.savings_plans WHERE depot_id = :da),
+  'execute_savings_plans skips plans on assets the space no longer allows');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM depots.transactions WHERE depot_id = :dc AND type = 'savings_plan' AND asset_id = 2),
+  'execute_savings_plans still runs allowed plans');
+
 \o
 \echo 'spaces.sql: ALL PASS'
 ROLLBACK;
