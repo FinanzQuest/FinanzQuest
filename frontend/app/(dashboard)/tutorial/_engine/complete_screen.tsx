@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { currencyFormat } from "@/lib/cash_display_string"
+import { playSound } from "@/lib/sounds"
 import { numberFormat } from "@/lib/util"
 import { cn } from "@/lib/utils"
 import { completeLesson } from "./actions"
@@ -37,6 +38,9 @@ export function CompleteScreen({
 		completeLesson({ lessonId, attemptId, score, depotId }).then(r => {
 			setResult(r.res)
 			setError(r.error)
+			if (r.res?.passed) playSound("lesson_complete")
+			if (r.res && r.res.virtualCashAwarded > 0)
+				setTimeout(() => playSound("reward"), 600)
 		})
 	}, [lessonId, attemptId, score, depotId])
 

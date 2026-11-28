@@ -6,6 +6,7 @@ import { getUser } from "@/lib/auth"
 import { GuestHint } from "./guest_hint"
 import { EmailDialog, NameDialog, PendingEmail } from "./profile_forms"
 import { SettingsCard, SettingsRow } from "./rows"
+import { SoundToggle } from "./sound_toggle"
 
 function initials(name: string) {
 	return (
@@ -55,6 +56,9 @@ async function Profile() {
 					{user.email ?? "–"}
 					{user.new_email && <PendingEmail newEmail={user.new_email} />}
 				</SettingsRow>
+			</SettingsCard>
+			<SettingsCard title="Allgemein">
+				<SoundToggle />
 			</SettingsCard>
 		</>
 	)
