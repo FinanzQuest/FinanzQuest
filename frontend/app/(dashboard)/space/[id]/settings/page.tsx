@@ -1,0 +1,70 @@
+import { ErrorCard } from "@/components/cards/cards"
+import type { Asset, AssetType } from "@/database/custom_types"
+import { getServerClient } from "@/lib/auth"
+import { getSpace } from "@/lib/space_dashboard"
+import { type SpaceInviteRow, untyped } from "@/lib/space_types"
+import { parseSpaceId } from "../space_id"
+import { DangerZone } from "./danger_zone"
+import { InviteCard } from "./invite_card"
+import { SettingsForm } from "./settings_form"
+
+export default async function Page(props: { params: Promise<{ id: string }> }) {
+	const spaceId = parseSpaceId((await props.params).id)
+	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
+
+	const client = await getServerClient()
+	const space = await getSpace(client, spaceId)
+	if (space.error) return <ErrorCard error={new Error(space.error.message)} />
+
+	const users = untyped(client).schema("users")
+	const [list, invite] = await Promise.all([
+		users.from("space_asset_list").select("asset_id").eq("space_id", spaceId),
+		users
+			.from("space_invites")
+			.select("code, enabled")
+			.eq("space_id", spaceId)
+			.maybeSingle(),
+	])
+	if (list.error) return <ErrorCard error={new Error(list.error.message)} />
+	if (invite.error) {
+		return <ErrorCard error={new Error(invite.error.message)} />
+	}
+	const ids = (list.data as { asset_id: number }[]).map(r => r.asset_id)
+	let assets: Asset[] = []
+	if (ids.length > 0) {
+		const res = await client
+			.schema("api")
+			.from("assets")
+			.select("*")
+			.in("id", ids)
+		if (res.error) return <ErrorCard error={new Error(res.error.message)} />
+		assets = res.data as unknown as Asset[]
+	}
+
+	const s = space.res
+	const archived = s.archived_at !== null
+	return (
+		<div className="flex flex-col gap-6">
+			{!s.is_public && (
+				<InviteCard
+					spaceId={s.id}
+					invite={(invite.data as SpaceInviteRow | null) ?? null}
+					archived={archived}
+				/>
+			)}
+			<SettingsForm
+				key={`${s.name}|${s.allowed_email_domains}|${s.allowed_asset_types}|${s.asset_list_mode}|${ids}`}
+				spaceId={s.id}
+				archived={archived}
+				initial={{
+					name: s.name,
+					domains: s.allowed_email_domains,
+					assetTypes: s.allowed_asset_types as AssetType[],
+					listMode: s.asset_list_mode,
+					assets,
+				}}
+			/>
+			{!s.is_public && !archived && <DangerZone spaceId={s.id} name={s.name} />}
+		</div>
+	)
+}

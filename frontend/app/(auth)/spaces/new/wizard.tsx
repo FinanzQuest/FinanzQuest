@@ -44,7 +44,10 @@ export function Wizard() {
 	const [state, setState] = useState<SetupState | null>(null)
 	const [step, setStep] = useState(0)
 	const [draft, setDraft] = useState<SpaceSettingsDraft>(EMPTY_DRAFT)
-	const [inviteCode, setInviteCode] = useState<string | null>(null)
+	const [created, setCreated] = useState<{
+		inviteCode: string
+		spaceId: number
+	} | null>(null)
 	const [pending, startTransition] = useTransition()
 
 	const refresh = useCallback((t: string) => {
@@ -100,15 +103,15 @@ export function Wizard() {
 			}
 			clearPendingKey()
 			setToken(null)
-			setInviteCode(res.inviteCode)
+			setCreated(res)
 			setStep(6)
 		})
 	}
 
 	if (!loaded) return null
 
-	if (step === 6 && inviteCode) {
-		const link = `${window.location.origin}/join/${inviteCode}`
+	if (step === 6 && created) {
+		const link = `${window.location.origin}/join/${created.inviteCode}`
 		return (
 			<Shell step={6}>
 				<CardContent className="flex flex-col gap-3">
@@ -131,8 +134,11 @@ export function Wizard() {
 					</Button>
 				</CardContent>
 				<CardFooter>
-					<Button className="w-full" render={<Link href="/" />}>
-						Zum Dashboard
+					<Button
+						className="w-full"
+						render={<Link href={`/space/${created.spaceId}`} />}
+					>
+						Zum Space-Dashboard
 					</Button>
 				</CardFooter>
 			</Shell>

@@ -2,7 +2,6 @@
 
 import {
 	ArrowLeftRight,
-	GraduationCap,
 	Home,
 	LayoutDashboard,
 	Lightbulb,
@@ -13,6 +12,7 @@ import {
 	SearchIcon,
 	Trophy,
 	Users,
+	UsersRound,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -52,7 +52,9 @@ import User from "./user"
 /** Loaded once on the server by the dashboard layout. */
 export interface SidebarData {
 	user: { name: string | null; email: string | null } | null
-	isTeacher: boolean
+	isAdmin: boolean
+	/** spaces the user manages (users.space_admins), per request */
+	managedSpaces: { id: number; name: string }[]
 	/** the user's current space (rpc my_space), per request */
 	space: { name: string; isPublic: boolean } | null
 	/** anonymous guest session (no account) */
@@ -68,7 +70,7 @@ interface ItemT {
 	icon: LucideIcon
 }
 
-function useNavTree(isTeacher: boolean): Record<string, Array<ItemT>> {
+function useNavTree(data: SidebarData | null): Record<string, Array<ItemT>> {
 	const tree: Record<string, Array<ItemT>> = {
 		Depot: [
 			{ title: "Mein Depot", url: "/", icon: Home },
@@ -79,10 +81,19 @@ function useNavTree(isTeacher: boolean): Record<string, Array<ItemT>> {
 		Wissen: [{ title: "Tutorial", url: "/tutorial", icon: Lightbulb }],
 		Wettbewerb: [{ title: "Leaderboard", url: "/leaderboard", icon: Trophy }],
 	}
-	if (isTeacher) {
+	const managed = data?.managedSpaces ?? []
+	if (managed.length > 0) {
+		tree.Space = [
+			{
+				title: managed.length === 1 ? "Mein Space" : "Meine Spaces",
+				url: `/space/${managed[0].id}`,
+				icon: UsersRound,
+			},
+		]
+	}
+	if (data?.isAdmin) {
 		tree.Administration = [
 			{ title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-			{ title: "Lernfortschritt", url: "/admin/learning", icon: GraduationCap },
 			{ title: "Spaces", url: "/admin/spaces", icon: Users },
 		]
 	}
@@ -462,7 +473,7 @@ function SidebarAccount({
 
 /** `data` null: still loading (rendered as the layout's Suspense fallback). */
 export function AppSidebar({ data }: { data: SidebarData | null }) {
-	const tree = useNavTree(data?.isTeacher ?? false)
+	const tree = useNavTree(data)
 
 	return (
 		<>

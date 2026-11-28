@@ -64,7 +64,7 @@ interface CreateSpaceClient {
 
 export async function createSpace(
 	input: CreateSpaceInput
-): Promise<Result<{ inviteCode: string }>> {
+): Promise<Result<{ inviteCode: string; spaceId: number }>> {
 	const fail = (message: string) => ({ res: null, error: { message } }) as const
 
 	const key = verifySpaceKey(input.token)
@@ -143,5 +143,8 @@ export async function createSpace(
 	// depots moved into the new space: the cookie may point at an old one
 	await clearActiveDepotId()
 	revalidatePath("/", "layout")
-	return { res: { inviteCode: row.invite_code }, error: null }
+	return {
+		res: { inviteCode: row.invite_code, spaceId: row.space_id },
+		error: null,
+	}
 }

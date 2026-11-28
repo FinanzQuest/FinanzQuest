@@ -154,24 +154,6 @@ export async function newUser({
 // The rest goes through checked database functions with the caller's own
 // session; the role check here only gives a clear error early.
 
-export async function grantTeacher(user_id: string): Promise<ActionResult> {
-	const { client, error } = await requireTeacherFor(user_id)
-	if (error) return { error }
-	return result(
-		(await client.schema("users").rpc("grant_teacher", { p_user_id: user_id }))
-			.error
-	)
-}
-
-export async function revokeTeacher(user_id: string): Promise<ActionResult> {
-	const { client, error } = await requireTeacherFor(user_id)
-	if (error) return { error }
-	return result(
-		(await client.schema("users").rpc("revoke_teacher", { p_user_id: user_id }))
-			.error
-	)
-}
-
 export async function changeBudget(
 	depot_id: number,
 	budget: number

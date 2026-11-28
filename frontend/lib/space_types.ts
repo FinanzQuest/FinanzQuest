@@ -41,5 +41,44 @@ export interface SpaceCreationKeyRow {
 	revoked_at: string | null
 }
 
+/** users.space_members_overview(p_space_id) row (dashboard members table). */
+export interface SpaceMemberRow {
+	user_id: string
+	email: string | null
+	user_name: string | null
+	joined_at: string | null
+	is_space_admin: boolean
+	is_owner: boolean
+	depot_ids: number[]
+	total_value: number
+	xp_total: number
+	lessons_completed: number
+	last_active_day: string | null
+}
+
+/** users.spaces row as a manager reads it (dashboard). */
+export interface SpaceRow {
+	id: number
+	name: string
+	is_public: boolean
+	allowed_email_domains: string[]
+	allowed_asset_types: string[]
+	asset_list_mode: SpaceAssetListMode
+	archived_at: string | null
+}
+
+/** users.space_invites row (managers only). */
+export interface SpaceInviteRow {
+	code: string
+	enabled: boolean
+}
+
+/** A space the caller manages (switcher entry). */
+export interface ManagedSpace {
+	id: number
+	name: string
+	archived: boolean
+}
+
 /** Untyped view of a typed client for objects missing in database/types.ts. */
 export const untyped = (client: object) => client as unknown as SupabaseClient

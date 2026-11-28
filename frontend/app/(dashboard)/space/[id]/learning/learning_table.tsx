@@ -21,11 +21,15 @@ import {
 } from "@/components/ui/table"
 import { numberFormat, toAbsoluteTimeString } from "@/lib/util"
 import { cn } from "@/lib/utils"
-import { getLessonMeta, getPath, paths } from "../../tutorial/_engine/catalog"
+import {
+	getLessonMeta,
+	getPath,
+	paths,
+} from "../../../tutorial/_engine/catalog"
 import type {
 	ClassLessonRow,
 	ClassOverviewRow,
-} from "../../tutorial/_engine/db_types"
+} from "../../../tutorial/_engine/db_types"
 import { getStudentLessons } from "./actions"
 
 type SortKey = "name" | "xp" | "streak" | "lessons" | "active"
@@ -62,7 +66,13 @@ const currentLesson = (r: ClassOverviewRow) =>
 	(r.current_lesson_id && getLessonMeta(r.current_lesson_id)?.title) ||
 	(r.lessons_completed > 0 ? "Alles abgeschlossen" : "–")
 
-export function LearningTable({ data }: { data: ClassOverviewRow[] }) {
+export function LearningTable({
+	spaceId,
+	data,
+}: {
+	spaceId: number
+	data: ClassOverviewRow[]
+}) {
 	const [query, setQuery] = useState("")
 	const [sort, setSort] = useState<SortKey>("name")
 	const [selected, setSelected] = useState<ClassOverviewRow | null>(null)
@@ -197,28 +207,46 @@ export function LearningTable({ data }: { data: ClassOverviewRow[] }) {
 				</div>
 			)}
 
-			<StudentSheet student={selected} onClose={() => setSelected(null)} />
+			<StudentSheet
+				spaceId={spaceId}
+				student={selected}
+				onClose={() => setSelected(null)}
+			/>
 		</div>
 	)
 }
 
 function StudentSheet({
+	spaceId,
 	student,
 	onClose,
 }: {
+	spaceId: number
 	student: ClassOverviewRow | null
 	onClose: () => void
 }) {
 	return (
 		<Sheet open={!!student} onOpenChange={o => !o && onClose()}>
 			<SheetContent className="w-full overflow-y-auto sm:max-w-md">
-				{student && <StudentDetail key={student.user_id} student={student} />}
+				{student && (
+					<StudentDetail
+						key={student.user_id}
+						spaceId={spaceId}
+						student={student}
+					/>
+				)}
 			</SheetContent>
 		</Sheet>
 	)
 }
 
-function StudentDetail({ student }: { student: ClassOverviewRow }) {
+function StudentDetail({
+	spaceId,
+	student,
+}: {
+	spaceId: number
+	student: ClassOverviewRow
+}) {
 	const [state, setState] = useState<{
 		rows: ClassLessonRow[]
 		error: string | null
@@ -226,7 +254,7 @@ function StudentDetail({ student }: { student: ClassOverviewRow }) {
 	const [started, setStarted] = useState(false)
 	if (!started) {
 		setStarted(true)
-		getStudentLessons(student.user_id).then(setState)
+		getStudentLessons(spaceId, student.user_id).then(setState)
 	}
 	const byLesson = new Map((state?.rows ?? []).map(r => [r.lesson_id, r]))
 

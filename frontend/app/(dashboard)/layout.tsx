@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { getServerClient, getUser } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
 import { getActiveDepot, getUserDepots } from "@/lib/depots"
+import { getManagedSpaces } from "@/lib/space_dashboard"
 import { usersClient } from "./tutorial/_engine/db_types"
 export const metadata: Metadata = {
 	title: "FinanzQuest",
@@ -35,7 +36,8 @@ async function getSidebarData(): Promise<SidebarData> {
 	if (!user) {
 		return {
 			user: null,
-			isTeacher: false,
+			isAdmin: false,
+			managedSpaces: [],
 			space: null,
 			isGuest: false,
 			depots: [],
@@ -43,23 +45,26 @@ async function getSidebarData(): Promise<SidebarData> {
 		}
 	}
 	const client = await getServerClient()
-	const [roles, depots, active, space] = await Promise.all([
+	const [roles, depots, active, space, managed] = await Promise.all([
 		hasSpecialRoles(["admin"], client),
 		getUserDepots(),
 		getActiveDepot(),
 		// per request, never cached: depends on the caller's membership
 		usersClient(client).rpc("my_space"),
+		user.is_anonymous ? null : getManagedSpaces(client, user.id),
 	])
 	return {
 		user: {
 			name: (user.user_metadata?.name as string | undefined) ?? null,
 			email: user.email ?? null,
 		},
-		// teacher role retired: admin pages are platform-admin-only for now
-		isTeacher: roles.hasPermission === true,
+		isAdmin: roles.hasPermission === true,
 		space: space.data?.[0]
 			? { name: space.data[0].name, isPublic: space.data[0].is_public }
 			: null,
+		managedSpaces: (managed?.res ?? [])
+			.filter(s => !s.archived)
+			.map(s => ({ id: s.id, name: s.name })),
 		isGuest: user.is_anonymous === true,
 		depots,
 		activeDepotId: active?.id ?? null,

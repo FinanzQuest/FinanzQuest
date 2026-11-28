@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import { Badge } from "@/components/ui/badge"
@@ -91,7 +92,9 @@ export default async function Page() {
 							return (
 								<TableRow key={s.id}>
 									<TableCell className="font-medium">
-										{s.name}
+										<Link href={`/space/${s.id}`} className="hover:underline">
+											{s.name}
+										</Link>
 										{s.is_public && (
 											<Badge variant="secondary" className="ml-2">
 												Öffentlich
