@@ -1,6 +1,7 @@
 // TODO: replace with generated types once frontend/database/types.ts is
 // regenerated (it currently lacks the users tutorial objects).
 import type { Client } from "@/database/custom_types"
+import type { MySpaceRow } from "@/lib/space_types"
 
 export interface LessonProgressRow {
 	user_id: string
@@ -87,10 +88,14 @@ export interface UsersClient {
 			p_depot_id: number | null
 		}
 	): PromiseLike<Result<CompleteLessonRow[]>>
-	rpc(fn: "tutorial_class_overview"): PromiseLike<Result<ClassOverviewRow[]>>
+	rpc(fn: "my_space"): PromiseLike<Result<MySpaceRow[]>>
+	rpc(
+		fn: "tutorial_class_overview",
+		a: { p_space_id: number }
+	): PromiseLike<Result<ClassOverviewRow[]>>
 	rpc(
 		fn: "tutorial_class_lessons",
-		a: { p_user_id: string }
+		a: { p_space_id: number; p_user_id: string }
 	): PromiseLike<Result<ClassLessonRow[]>>
 }
 

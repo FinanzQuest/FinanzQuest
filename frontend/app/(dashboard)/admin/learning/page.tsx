@@ -8,16 +8,23 @@ import { LearningTable } from "./learning_table"
 export default async function Page() {
 	const client = await getServerClient()
 	const { error: roleError, hasPermission } = await hasSpecialRoles(
-		["teacher"],
+		["admin"],
 		client
 	)
 	if (roleError || !hasPermission) {
 		return <ErrorCard error={roleError || new Error("Permission denied")} />
 	}
 
-	const { data, error } = await usersClient(client).rpc(
-		"tutorial_class_overview"
-	)
+	// until the space dashboard exists: the admin's current space
+	const users = usersClient(client)
+	const space = await users.rpc("my_space")
+	const spaceId = space.data?.[0]?.id
+	if (space.error || spaceId === undefined) {
+		return <ErrorCard error={new Error(space.error?.message ?? "No space")} />
+	}
+	const { data, error } = await users.rpc("tutorial_class_overview", {
+		p_space_id: spaceId,
+	})
 	if (error || !data) {
 		return <ErrorCard error={new Error(error?.message ?? "No data found")} />
 	}

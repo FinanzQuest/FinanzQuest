@@ -52,6 +52,8 @@ import User from "./user"
 export interface SidebarData {
 	user: { name: string | null; email: string | null } | null
 	isTeacher: boolean
+	/** the user's current space (rpc my_space), per request */
+	space: { name: string; isPublic: boolean } | null
 	/** anonymous guest session (no account) */
 	isGuest: boolean
 	depots: { id: number; name: string }[]
@@ -439,7 +441,12 @@ function SidebarAccount({
 	}
 	return (
 		<>
-			<User collapsed={collapsed} user={data.user} isGuest={data.isGuest} />
+			<User
+				collapsed={collapsed}
+				user={data.user}
+				isGuest={data.isGuest}
+				spaceName={data.space && !data.space.isPublic ? data.space.name : null}
+			/>
 			<Suspense fallback={<Skeleton className="h-8 w-full" />}>
 				<DepotPicker
 					collapsed={collapsed}

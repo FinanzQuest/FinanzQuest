@@ -17,7 +17,7 @@ async function requireTeacher(): Promise<
 	{ client: Client; error: null } | { client: null; error: { message: string } }
 > {
 	const client = await createServerClient()
-	const { error, hasPermission } = await hasSpecialRoles(["teacher"], client)
+	const { error, hasPermission } = await hasSpecialRoles(["admin"], client)
 	if (error || !hasPermission) {
 		return {
 			client: null,

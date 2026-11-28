@@ -4,11 +4,17 @@
 // the forms call are exported; helpers stay module-private.
 
 import { revalidatePath } from "next/cache"
+import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { clearActiveDepotId, setActiveDepotId } from "@/lib/depot_cookie/server"
+import { safeNext } from "@/lib/safe_next"
 import { createClient } from "@/utils/supabase/server"
 
-export async function loginRedirect(email: string, password: string) {
+export async function loginRedirect(
+	email: string,
+	password: string,
+	next?: string
+) {
 	const client = await createClient()
 	const { error } = await client.auth.signInWithPassword({
 		email,
@@ -29,7 +35,7 @@ export async function loginRedirect(email: string, password: string) {
 	await clearActiveDepotId()
 
 	revalidatePath("/", "layout")
-	redirect("/")
+	redirect(safeNext(next))
 }
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
@@ -72,13 +78,23 @@ export async function createDepotRedirect(name?: string) {
 export async function signUpRedirect(
 	fullName: string,
 	email: string,
-	password: string
+	password: string,
+	next?: string
 ) {
 	const client = await createClient()
+	const target = safeNext(next, "")
+	const origin = (await headers()).get("origin")
 	const { data, error } = await client.auth.signUp({
 		email,
 		password,
-		options: { data: { name: fullName } },
+		options: {
+			data: { name: fullName },
+			// the mail template falls back to its own next when this is absent
+			emailRedirectTo:
+				target && origin
+					? `${origin}/confirm?next=${encodeURIComponent(target)}`
+					: undefined,
+		},
 	})
 
 	if (error) {
@@ -92,7 +108,7 @@ export async function signUpRedirect(
 
 	await clearActiveDepotId()
 	revalidatePath("/", "layout")
-	redirect("/")
+	redirect(safeNext(next))
 }
 
 /** Sends the confirmation mail again (sign-up, or guest upgrade). */

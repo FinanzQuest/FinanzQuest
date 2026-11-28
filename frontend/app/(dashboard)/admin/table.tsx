@@ -25,7 +25,6 @@ import {
 	MoreVertical,
 	Plus,
 	Trash2,
-	UserStar,
 	X,
 } from "lucide-react"
 import Link from "next/link"
@@ -59,9 +58,7 @@ import {
 	banUser,
 	changePassword,
 	deleteUser,
-	grantTeacher,
 	newUser,
-	revokeTeacher,
 	unbanUser,
 	updateUser,
 } from "@/lib/admin_actions"
@@ -398,10 +395,6 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 				const userId = row.getValue("id") as string
 				const banned = row.getValue("banned_until") as string | null | undefined
 
-				const isTeacher = (
-					row.getValue("user_roles") as string[] | undefined
-				)?.includes("teacher")
-
 				if (isEditing) {
 					return (
 						<ButtonGroup>
@@ -429,7 +422,7 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 							<Edit />
 							<span className="sr-only">Bearbeiten</span>
 						</Button>
-						<DotsMenu userId={userId} banned={banned} isTeacher={isTeacher} />
+						<DotsMenu userId={userId} banned={banned} />
 					</ButtonGroup>
 				)
 			},
@@ -554,11 +547,9 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 function DotsMenu({
 	userId,
 	banned,
-	isTeacher = false,
 }: {
 	userId: string
 	banned?: string | null
-	isTeacher?: boolean
 }) {
 	"use client"
 	function handleSubmit<T extends unknown[]>(
@@ -661,27 +652,6 @@ function DotsMenu({
 						Passwort ändern
 					</DropdownMenuItem>
 
-					{isTeacher ? (
-						<DropdownMenuItem
-							onClick={() => {
-								revokeTeacher(userId).then(handleError)
-								router.refresh()
-							}}
-						>
-							<UserStar className="mr-2 size-4" />
-							Lehrer entziehen
-						</DropdownMenuItem>
-					) : (
-						<DropdownMenuItem
-							onClick={() => {
-								grantTeacher(userId).then(handleError)
-								router.refresh()
-							}}
-						>
-							<UserStar className="mr-2 size-4" />
-							Zum Lehrer machen
-						</DropdownMenuItem>
-					)}
 					<DropdownMenuSeparator />
 					{banned ? (
 						<DropdownMenuItem

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -21,6 +22,7 @@ import GuestButton from "../guest_button"
 import { formSchema } from "./form_schema"
 
 export default function LoginForm() {
+	const next = useSearchParams().get("next")
 	const form = useForm<z.infer<typeof formSchema>>({
 		resolver: zodResolver(formSchema),
 		defaultValues: {
@@ -33,7 +35,11 @@ export default function LoginForm() {
 	const [unconfirmed, setUnconfirmed] = useState(false)
 
 	async function onSubmit(data: z.infer<typeof formSchema>) {
-		const error = await loginRedirect(data.email, data.password)
+		const error = await loginRedirect(
+			data.email,
+			data.password,
+			next ?? undefined
+		)
 
 		setUnconfirmed(error?.unconfirmed === true)
 		if (error) {
@@ -99,7 +105,10 @@ export default function LoginForm() {
 				<GuestButton />
 				<span className="text-muted-foreground text-sm text-center">
 					Kein Account?{" "}
-					<Link className={"underline underline-offset-2"} href="/signup">
+					<Link
+						className={"underline underline-offset-2"}
+						href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
+					>
 						Registriere dich hier.
 					</Link>
 				</span>

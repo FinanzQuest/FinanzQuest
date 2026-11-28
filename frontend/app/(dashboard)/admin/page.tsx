@@ -9,7 +9,7 @@ import { AdminUsersTable } from "./table"
 export default async function Page() {
 	const client = await getServerClient()
 	{
-		const { error, hasPermission } = await hasSpecialRoles(["teacher"], client)
+		const { error, hasPermission } = await hasSpecialRoles(["admin"], client)
 
 		if (error || !hasPermission) {
 			return <ErrorCard error={error || new Error("Permission denied")} />
@@ -63,7 +63,10 @@ const dataFetcher = async (client: Client) => {
 		{ data: stats, error: statsError },
 	] = await Promise.all([
 		client.schema("users").from("admin_overview").select("*"),
-		client.schema("users").rpc("stats").maybeSingle(),
+		client
+			.schema("users") // p_space_id: not in the generated types until gen_types is re-run
+			.rpc("stats", { p_space_id: null } as never)
+			.maybeSingle(),
 	])
 
 	if (userError || statsError || !users || !stats) {

@@ -13,6 +13,8 @@ const PUBLIC_PATHS = [
 	"/error",
 	"/email",
 	"/datenschutz",
+	"/spaces/new",
+	"/join",
 ]
 
 function isPublic(pathname: string) {

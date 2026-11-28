@@ -15,6 +15,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { getServerClient, getUser } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
 import { getActiveDepot, getUserDepots } from "@/lib/depots"
+import { usersClient } from "./tutorial/_engine/db_types"
 export const metadata: Metadata = {
 	title: "FinanzQuest",
 	description: "FinanzQuest",
@@ -34,22 +35,30 @@ async function getSidebarData(): Promise<SidebarData> {
 		return {
 			user: null,
 			isTeacher: false,
+			space: null,
 			isGuest: false,
 			depots: [],
 			activeDepotId: null,
 		}
 	}
-	const [roles, depots, active] = await Promise.all([
-		hasSpecialRoles(["teacher"], await getServerClient()),
+	const client = await getServerClient()
+	const [roles, depots, active, space] = await Promise.all([
+		hasSpecialRoles(["admin"], client),
 		getUserDepots(),
 		getActiveDepot(),
+		// per request, never cached: depends on the caller's membership
+		usersClient(client).rpc("my_space"),
 	])
 	return {
 		user: {
 			name: (user.user_metadata?.name as string | undefined) ?? null,
 			email: user.email ?? null,
 		},
+		// teacher role retired: admin pages are platform-admin-only for now
 		isTeacher: roles.hasPermission === true,
+		space: space.data?.[0]
+			? { name: space.data[0].name, isPublic: space.data[0].is_public }
+			: null,
 		isGuest: user.is_anonymous === true,
 		depots,
 		activeDepotId: active?.id ?? null,
