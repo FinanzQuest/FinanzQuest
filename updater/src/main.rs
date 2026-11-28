@@ -39,6 +39,15 @@ enum Mode {
     /// (users.pending_inactivity_warnings); a no-op without BREVO_API_KEY and
     /// MAIL_SENDER
     InactivityWarnings,
+    /// Historical daily candles from Yahoo Finance for a fixed date range
+    /// (--from/--to plus --asset-id or --all-yahoo) into api.asset_prices.
+    /// Only inserts missing days, never touches api.assets.last_updated.
+    Backfill,
+}
+
+fn parse_date(s: &str) -> Result<time::Date, String> {
+    time::Date::parse(s, time::macros::format_description!("[year]-[month]-[day]"))
+        .map_err(|e| format!("expected YYYY-MM-DD: {e}"))
 }
 
 /// Intraday fetch window, ending at `now`. Normally from 00:00 UTC of the
@@ -106,6 +115,18 @@ struct Args {
     /// --mode details: refresh funds even if updated in the last 20 hours
     #[arg(long)]
     force: bool,
+    /// --mode backfill: first day (YYYY-MM-DD)
+    #[arg(long, value_parser = parse_date)]
+    from: Option<time::Date>,
+    /// --mode backfill: last day, inclusive (YYYY-MM-DD)
+    #[arg(long, value_parser = parse_date)]
+    to: Option<time::Date>,
+    /// --mode backfill: asset ids to backfill (repeat or comma-separated)
+    #[arg(long, value_delimiter = ',')]
+    asset_id: Vec<i64>,
+    /// --mode backfill: every asset whose price_provider is yahoo
+    #[arg(long)]
+    all_yahoo: bool,
     /// --mode inactivity-warnings: Brevo API key (not the SMTP key)
     #[arg(long, env = "BREVO_API_KEY", hide_env_values = true)]
     brevo_api_key: Option<String>,
@@ -135,6 +156,10 @@ async fn main() -> anyhow::Result<()> {
         details_max_age_days,
         details_stock_limit,
         force,
+        from,
+        to,
+        asset_id,
+        all_yahoo,
         brevo_api_key,
         mail_sender,
         app_url,
@@ -178,6 +203,31 @@ async fn main() -> anyhow::Result<()> {
     print!("Fetching assets from database: ");
     let assets = uploader::fetch_assets(&pool).await?;
     println!("DONE");
+
+    if mode == Mode::Backfill {
+        let (Some(from), Some(to)) = (from, to) else {
+            anyhow::bail!("--mode backfill needs --from and --to (YYYY-MM-DD)");
+        };
+        let Some(window) = yf::backfill_window(from, to) else {
+            anyhow::bail!("--from must not be after --to");
+        };
+        if asset_id.is_empty() && !all_yahoo {
+            anyhow::bail!("--mode backfill needs --asset-id <ids> and/or --all-yahoo");
+        }
+        let selected: Vec<Asset> = assets
+            .into_iter()
+            .filter(|a| {
+                asset_id.contains(&a.id)
+                    || (all_yahoo && a.price_provider == Some(PriceProvider::Yahoo))
+            })
+            .collect();
+        for id in &asset_id {
+            if !selected.iter().any(|a| a.id == *id) {
+                eprintln!("Asset id {id} not found, skipped.");
+            }
+        }
+        return backfill(&pool, selected, window, batch_size, yf_timeout).await;
+    }
 
     if mode == Mode::ResolveProviders {
         let assets = assets
@@ -248,7 +298,7 @@ async fn main() -> anyhow::Result<()> {
                 Target::Intraday,
             )
         }
-        Mode::ResolveProviders | Mode::Details | Mode::InactivityWarnings => unreachable!("returned above"),
+        Mode::ResolveProviders | Mode::Details | Mode::InactivityWarnings | Mode::Backfill => unreachable!("returned above"),
     };
     let uploader = Uploader::new(pool.clone(), batch_size, target).await?;
 
@@ -296,6 +346,56 @@ async fn main() -> anyhow::Result<()> {
     // (depots.refresh_depot_values) closes the previous days.
 
     Ok(())
+}
+
+/// Yahoo daily candles for `window` into api.asset_prices (existing days are
+/// kept), whatever the asset's normal provider is.
+async fn backfill(
+    pool: &sqlx::PgPool,
+    assets: Vec<Asset>,
+    window: (time::OffsetDateTime, time::OffsetDateTime),
+    batch_size: usize,
+    yf_timeout: Duration,
+) -> anyhow::Result<()> {
+    println!(
+        "Backfilling {} assets from Yahoo Finance: {} .. {} (exclusive).",
+        assets.len(),
+        window.0,
+        window.1
+    );
+    for asset in &assets {
+        match asset.price_provider {
+            Some(PriceProvider::Yahoo) => {}
+            // Alpaca rows are EUR and split+dividend adjusted; Yahoo gives the
+            // listing currency, split-adjusted only. No conversion is done, so
+            // the old rows will not line up with the newer ones.
+            other => eprintln!(
+                "WARNING: {} (id {}) normally comes from {}; Yahoo backfill rows are in the \
+                 listing currency and not dividend-adjusted, so they may not match the \
+                 existing EUR/adjusted history.",
+                asset.symbol,
+                asset.id,
+                other.map_or("no provider", PriceProvider::as_str)
+            ),
+        }
+    }
+    let requests = assets
+        .into_iter()
+        .map(|asset| yf::FetchRequest::for_window(asset, window))
+        .collect();
+    let uploader = Uploader::new(pool.clone(), batch_size, Target::DailyBackfill).await?;
+    let mut stream = pin!(yf::stream_prices(requests, yf::FetchConfig::default()));
+    while let Some(page) = stream.next().await {
+        match page.data {
+            Err(e) => eprintln!("{}: {e}", page.symbol),
+            Ok(bars) => {
+                println!("{}: fetched {} days.", page.symbol, bars.length);
+                uploader.send_frame(bars).await;
+            }
+        }
+        tokio::time::sleep(yf_timeout).await;
+    }
+    uploader.finish().await
 }
 
 async fn resolve_providers(

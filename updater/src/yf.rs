@@ -242,6 +242,16 @@ impl FetchRequest {
     }
 }
 
+/// Chart-API window for a backfill: 00:00 UTC of `from` up to (excluding)
+/// 00:00 UTC of the day after `to`, so the `to` day is included.
+pub fn backfill_window(
+    from: time::Date,
+    to: time::Date,
+) -> Option<(time::OffsetDateTime, time::OffsetDateTime)> {
+    let midnight = |d| time::OffsetDateTime::new_utc(d, time::Time::MIDNIGHT);
+    (from <= to).then_some((midnight(from), midnight(to.next_day()?)))
+}
+
 pub struct FetchConfig {
     /// Base delay between requests
     pub request_delay: Duration,
@@ -332,7 +342,25 @@ pub fn stream_prices(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use time::macros::datetime;
+    use time::macros::{date, datetime};
+
+    #[test]
+    fn backfill_window_includes_the_last_day() {
+        let window = backfill_window(date!(2007 - 01 - 01), date!(2019 - 12 - 31)).unwrap();
+        assert_eq!(window.0, datetime!(2007-01-01 00:00 UTC));
+        assert_eq!(window.1, datetime!(2020-01-01 00:00 UTC));
+        assert_eq!(
+            mk_url("^GSPC", Some(&window), "1d"),
+            "https://query2.finance.yahoo.com/v8/finance/chart/^GSPC\
+             ?period1=1167609600&period2=1577836800&interval=1d"
+        );
+    }
+
+    #[test]
+    fn backfill_window_rejects_reversed_range() {
+        assert!(backfill_window(date!(2010 - 01 - 02), date!(2010 - 01 - 01)).is_none());
+        assert!(backfill_window(date!(2010 - 01 - 01), date!(2010 - 01 - 01)).is_some());
+    }
 
     #[test]
     fn url_with_intraday_interval_and_window() {
