@@ -7,9 +7,8 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { getServerClient } from "@/lib/auth"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { type SpaceMemberRow, untyped } from "@/lib/space_types"
-import { msPerDay, numberFormat } from "@/lib/util"
+import { msPerDay, numberFormat, signedPercentFormat } from "@/lib/util"
 import { usersClient } from "../../tutorial/_engine/db_types"
 import { MembersTable, type MemberTableRow } from "./members_table"
 import { parseSpaceId } from "./space_id"
@@ -45,16 +44,30 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	)
 
 	const all = members.data as SpaceMemberRow[]
-	// depot values rank the students; admins are listed but not ranked
-	const ranked = [...all]
-		.filter(m => !m.is_space_admin)
-		.sort((a, b) => b.total_value - a.total_value)
-	const rankOf = new Map(ranked.map((m, i) => [m.user_id, i + 1] as const))
+	// depot names for the reward picker (RLS: managers see the space's depots)
+	const depotIds = all.flatMap(m => m.depot_ids)
+	const depotRes =
+		depotIds.length > 0
+			? await client
+					.schema("depots")
+					.from("depots")
+					.select("id, name")
+					.in("id", depotIds)
+			: { data: [], error: null }
+	if (depotRes.error) {
+		return <ErrorCard error={new Error(depotRes.error.message)} />
+	}
+	const depotNames = new Map(
+		(depotRes.data ?? []).map(d => [d.id, d.name] as const)
+	)
 
 	const tableRows: MemberTableRow[] = all.map(m => ({
 		...m,
-		rank: rankOf.get(m.user_id) ?? null,
 		streak: streaks.get(m.user_id) ?? 0,
+		depots: m.depot_ids.map(id => ({
+			id,
+			name: depotNames.get(id) ?? `Depot ${id}`,
+		})),
 	}))
 
 	const students = all.filter(m => !m.is_space_admin)
@@ -62,8 +75,8 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	const active = students.filter(
 		m => m.last_active_day && new Date(m.last_active_day).getTime() >= weekAgo
 	).length
-	const medianValue = median(
-		students.filter(m => m.depot_ids.length > 0).map(m => m.total_value)
+	const medianReturn = median(
+		students.flatMap(m => (m.active_return === null ? [] : [m.active_return]))
 	)
 	const lessons = students.reduce((sum, m) => sum + m.lessons_completed, 0)
 
@@ -79,9 +92,10 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 			hint: "Zuletzt im Tutorial aktiv",
 		},
 		{
-			label: "Median Depotwert",
-			value: medianValue === null ? "–" : currencyFormat.format(medianValue),
-			hint: "Über alle Depots der Mitglieder",
+			label: "Median Rendite",
+			value:
+				medianReturn === null ? "–" : signedPercentFormat.format(medianReturn),
+			hint: "Aktives Depot seit Start",
 		},
 		{
 			label: "Abgeschlossene Lektionen",

@@ -54,6 +54,13 @@ export interface SpaceMemberRow {
 	xp_total: number
 	lessons_completed: number
 	last_active_day: string | null
+	/** most recently created depot of the member */
+	active_depot_id: number | null
+	active_value: number | null
+	/** profit_from_start / cash_start of the active depot (0.05 = +5 %) */
+	active_return: number | null
+	/** dense rank by active depot value among non-admin members */
+	space_rank: number | null
 }
 
 /** users.spaces row as a manager reads it (dashboard). */

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
 	Table,
 	TableBody,
@@ -37,12 +38,13 @@ import {
 	removeSpaceMember,
 } from "@/lib/space_dashboard_actions"
 import type { SpaceMemberRow } from "@/lib/space_types"
-import { dayFormat, numberFormat } from "@/lib/util"
+import { dayFormat, numberFormat, signedPercentFormat } from "@/lib/util"
+import { cn } from "@/lib/utils"
 
 export interface MemberTableRow extends SpaceMemberRow {
-	/** rank by depot value among the space's students (admins: null) */
-	rank: number | null
 	streak: number
+	/** the member's depots in this space, for the reward picker */
+	depots: { id: number; name: string }[]
 }
 
 const displayName = (m: MemberTableRow) => m.user_name || m.email || "–"
@@ -86,7 +88,8 @@ export function MembersTable({
 			<CardHeader>
 				<CardTitle>Mitglieder</CardTitle>
 				<CardDescription>
-					Depotwert aller Depots, Rang nach Depotwert unter den Mitgliedern.
+					Aktives Depot (zuletzt erstellt): Wert und Rendite seit Start, Rang
+					nach Depotwert unter den Mitgliedern.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
@@ -108,6 +111,7 @@ export function MembersTable({
 								<TableHead className="text-right">Rang</TableHead>
 								<TableHead>Name</TableHead>
 								<TableHead className="text-right">Depotwert</TableHead>
+								<TableHead className="text-right">Rendite</TableHead>
 								<TableHead className="text-right">XP</TableHead>
 								<TableHead className="text-right">Serie</TableHead>
 								<TableHead className="text-right">Lektionen</TableHead>
@@ -119,7 +123,7 @@ export function MembersTable({
 							{rows.map(m => (
 								<TableRow key={m.user_id}>
 									<TableCell className="text-right tabular-nums">
-										{m.rank ?? "–"}
+										{m.space_rank ?? "–"}
 									</TableCell>
 									<TableCell>
 										<div className="flex items-center gap-2 font-medium">
@@ -138,9 +142,21 @@ export function MembersTable({
 										)}
 									</TableCell>
 									<TableCell className="text-right tabular-nums">
-										{m.depot_ids.length
-											? currencyFormat.format(m.total_value)
-											: "–"}
+										{m.active_value === null
+											? "–"
+											: currencyFormat.format(m.active_value)}
+									</TableCell>
+									<TableCell
+										className={cn(
+											"text-right tabular-nums",
+											m.active_return !== null &&
+												m.active_return !== 0 &&
+												(m.active_return > 0 ? "text-win" : "text-loss")
+										)}
+									>
+										{m.active_return === null
+											? "–"
+											: signedPercentFormat.format(m.active_return)}
 									</TableCell>
 									<TableCell className="text-right tabular-nums">
 										{numberFormat.format(m.xp_total)}
@@ -204,7 +220,7 @@ export function MembersTable({
 				title="Belohnung erteilen"
 				description={
 					rewarding
-						? `Virtuelles Guthaben für ${displayName(rewarding)} (auf alle Depots der Person).`
+						? `Virtuelles Guthaben für ${displayName(rewarding)} (auf ein Depot der Person).`
 						: null
 				}
 				open={rewarding !== null}
@@ -235,6 +251,10 @@ function RewardDialogForm({
 	onDone: () => void
 }) {
 	const [amount, setAmount] = useState("100")
+	// default: the active (most recent) depot, else the first one
+	const [depotId, setDepotId] = useState(
+		member.active_depot_id ?? member.depots[0]?.id ?? null
+	)
 	const [pending, startTransition] = useTransition()
 	const value = Number(amount)
 	const valid = Number.isInteger(value) && value !== 0
@@ -246,18 +266,35 @@ function RewardDialogForm({
 				e.preventDefault()
 				if (!valid) return
 				startTransition(async () => {
-					for (const depotId of member.depot_ids) {
-						const { error } = await grantSpaceReward(spaceId, depotId, value)
-						if (error) {
-							toast.error(error.message)
-							return
-						}
+					if (depotId === null) return
+					const { error } = await grantSpaceReward(spaceId, depotId, value)
+					if (error) {
+						toast.error(error.message)
+						return
 					}
 					toast.success("Belohnung erteilt")
 					onDone()
 				})
 			}}
 		>
+			{member.depots.length > 1 && (
+				<div className="flex flex-col gap-2">
+					<Label htmlFor="reward-depot">Depot</Label>
+					<NativeSelect
+						id="reward-depot"
+						className="w-full"
+						value={depotId ?? ""}
+						onChange={e => setDepotId(Number(e.target.value))}
+					>
+						{member.depots.map(d => (
+							<NativeSelectOption key={d.id} value={d.id}>
+								{d.name}
+								{d.id === member.active_depot_id ? " (aktiv)" : ""}
+							</NativeSelectOption>
+						))}
+					</NativeSelect>
+				</div>
+			)}
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="reward-amount">Betrag</Label>
 				<Input
@@ -268,7 +305,7 @@ function RewardDialogForm({
 					onChange={e => setAmount(e.target.value)}
 				/>
 			</div>
-			<Button type="submit" disabled={!valid || pending}>
+			<Button type="submit" disabled={!valid || pending || depotId === null}>
 				{pending ? "Wird erteilt …" : "Erteilen"}
 			</Button>
 		</form>

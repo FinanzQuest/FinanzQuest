@@ -418,6 +418,11 @@ SELECT pg_temp.check(
   (SELECT depot_ids = ARRAY[(SELECT v FROM ids WHERE k = 'a')] AND total_value > 0 AND xp_total = 10 AND NOT is_space_admin
    FROM users.space_members_overview(990001)),
   'space_members_overview: depots, value and progress');
+SELECT pg_temp.check(
+  (SELECT active_depot_id = ANY (depot_ids) AND active_value = total_value
+          AND active_return IS NOT NULL AND space_rank = 1
+   FROM users.space_members_overview(990001)),
+  'space_members_overview: active depot, return and rank');
 SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT * FROM users.space_members_overview(990002)') LIKE '42501%'
                  AND pg_temp.err_as(:x, 'SELECT * FROM users.space_members_overview(990001)') LIKE '42501%'
                  AND pg_temp.err_as(:a, 'SELECT * FROM users.space_members_overview(990001)') LIKE '42501%'

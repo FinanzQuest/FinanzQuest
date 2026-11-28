@@ -23,6 +23,11 @@ Schemas: `api`, `depots`, `users` (+ `auth` from GoTrue).
   and column defaults (checked with the caller's rights). `service_role` may
   only execute `users.create_space`.
 
+- Spaces: no membership row = Public space; depots move with the user
+  (`depots.depots.space_id`). Space tables are written only through
+  `users.*_space*` functions gated by `users.can_manage_space`. Details:
+  `docs/spaces.md`.
+
 ## Commands
 - Fresh init: `docker compose up` runs `init.sh` (phase 1), then
   `apply_manifest.sh` (phase 2; `FORCE_MANIFEST=1` to re-apply)
