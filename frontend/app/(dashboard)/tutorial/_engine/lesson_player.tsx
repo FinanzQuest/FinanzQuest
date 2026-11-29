@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { playSound } from "@/lib/sounds"
 import { loadLesson } from "../_content"
 import { startLesson } from "./actions"
 import { CompleteScreen } from "./complete_screen"
@@ -265,7 +266,9 @@ function PlayerInner({
 	const act = () => {
 		if (state.phase === "answering") {
 			if (exercise && ready) {
-				dispatch({ type: "check", correct: checkAnswer(exercise, answer) })
+				const correct = checkAnswer(exercise, answer)
+				if (!correct) playSound("lesson_wrong")
+				dispatch({ type: "check", correct })
 			}
 		} else dispatch({ type: "continue" })
 	}
