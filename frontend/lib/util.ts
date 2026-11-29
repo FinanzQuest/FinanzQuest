@@ -274,3 +274,53 @@ export const signedCurrencyFormat = Intl.NumberFormat("de-DE", {
 	currency: "EUR",
 	signDisplay: "exceptZero",
 })
+
+/** Share count, up to 4 decimals (fractional shares), e.g. "0,2571". */
+export const sharesFormat = Intl.NumberFormat("de-DE", {
+	minimumFractionDigits: 0,
+	maximumFractionDigits: 4,
+})
+
+/** Unsigned percentage from a ratio (0.256 -> "25,6 %"). */
+export const percentFormat = Intl.NumberFormat("de-DE", {
+	style: "percent",
+	minimumFractionDigits: 0,
+	maximumFractionDigits: 1,
+})
+
+/**
+ * Parses a user-typed decimal ("1.234,56", "1234,5", "0.25") to a number.
+ * NaN for empty or invalid input.
+ */
+export function parseDecimalInput(text: string): number {
+	const t = text.trim().replace(/\s/g, "")
+	if (!/^[\d.,]+$/.test(t)) return Number.NaN
+	if (t.includes(",")) {
+		if (t.indexOf(",") !== t.lastIndexOf(",")) return Number.NaN
+		return Number(t.replace(/\./g, "").replace(",", "."))
+	}
+	// "1.000" / "1.234.567" are German thousands separators
+	if (/^\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ""))
+	return Number(t)
+}
+
+/** Number for an input field: decimal comma, no grouping, trimmed zeros. */
+export function formatDecimalInput(value: number, maxDigits: number): string {
+	if (!Number.isFinite(value)) return ""
+	return value.toLocaleString("de-DE", {
+		useGrouping: false,
+		maximumFractionDigits: maxDigits,
+	})
+}
+
+/** Rounds down to `digits` decimals, tolerating float noise. */
+export const floorTo = (value: number, digits: number) => {
+	const f = 10 ** digits
+	return Math.floor(value * f + 1e-9) / f
+}
+
+/** Rounds up to `digits` decimals, tolerating float noise. */
+export const ceilTo = (value: number, digits: number) => {
+	const f = 10 ** digits
+	return Math.ceil(value * f - 1e-9) / f
+}

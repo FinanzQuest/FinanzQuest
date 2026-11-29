@@ -33,6 +33,8 @@ interface StockHeaderProps extends CardProps {
 	depot?: Depot | null
 	position?: DepotPosition
 	commission: number
+	/** cash + market value of all positions */
+	depotValue: number
 }
 
 export function StockHeader({
@@ -45,6 +47,7 @@ export function StockHeader({
 	depot,
 	position,
 	commission,
+	depotValue,
 }: StockHeaderProps) {
 	const changeDay =
 		close != null && previousClose != null ? close - previousClose : null
@@ -87,6 +90,8 @@ export function StockHeader({
 							depot={{ id: depot.id, monetaryAssets: depot.cash }}
 							commission={commission}
 							limit={buyLimit}
+							depotValue={depotValue}
+							held={position?.amount ?? 0}
 							triggerSize="lg"
 							triggerClassName="max-sm:h-11 max-sm:rounded-full max-sm:text-base"
 						/>
@@ -99,6 +104,8 @@ export function StockHeader({
 							depot={{ id: depot.id, monetaryAssets: depot.cash }}
 							commission={commission}
 							limit={sellLimit}
+							depotValue={depotValue}
+							held={position?.amount ?? 0}
 							triggerSize="lg"
 							triggerClassName="max-sm:h-11 max-sm:rounded-full max-sm:text-base"
 						/>
