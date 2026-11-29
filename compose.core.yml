@@ -150,6 +150,9 @@ services:
       ALPACA_TIMEOUT: 1000
       BATCH_SIZE: 10000
       FETCH_CHUNK_SIZE: 10
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_SENDER: ${SMTP_ADMIN_EMAIL:-}
+      APP_URL: ${FRONTEND_URL:-https://app.finanzquest.app}
     restart: unless-stopped
     networks:
       - postgres

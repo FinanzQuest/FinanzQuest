@@ -418,6 +418,77 @@ SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.transactions WHERE user_id
                  AND (SELECT count(*) FROM depots.transactions WHERE depot_id = 992002) = 2,
   'deleting a user nulls transactions.user_id in shared depots');
 
+-- ---------------------------------------------------------------------------
+-- Inactive account cleanup (warning list, mark, cleanup_inactive)
+-- ---------------------------------------------------------------------------
+CREATE FUNCTION pg_temp.as_role(p_role text, p_sql text) RETURNS boolean
+LANGUAGE plpgsql AS $$
+DECLARE v boolean;
+BEGIN
+  EXECUTE format('SET LOCAL ROLE %I', p_role);
+  v := pg_temp.raises(p_sql);
+  EXECUTE 'RESET ROLE';
+  RETURN v;
+END $$;
+
+-- e1 old, never warned | e2 fresh | e3 old guest | e4 old admin | e5 old, unconfirmed
+-- e6 warned 10 days ago | e7 warned 40 days ago | e8 warned, then logged in again (activity newer than warning)
+INSERT INTO auth.users (id, email, is_anonymous, email_confirmed_at, created_at, last_sign_in_at, raw_user_meta_data) VALUES
+  ('eeeeeeee-0000-0000-0000-000000000001', 'e1@example.org', false, now() - interval '900 days', now() - interval '900 days', now() - interval '800 days', '{"name":"Erika"}'),
+  ('eeeeeeee-0000-0000-0000-000000000002', 'e2@example.org', false, now() - interval '900 days', now() - interval '900 days', now() - interval '5 days', NULL),
+  ('eeeeeeee-0000-0000-0000-000000000003', NULL,             true,  NULL,                       now() - interval '900 days', now() - interval '800 days', NULL),
+  ('eeeeeeee-0000-0000-0000-000000000004', 'e4@example.org', false, now() - interval '900 days', now() - interval '900 days', now() - interval '800 days', NULL),
+  ('eeeeeeee-0000-0000-0000-000000000005', 'e5@example.org', false, NULL,                       now() - interval '900 days', now() - interval '800 days', NULL),
+  ('eeeeeeee-0000-0000-0000-000000000006', 'e6@example.org', false, now() - interval '900 days', now() - interval '900 days', now() - interval '800 days', NULL),
+  ('eeeeeeee-0000-0000-0000-000000000007', 'e7@example.org', false, now() - interval '900 days', now() - interval '900 days', now() - interval '800 days', NULL),
+  ('eeeeeeee-0000-0000-0000-000000000008', 'e8@example.org', false, now() - interval '900 days', now() - interval '900 days', now() - interval '760 days', NULL);
+INSERT INTO users.special_roles (user_id, user_role) VALUES ('eeeeeeee-0000-0000-0000-000000000004', 'admin');
+INSERT INTO users.inactivity_warnings (user_id, warned_at) VALUES
+  ('eeeeeeee-0000-0000-0000-000000000006', now() - interval '10 days'),
+  ('eeeeeeee-0000-0000-0000-000000000007', now() - interval '40 days'),
+  ('eeeeeeee-0000-0000-0000-000000000008', now() - interval '780 days');
+
+SELECT pg_temp.check((SELECT array_agg(user_id ORDER BY user_id)
+                      FROM users.pending_inactivity_warnings()
+                      WHERE user_id::text LIKE 'eeeeeeee-%')
+                     = ARRAY['eeeeeeee-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000008']::uuid[],
+  'pending warnings: old users, incl. one who logged in after the last warning; not fresh, guest, admin, unconfirmed or already warned');
+SELECT pg_temp.check((SELECT name = 'Erika' AND email = 'e1@example.org'
+                             AND delete_after > now() + interval '29 days' AND delete_after < now() + interval '31 days'
+                      FROM users.pending_inactivity_warnings()
+                      WHERE user_id = 'eeeeeeee-0000-0000-0000-000000000001'),
+  'pending warnings: name, email, delete_after (at least 30 days ahead)');
+
+SELECT pg_temp.check(NOT pg_temp.as_role('service_worker', $$SELECT * FROM users.pending_inactivity_warnings()$$),
+  'service_worker can call pending_inactivity_warnings');
+SELECT pg_temp.check(NOT pg_temp.as_role('service_worker', $$SELECT users.mark_inactivity_warned('eeeeeeee-0000-0000-0000-000000000001')$$),
+  'service_worker can call mark_inactivity_warned');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM users.pending_inactivity_warnings() WHERE user_id = 'eeeeeeee-0000-0000-0000-000000000001'),
+  '... and a warned user is no longer pending');
+SELECT pg_temp.check((SELECT warned_at > now() - interval '1 minute' FROM users.inactivity_warnings
+                      WHERE user_id = 'eeeeeeee-0000-0000-0000-000000000001'),
+  '... with warned_at = now()');
+SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT * FROM users.pending_inactivity_warnings()$$)
+                 AND pg_temp.as_user(:s1, $$SELECT users.mark_inactivity_warned('eeeeeeee-0000-0000-0000-000000000001')$$)
+                 AND pg_temp.as_user(:s1, $$SELECT users.last_activity('eeeeeeee-0000-0000-0000-000000000001')$$)
+                 AND pg_temp.as_user(:s1, $$CALL users.cleanup_inactive(0, '{}')$$)
+                 AND pg_temp.as_user(:s1, $$SELECT * FROM users.inactivity_warnings$$),
+  'authenticated cannot call the inactivity functions or read inactivity_warnings');
+SELECT pg_temp.check(pg_temp.as_role('anon', $$SELECT * FROM users.pending_inactivity_warnings()$$)
+                 AND pg_temp.as_role('anon', $$SELECT users.mark_inactivity_warned('eeeeeeee-0000-0000-0000-000000000001')$$),
+  'anon cannot call pending_inactivity_warnings or mark_inactivity_warned');
+SELECT pg_temp.check(pg_temp.as_role('service_worker', $$CALL users.cleanup_inactive(0, '{}')$$)
+                 AND pg_temp.as_role('service_worker', $$SELECT * FROM users.inactivity_warnings$$),
+  'service_worker cannot call cleanup_inactive or read inactivity_warnings directly');
+
+CALL users.cleanup_inactive(0, '{"years": 2, "notice_days": 30}');
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM auth.users WHERE id IN
+                       ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000007')),
+  'cleanup_inactive deletes old unconfirmed users and users warned more than 30 days ago');
+SELECT pg_temp.check((SELECT count(*) FROM auth.users WHERE id::text LIKE 'eeeeeeee-%') = 6
+                 AND NOT EXISTS (SELECT 1 FROM users.inactivity_warnings WHERE user_id = 'eeeeeeee-0000-0000-0000-000000000007'),
+  'cleanup_inactive keeps unwarned, freshly warned, stale-warned, fresh, guest and admin users');
+
 \o
 \echo 'security.sql: ALL PASS'
 ROLLBACK;

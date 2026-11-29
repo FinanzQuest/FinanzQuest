@@ -439,7 +439,13 @@ function SidebarAccount({
 	}
 	return (
 		<>
-			<User collapsed={collapsed} user={data.user} isGuest={data.isGuest} />
+			{/* keyed per account: menu state must not survive a user switch */}
+			<User
+				key={data.isGuest ? "guest" : (data.user?.email ?? "")}
+				collapsed={collapsed}
+				user={data.user}
+				isGuest={data.isGuest}
+			/>
 			<Suspense fallback={<Skeleton className="h-8 w-full" />}>
 				<DepotPicker
 					collapsed={collapsed}

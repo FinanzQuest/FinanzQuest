@@ -495,6 +495,42 @@ BEGIN
     THEN fails := fails || 'seed data (seed/tutorial_catalog.sql)'; END IF;
 
   -- =========================================================================
+  -- INACTIVE ACCOUNT CLEANUP  (2026-12-14_inactive_account_cleanup.sql)
+  -- =========================================================================
+  n := n + 1;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
+    WHERE s.nspname = 'users' AND c.relname = 'inactivity_warnings' AND c.relkind = 'r' AND c.relrowsecurity
+  ) THEN fails := fails || 'table with RLS users.inactivity_warnings'; END IF;
+  n := n + 1;
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'users' AND tablename = 'inactivity_warnings')
+     OR has_table_privilege('authenticated', 'users.inactivity_warnings', 'SELECT')
+     OR has_table_privilege('anon', 'users.inactivity_warnings', 'SELECT')
+  THEN fails := fails || 'users.inactivity_warnings: no policies, no client grants'; END IF;
+  FOREACH _ IN ARRAY ARRAY['users.last_activity(uuid)','users.pending_inactivity_warnings()','users.mark_inactivity_warned(uuid)'] LOOP
+    n := n + 1;
+    IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = _::regprocedure)
+      THEN fails := fails || ('SECURITY DEFINER: ' || _); END IF;
+    n := n + 1;
+    IF has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
+      THEN fails := fails || ('expected no client EXECUTE on ' || _); END IF;
+  END LOOP;
+  FOREACH _ IN ARRAY ARRAY['users.pending_inactivity_warnings()','users.mark_inactivity_warned(uuid)'] LOOP
+    n := n + 1;
+    IF NOT has_function_privilege('service_worker', _, 'EXECUTE')
+      THEN fails := fails || ('grant EXECUTE ' || _ || ' to service_worker'); END IF;
+  END LOOP;
+  n := n + 1;
+  IF NOT has_schema_privilege('service_worker', 'users', 'USAGE') THEN fails := fails || 'grant USAGE schema users to service_worker'; END IF;
+  n := n + 1;
+  IF has_function_privilege('authenticated', 'users.cleanup_inactive(int, jsonb)', 'EXECUTE')
+     OR has_function_privilege('anon', 'users.cleanup_inactive(int, jsonb)', 'EXECUTE')
+    THEN fails := fails || 'expected no client EXECUTE on users.cleanup_inactive'; END IF;
+  n := n + 1;
+  IF NOT EXISTS (SELECT 1 FROM timescaledb_information.jobs WHERE proc_schema = 'users' AND proc_name = 'cleanup_inactive')
+    THEN fails := fails || 'timescale job users.cleanup_inactive'; END IF;
+
+  -- =========================================================================
   -- RESULT
   -- =========================================================================
   IF cardinality(fails) > 0 THEN

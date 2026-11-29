@@ -24,6 +24,7 @@ RUN chmod +x /usr/local/bin/run_updater.sh /usr/local/bin/startup.sh
 RUN printf '%s\n' \
       '0 1 * * * /usr/local/bin/run_updater.sh daily' \
       '30 2 * * * /usr/local/bin/run_updater.sh details' \
+      '15 */6 * * * /usr/local/bin/run_updater.sh inactivity-warnings' \
       '*/15 7-21 * * 1-5 /usr/local/bin/run_updater.sh intraday' \
       > /etc/crontabs/root && \
     chmod 0644 /etc/crontabs/root

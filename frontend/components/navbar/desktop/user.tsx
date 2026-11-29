@@ -73,7 +73,12 @@ export default function User({
 				description="Dein Gast-Depot geht verloren, wenn du dich abmeldest. Erstelle zuerst ein Konto, um es zu behalten."
 				confirm="Abmelden"
 				cancel="Abbrechen"
-				onConfirm={() => logout()}
+				onConfirm={() => {
+					// close first: Cache Components keeps the layout's client state
+					// across navigations, so an open dialog reappears after next login
+					setConfirmOpen(false)
+					logout()
+				}}
 			/>
 		</>
 	)
