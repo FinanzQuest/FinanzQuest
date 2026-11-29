@@ -34,13 +34,16 @@ async function getSidebarData(): Promise<SidebarData> {
 		return {
 			user: null,
 			isTeacher: false,
+			isAdmin: false,
 			isGuest: false,
 			depots: [],
 			activeDepotId: null,
 		}
 	}
-	const [roles, depots, active] = await Promise.all([
-		hasSpecialRoles(["teacher"], await getServerClient()),
+	const client = await getServerClient()
+	const [roles, adminRoles, depots, active] = await Promise.all([
+		hasSpecialRoles(["teacher"], client),
+		hasSpecialRoles(["admin"], client),
 		getUserDepots(),
 		getActiveDepot(),
 	])
@@ -50,6 +53,7 @@ async function getSidebarData(): Promise<SidebarData> {
 			email: user.email ?? null,
 		},
 		isTeacher: roles.hasPermission === true,
+		isAdmin: adminRoles.hasPermission === true,
 		isGuest: user.is_anonymous === true,
 		depots,
 		activeDepotId: active?.id ?? null,

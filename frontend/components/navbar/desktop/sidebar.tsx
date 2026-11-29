@@ -2,7 +2,9 @@
 
 import {
 	ArrowLeftRight,
+	FilePen,
 	GraduationCap,
+	History,
 	Home,
 	LayoutDashboard,
 	Lightbulb,
@@ -52,6 +54,8 @@ import User from "./user"
 export interface SidebarData {
 	user: { name: string | null; email: string | null } | null
 	isTeacher: boolean
+	/** platform admin (scenario editor) */
+	isAdmin: boolean
 	/** anonymous guest session (no account) */
 	isGuest: boolean
 	depots: { id: number; name: string }[]
@@ -65,7 +69,10 @@ interface ItemT {
 	icon: LucideIcon
 }
 
-function useNavTree(isTeacher: boolean): Record<string, Array<ItemT>> {
+function useNavTree(
+	isTeacher: boolean,
+	isAdmin: boolean
+): Record<string, Array<ItemT>> {
 	const tree: Record<string, Array<ItemT>> = {
 		Depot: [
 			{ title: "Mein Depot", url: "/", icon: Home },
@@ -73,13 +80,22 @@ function useNavTree(isTeacher: boolean): Record<string, Array<ItemT>> {
 			{ title: "Sparplan", url: "/savings_plan", icon: PiggyBank },
 		],
 		Markt: [{ title: "Wertpapiersuche", url: "/search", icon: ListFilter }],
-		Wissen: [{ title: "Tutorial", url: "/tutorial", icon: Lightbulb }],
+		Wissen: [
+			{ title: "Tutorial", url: "/tutorial", icon: Lightbulb },
+			{ title: "Szenarien", url: "/scenarios", icon: History },
+		],
 		Wettbewerb: [{ title: "Leaderboard", url: "/leaderboard", icon: Trophy }],
 	}
 	if (isTeacher) {
 		tree.Administration = [
 			{ title: "Dashboard", url: "/admin", icon: LayoutDashboard },
 			{ title: "Lernfortschritt", url: "/admin/learning", icon: GraduationCap },
+		]
+	}
+	if (isAdmin) {
+		tree.Administration = [
+			...(tree.Administration ?? []),
+			{ title: "Szenarien-Editor", url: "/admin/scenarios", icon: FilePen },
 		]
 	}
 	return tree
@@ -459,7 +475,7 @@ function SidebarAccount({
 
 /** `data` null: still loading (rendered as the layout's Suspense fallback). */
 export function AppSidebar({ data }: { data: SidebarData | null }) {
-	const tree = useNavTree(data?.isTeacher ?? false)
+	const tree = useNavTree(data?.isTeacher ?? false, data?.isAdmin ?? false)
 
 	return (
 		<>

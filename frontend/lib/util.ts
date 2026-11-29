@@ -313,7 +313,7 @@ export function formatDecimalInput(value: number, maxDigits: number): string {
 	})
 }
 
-/** Rounds down to `digits` decimals, tolerating float noise. */
+/** Rounds down to `digits` decimals, tolerating float noise (0.29 * 100 = 28.999...). */
 export const floorTo = (value: number, digits: number) => {
 	const f = 10 ** digits
 	return Math.floor(value * f + 1e-9) / f
