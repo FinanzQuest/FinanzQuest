@@ -10,11 +10,11 @@ type Params = Promise<{ id: string; runId: string }>
 
 export default function Page({ params }: { params: Params }) {
 	return (
-		<main className="h-full w-full overflow-y-auto">
+		<div className="h-full w-full overflow-y-auto">
 			<Suspense fallback={<Skeleton className="m-4 h-96" />}>
 				<Run params={params} />
 			</Suspense>
-		</main>
+		</div>
 	)
 }
 

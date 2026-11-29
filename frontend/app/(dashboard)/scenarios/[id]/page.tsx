@@ -13,7 +13,7 @@ type Params = Promise<{ id: string }>
 
 export default function Page({ params }: { params: Params }) {
 	return (
-		<main className="h-full w-full overflow-y-auto">
+		<div className="h-full w-full overflow-y-auto">
 			<div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 md:p-8">
 				<Link
 					href="/scenarios"
@@ -25,7 +25,7 @@ export default function Page({ params }: { params: Params }) {
 					<Intro params={params} />
 				</Suspense>
 			</div>
-		</main>
+		</div>
 	)
 }
 
