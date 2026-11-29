@@ -2234,6 +2234,7 @@ export type Database = {
 				}
 				Returns: undefined
 			}
+			create_first_depot: { Args: { p_name?: string }; Returns: number }
 			delete_own_depot: { Args: { p_depot_id: number }; Returns: string }
 			delete_savings_plan: { Args: { p_ids: number[] }; Returns: undefined }
 			evaluate_scenario_run: { Args: { p_run_id: number }; Returns: Json }
@@ -3613,6 +3614,10 @@ export type Database = {
 			}
 		}
 		Functions: {
+			add_space_admin: {
+				Args: { p_space_id: number; p_user_id: string }
+				Returns: undefined
+			}
 			archive_space: { Args: { p_space_id: number }; Returns: undefined }
 			asset_allowed_in_space: {
 				Args: { p_asset_id: number; p_space_id: number }
@@ -3654,6 +3659,7 @@ export type Database = {
 				}[]
 			}
 			current_space_id: { Args: never; Returns: number }
+			delete_space: { Args: { p_space_id: number }; Returns: undefined }
 			get_admin_overview: {
 				Args: never
 				Returns: {
@@ -3694,6 +3700,7 @@ export type Database = {
 				Args: { required_role: Database["users"]["Enums"]["special_role"] }
 				Returns: boolean
 			}
+			has_space_owner_rights: { Args: { p_space_id: number }; Returns: boolean }
 			is_guest: { Args: { p_user_id: string }; Returns: boolean }
 			is_lesson_unlocked: {
 				Args: { p_lesson_id: string; p_user_id: string }
@@ -3760,6 +3767,10 @@ export type Database = {
 				Args: { p_expires_at: string; p_key_id: string; p_note?: string }
 				Returns: undefined
 			}
+			remove_space_admin: {
+				Args: { p_space_id: number; p_user_id: string }
+				Returns: undefined
+			}
 			remove_space_member: {
 				Args: { p_space_id: number; p_user_id: string }
 				Returns: undefined
@@ -3822,6 +3833,10 @@ export type Database = {
 					user_count: number
 				}[]
 			}
+			transfer_space_owner: {
+				Args: { p_space_id: number; p_user_id: string }
+				Returns: undefined
+			}
 			tutorial_class_lessons: {
 				Args: { p_space_id: number; p_user_id?: string }
 				Returns: {
@@ -3850,6 +3865,7 @@ export type Database = {
 					xp_total: number
 				}[]
 			}
+			unarchive_space: { Args: { p_space_id: number }; Returns: undefined }
 			update_space_settings: {
 				Args: {
 					p_asset_ids?: number[]

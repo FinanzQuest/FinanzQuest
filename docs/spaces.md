@@ -23,7 +23,7 @@ member list, teacher dashboard and trading rules. Virtual money only.
 `spaces` (name 1-60, `allowed_email_domains`, `allowed_asset_types`,
 `asset_list_mode` allowlist|blocklist, `archived_at`), `space_memberships`
 (user PK), `space_admins` (space, user, `is_owner`; independent of
-membership), `space_invites` (unique `code`, `enabled`), `space_asset_list`
+membership; exactly one owner per space, the creator until transferred), `space_invites` (unique `code`, `enabled`), `space_asset_list`
 (space, asset), `space_creation_keys` (ledger of minted keys). Clients only
 have SELECT; every write goes through a function.
 
@@ -46,6 +46,30 @@ to Public with their depots, invite disabled), `my_space()`,
 `space_members_overview(space)` (members, active depot value, return, rank,
 XP, lessons), `tutorial_class_overview/lessons(space)`,
 `api.space_invite_info(code)` (anon: name and domains for the join page).
+
+## Trash: archive, restore, delete
+- `archive_space(space)` (owner or platform admin only, not co-admins) puts a space in the trash (`archived_at`): members go
+  back to Public with their depots, the invite is disabled, admin rows stay.
+  Archived spaces cannot be edited or joined.
+- `unarchive_space(space)` (any manager) restores it: only `archived_at` is
+  cleared. Former members stay in Public and must join again; the invite stays
+  disabled until a manager re-enables it (`set_space_invite_enabled`).
+- `delete_space(space)` deletes permanently. Only for archived spaces, only
+  the owner or a platform admin, never the Public space. Memberships, admins,
+  invite and asset list cascade; `space_creation_keys.space_id` is set NULL
+  (the key ledger stays). `depots.space_id` has no cascade: depots still
+  pointing at the space are moved to Public first.
+
+## Owner and co-admins
+The owner is the `space_admins` row with `is_owner`. Owner-only RPCs (platform
+admins may always call them; gate: `has_space_owner_rights(space)`):
+`add_space_admin(space, user)` (target must be a current member),
+`remove_space_admin(space, user)` (not the owner),
+`transfer_space_owner(space, user)` (target must already be a space admin;
+the old owner stays co-admin), and `delete_space`. Co-admins otherwise have
+the same rights as the owner (`can_manage_space`). Admin management is
+refused in archived spaces and the Public space. If the owner's account is
+deleted, the space has no owner until a platform admin transfers it.
 
 ## Creation keys
 Spaces are created only with a setup key minted by a platform admin in
@@ -77,12 +101,11 @@ functions used in RLS policies and views. `verify_schema.sql` fails otherwise.
 Set `SPACE_KEY_SECRET` (at least 32 random bytes, e.g. `openssl rand -base64 48`)
 in `.env`; `compose.yml` passes it to the frontend container. Without it the
 wizard reports that spaces are not set up.
-After deploying, apply migrations up to `2026-12-19_spaces_review_fixes.sql`.
+After deploying, apply migrations up to `2026-12-21_space_trash_coadmins.sql`.
 Rotating the secret invalidates all unredeemed keys.
 
 ## Known limitations
 - Return and rank refer to the member's most recently created depot.
 - Members cannot be re-assigned between spaces by admins, only removed to Public.
-- Archiving cannot be undone in the UI.
 - Platform admins without a `space_admins` row are not in the sidebar switcher; they open spaces from `/admin/spaces`.
 - Domains are checked at join time only.

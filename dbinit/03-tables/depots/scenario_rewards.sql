@@ -6,13 +6,15 @@
 -- and kind (base: min_return reached, bonus: strategy score reached).
 -- paid_at / depot_id stay NULL while the reward is pending (no depot chosen).
 -- Written only by SECURITY DEFINER functions (depots.record_scenario_finish).
+-- Deleting the scenario (or run) deletes its reward rows, pending ones
+-- included; paid amounts stay in the depot (the movement transaction stays).
 -- =============================================================================
 
 CREATE TABLE IF NOT EXISTS depots.scenario_rewards (
   user_id        uuid   NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
-  scenario_id    bigint NOT NULL REFERENCES depots.scenarios (id),
+  scenario_id    bigint NOT NULL REFERENCES depots.scenarios (id) ON DELETE CASCADE,
   kind           text   NOT NULL CHECK (kind IN ('base', 'bonus')),
-  run_id         bigint NOT NULL REFERENCES depots.scenario_runs (id),
+  run_id         bigint NOT NULL REFERENCES depots.scenario_runs (id) ON DELETE CASCADE,
   virtual_amount numeric NOT NULL CHECK (virtual_amount >= 0),
   depot_id       bigint REFERENCES depots.depots (id) ON DELETE SET NULL,
   paid_at        timestamptz,
