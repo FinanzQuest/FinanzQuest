@@ -80,6 +80,7 @@ export default function User({
 				title="Als Gast abmelden?"
 				description="Dein Gast-Depot geht verloren, wenn du dich abmeldest. Erstelle zuerst ein Konto, um es zu behalten."
 				confirm="Abmelden"
+				destructive
 				cancel="Abbrechen"
 				onConfirm={() => {
 					// close first: Cache Components keeps the layout's client state
