@@ -635,7 +635,7 @@ function DotsMenu({
 						</Button>
 					}
 				/>
-				<DropdownMenuContent align="end">
+				<DropdownMenuContent align="end" className="w-auto whitespace-nowrap">
 					<DropdownMenuItem>
 						<Link
 							className="flex flex-row items-center gap-2"
