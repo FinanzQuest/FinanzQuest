@@ -15,6 +15,9 @@ pub enum UploaderMsg {
 pub enum Target {
     /// `api.asset_prices` (daily candles, `tstamp date`)
     Daily,
+    /// `api.asset_prices` like `Daily`, but existing rows are left untouched
+    /// (historical backfill must not overwrite the provider's own bars)
+    DailyBackfill,
     /// `api.asset_prices_intraday` (bars keyed by start time, `tstamp timestamptz`)
     Intraday,
 }
@@ -203,6 +206,35 @@ async fn insert_batch(
                 close,
                 volume,
             )
+            .execute(pool)
+            .await?
+        }
+        Target::DailyBackfill => {
+            // not a query! macro: needs no offline (.sqlx) metadata
+            sqlx::query(
+                r#"
+        INSERT INTO api.asset_prices (asset_id, tstamp, open, high, low, close, volume)
+        SELECT a.id, d.tstamp, d.open, d.high, d.low, d.close, d.volume
+        FROM UNNEST(
+            $1::text[],
+            $2::timestamptz[],
+            $3::float8[],
+            $4::float8[],
+            $5::float8[],
+            $6::float8[],
+            $7::bigint[]
+        ) AS d(symbol, tstamp, open, high, low, close, volume)
+        JOIN api.assets a ON a.symbol = d.symbol
+        ON CONFLICT (asset_id, tstamp) DO NOTHING;
+            "#,
+            )
+            .bind(symbol)
+            .bind(tstamp)
+            .bind(open)
+            .bind(high)
+            .bind(low)
+            .bind(close)
+            .bind(volume)
             .execute(pool)
             .await?
         }
