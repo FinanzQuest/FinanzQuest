@@ -2,49 +2,39 @@
 
 import {
 	type ColumnDef,
-	type ColumnFiltersState,
 	flexRender,
 	getCoreRowModel,
 	getFilteredRowModel,
 	getPaginationRowModel,
 	getSortedRowModel,
-	type Row,
 	type SortingState,
 	useReactTable,
-	type VisibilityState,
 } from "@tanstack/react-table"
 import {
 	ArrowLeft,
 	ArrowRight,
 	ArrowUpDown,
 	Ban,
-	Check,
 	Edit,
 	FolderIcon,
 	KeyRound,
-	MoreVertical,
 	Plus,
+	ShieldCheck,
+	ShieldOff,
 	Trash2,
-	X,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
+import { DataTableCard } from "@/components/data_table_card"
+import { RowActions } from "@/components/row_actions"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"
 import SimpleDialog from "@/components/simple_dialog"
 import Tooltip from "@/components/tooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import {
 	Table,
 	TableBody,
@@ -59,23 +49,45 @@ import {
 	changePassword,
 	deleteUser,
 	newUser,
+	setAdminRole,
 	unbanUser,
 	updateUser,
 } from "@/lib/admin_actions"
 import { getTimeBetweenDates, relativeDateString } from "@/lib/util"
-import { cn } from "@/lib/utils"
-import { BanForm, ChangePasswordForm } from "./forms"
+import { BanForm, ChangePasswordForm, EditUserForm } from "./forms"
 import { NewUserDialog } from "./new_user_dialog"
 
 interface AdminUsersTableProps {
 	data: UserOverview[]
-	className?: string
+	/** the logged-in admin; cannot revoke their own admin role */
+	currentUserId: string | null
+}
+
+type DialogState = {
+	kind:
+		| "edit"
+		| "password"
+		| "ban"
+		| "unban"
+		| "grantAdmin"
+		| "revokeAdmin"
+		| "delete"
+	user: UserOverview & { id: string }
 }
 
 const rolesDisplay = {
 	admin: "Administrator",
 	teacher: "Lehrer",
 }
+
+/** columns hidden below 2xl (less important); applied to head and cells */
+const HIDE_BELOW_LG = new Set([
+	"banned_until",
+	"position_count",
+	"transaction_count",
+])
+const hideClass = (id: string) =>
+	HIDE_BELOW_LG.has(id) ? "hidden 2xl:table-cell" : undefined
 
 // Helper function to format date
 const formatDate = (dateString: string) => {
@@ -89,84 +101,32 @@ const formatDate = (dateString: string) => {
 	}).format(date)
 }
 
-// server actions return plain { message } errors (Error objects do not serialize)
-const handleError = ({ error }: { error?: { message: string } | null }) => {
-	if (error) {
-		toast.error(error.message)
-	}
-}
+const displayName = (u: UserOverview) => u.user_name || u.email || "–"
 
-export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
+export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 	const [sorting, setSorting] = React.useState<SortingState>([])
-	const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-		[]
-	)
-	const columnVisibility: VisibilityState = {
-		id: false,
-	}
-	const [rowSelection, setRowSelection] = React.useState({})
-	const [editingRowId, setEditingRowId] = React.useState<string | null>(null)
-	const [editedData, setEditedData] = React.useState<{
-		user_name?: string | null
-		email?: string | null
-	}>({})
+	const [query, setQuery] = React.useState("")
+	const [dialog, setDialog] = React.useState<DialogState | null>(null)
+	const [pending, startTransition] = React.useTransition()
+	const router = useRouter()
 
-	const handleEdit = (row: Row<UserOverview>) => {
-		setEditingRowId(row.id)
-		setEditedData({
-			user_name: row.original.user_name ?? undefined,
-			email: row.original.email,
+	/** refresh only after the action succeeded; otherwise toast its error */
+	function run(
+		action: () => Promise<{ error?: { message: string } | null }>,
+		success: string
+	) {
+		startTransition(async () => {
+			const { error } = await action()
+			if (error) {
+				toast.error(error.message)
+				return
+			}
+			toast.success(success)
+			router.refresh()
 		})
 	}
 
-	const router = useRouter()
-
-	const handleSave = async (row: Row<UserOverview>) => {
-		// Implement save logic here
-		const user_id = row.original.id
-
-		if (user_id) updateUser(user_id, editedData).then(handleError)
-		else toast.error("User ID is missing")
-
-		setEditingRowId(null)
-		setEditedData({})
-		router.refresh()
-	}
-
-	const handleCancel = () => {
-		setEditingRowId(null)
-		setEditedData({})
-	}
-
-	const updateEditedData = (field: keyof typeof editedData, value: string) => {
-		setEditedData(prev => ({ ...prev, [field]: value }))
-	}
-
 	const columns: ColumnDef<UserOverview>[] = [
-		// {
-		//   id: "select",
-		//   header: ({ table }) => (
-		//     <Checkbox
-		//       checked={
-		//         table.getIsAllPageRowsSelected() ||
-		//         (table.getIsSomePageRowsSelected() && "indeterminate")
-		//       }
-		//       onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-		//       aria-label="Alle auswählen"
-		//     />
-		//   ),
-		//   cell: ({ row }) => (
-		//     <Checkbox
-		//       checked={row.getIsSelected()}
-		//       onCheckedChange={(value) => row.toggleSelected(!!value)}
-		//       aria-label="Auswählen"
-		//       disabled={editingRowId === row.id}
-		//     />
-		//   ),
-		//   enableSorting: false,
-		//   enableHiding: false,
-		//   size: 40,
-		// },
 		{
 			id: "id",
 			accessorKey: "id",
@@ -185,22 +145,19 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 				</Button>
 			),
 			cell: ({ row }) => {
-				const isEditing = editingRowId === row.id
 				const userName = row.getValue("user_name") as string | null
-
-				if (isEditing) {
-					return (
-						<Input
-							type="text"
-							autoFocus
-							value={editedData.user_name ?? userName ?? ""}
-							onChange={e => updateEditedData("user_name", e.target.value)}
-							className="h-8"
-						/>
-					)
-				}
-
-				return <div>{userName ?? "-"}</div>
+				return (
+					<div className="flex max-w-40 items-center gap-1.5">
+						<span className="truncate" title={userName ?? undefined}>
+							{userName ?? "-"}
+						</span>
+						{row.original.banned_until ? (
+							<Badge variant="destructive" className="shrink-0">
+								Gesperrt
+							</Badge>
+						) : null}
+					</div>
+				)
 			},
 		},
 		{
@@ -216,21 +173,15 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 				</Button>
 			),
 			cell: ({ row }) => {
-				const isEditing = editingRowId === row.id
 				const email = row.getValue("email") as string
-
-				if (isEditing) {
-					return (
-						<Input
-							type="email"
-							value={editedData.email ?? email}
-							onChange={e => updateEditedData("email", e.target.value)}
-							className="h-8"
-						/>
-					)
-				}
-
-				return <div className="font-mono text-sm">{email}</div>
+				return (
+					<div
+						className="max-w-48 truncate font-mono text-sm xl:max-w-60"
+						title={email}
+					>
+						{email}
+					</div>
+				)
 			},
 		},
 		{
@@ -249,8 +200,8 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 				const created = row.getValue("created_at") as string
 				return (
 					<div className="flex flex-row gap-2">
-						<span>{formatDate(created)}</span>
-						<span className="text-muted-foreground font-normal">
+						<span className="whitespace-nowrap">{formatDate(created)}</span>
+						<span className="hidden text-muted-foreground font-normal 2xl:inline">
 							{relativeDateString(new Date(created), "never")}
 						</span>
 					</div>
@@ -359,12 +310,12 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 				}
 
 				return (
-					<div className="flex gap-1 flex-wrap">
+					<div className="flex gap-1">
 						{roles.map((role, index) => {
 							const granted = grantedAt?.[index]
 
 							const badge = (
-								<Badge variant="secondary">
+								<Badge variant="secondary" className="whitespace-nowrap">
 									{(rolesDisplay as Record<string, string>)[role as string]}
 								</Badge>
 							)
@@ -387,43 +338,63 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 		{
 			id: "actions",
 			enableHiding: false,
-			size: 100,
-			minSize: 100,
-			maxSize: 100,
 			cell: ({ row }) => {
-				const isEditing = editingRowId === row.id
-				const userId = row.getValue("id") as string
-				const banned = row.getValue("banned_until") as string | null | undefined
-
-				if (isEditing) {
-					return (
-						<ButtonGroup>
-							<Button
-								variant="outline"
-								size="icon"
-								onClick={() => handleSave(row)}
-							>
-								<Check className="stroke-emerald-600" />
-							</Button>
-							<Button variant="outline" size="icon" onClick={handleCancel}>
-								<X className="stroke-muted-foreground/50" />
-							</Button>
-						</ButtonGroup>
-					)
-				}
-
+				const u = row.original
+				const uid = u.id
+				if (!uid) return null
+				const isAdmin = u.user_roles?.includes("admin") ?? false
+				const open = (kind: DialogState["kind"]) => () =>
+					setDialog({ kind, user: { ...u, id: uid } })
 				return (
-					<ButtonGroup>
-						<Button
-							variant="outline"
-							size="icon"
-							onClick={() => handleEdit(row)}
-						>
-							<Edit />
-							<span className="sr-only">Bearbeiten</span>
-						</Button>
-						<DotsMenu userId={userId} banned={banned} />
-					</ButtonGroup>
+					<RowActions
+						label={`Aktionen für ${displayName(u)}`}
+						items={[
+							{ label: "Bearbeiten", icon: Edit, onSelect: open("edit") },
+							{
+								label: "Depots anzeigen",
+								icon: FolderIcon,
+								href: `/admin/depots?user_id=${uid}`,
+							},
+							{
+								label: "Passwort ändern",
+								icon: KeyRound,
+								onSelect: open("password"),
+							},
+							u.banned_until
+								? {
+										label: "Entsperren",
+										icon: Ban,
+										onSelect: open("unban"),
+										separatorBefore: true,
+									}
+								: {
+										label: "Sperren",
+										icon: Ban,
+										onSelect: open("ban"),
+										separatorBefore: true,
+									},
+							isAdmin
+								? {
+										label: "Admin-Rechte entziehen",
+										icon: ShieldOff,
+										onSelect: open("revokeAdmin"),
+										hidden: uid === currentUserId,
+									}
+								: {
+										label: "Admin-Rechte vergeben",
+										icon: ShieldCheck,
+										onSelect: open("grantAdmin"),
+									},
+							{
+								label: "Löschen",
+								icon: Trash2,
+								destructive: true,
+								onSelect: open("delete"),
+								separatorBefore: true,
+								hidden: uid === currentUserId,
+							},
+						]}
+					/>
 				)
 			},
 		},
@@ -433,79 +404,45 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 		data,
 		columns,
 		onSortingChange: setSorting,
-		onColumnFiltersChange: setColumnFilters,
+		onGlobalFilterChange: setQuery,
+		globalFilterFn: (row, _columnId, value: string) => {
+			const q = value.trim().toLowerCase()
+			return (
+				!q ||
+				(row.original.email ?? "").toLowerCase().includes(q) ||
+				(row.original.user_name ?? "").toLowerCase().includes(q)
+			)
+		},
 		getCoreRowModel: getCoreRowModel(),
 		getPaginationRowModel: getPaginationRowModel(),
 		getSortedRowModel: getSortedRowModel(),
 		getFilteredRowModel: getFilteredRowModel(),
-		onColumnVisibilityChange: () => {},
-		onRowSelectionChange: setRowSelection,
 		state: {
 			sorting,
-			columnFilters,
-			columnVisibility,
-			rowSelection,
+			globalFilter: query,
+			columnVisibility: { id: false },
 		},
 	})
 
+	const rows = table.getRowModel().rows
+	const target = dialog?.user
+	const targetName = target ? displayName(target) : ""
+	const close = () => setDialog(null)
+
 	return (
-		<div className="flex flex-col gap-4 h-full w-full max-w-full">
-			<div className={cn("border rounded-lg p-2", className)}>
-				<Table>
-					<TableHeader>
-						{table.getHeaderGroups().map(headerGroup => (
-							<TableRow key={headerGroup.id}>
-								{headerGroup.headers.map(header => {
-									return (
-										<TableHead key={header.id}>
-											{header.isPlaceholder
-												? null
-												: flexRender(
-														header.column.columnDef.header,
-														header.getContext()
-													)}
-										</TableHead>
-									)
-								})}
-							</TableRow>
-						))}
-					</TableHeader>
-					<TableBody>
-						{table.getRowModel().rows.length > 0 ? (
-							table.getRowModel().rows.map(row => (
-								<TableRow
-									key={row.id}
-									data-state={row.getIsSelected() && "selected"}
-									className={editingRowId === row.id ? "bg-muted/50" : ""}
-								>
-									{row.getVisibleCells().map(cell => (
-										<TableCell key={cell.id}>
-											{flexRender(
-												cell.column.columnDef.cell,
-												cell.getContext()
-											)}
-										</TableCell>
-									))}
-								</TableRow>
-							))
-						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columns.length}
-									className="h-24 text-center"
-								>
-									Keine Benutzer gefunden.
-								</TableCell>
-							</TableRow>
-						)}
-					</TableBody>
-				</Table>
-			</div>
-			<div className="flex flex-row items-center justify-between gap-2">
+		<DataTableCard
+			title="Nutzer"
+			search={{
+				value: query,
+				onChange: setQuery,
+				placeholder: "Name oder E-Mail suchen",
+				label: "Nutzer suchen",
+			}}
+			action={
 				<NewUserDialog
-					onSubmit={data => {
-						newUser(data).then(handleError)
-					}}
+					onSubmit={d =>
+						run(() => newUser(d), `${d.user_name || d.email} wurde angelegt`)
+					}
 					trigger={
 						<Button>
 							<Plus data-icon="inline-start" />
@@ -513,174 +450,187 @@ export function AdminUsersTable({ data, className }: AdminUsersTableProps) {
 						</Button>
 					}
 				/>
-				<ButtonGroup
-					className={cn(
-						"justify-end",
-						table.getPageCount() <= 1 && "invisible"
-					)}
-				>
-					<Tooltip name="Vorherige Seite">
-						<Button
-							onClick={() => table.previousPage()}
-							disabled={!table.getCanPreviousPage()}
-							variant="outline"
-							size="icon"
-						>
-							<ArrowLeft aria-label="Vorherige Seite" />
-						</Button>
-					</Tooltip>
-					<Tooltip name="Nächste Seite">
-						<Button
-							onClick={() => table.nextPage()}
-							disabled={!table.getCanNextPage()}
-							variant="outline"
-							size="icon"
-						>
-							<ArrowRight aria-label="Nächste Seite" />
-						</Button>
-					</Tooltip>
-				</ButtonGroup>
-			</div>
-		</div>
-	)
-}
-function DotsMenu({
-	userId,
-	banned,
-}: {
-	userId: string
-	banned?: string | null
-}) {
-	"use client"
-	function handleSubmit<T extends unknown[]>(
-		f: (...args: T) => Promise<unknown> | unknown
-	) {
-		return (...params: T) => {
-			setOpen(null)
-			return f(...params)
-		}
-	}
-
-	const forms: Record<
-		string,
-		{ title: string; description: string; content: React.ReactNode }
-	> = {
-		changePassword: {
-			title: "Passwort ändern",
-			description: "Geben Sie ein neues Passwort ein.",
-			content: (
-				<ChangePasswordForm
-					user_id={userId}
-					onSubmit={handleSubmit(password => {
-						changePassword(userId, password).then(handleError)
-						router.refresh()
-					})}
-				/>
-			),
-		},
-		banUser: {
-			title: "Benutzer sperren",
-			description:
-				"Sperren Sie den Benutzer auf die Plattform für eine bestimmte Zeit.",
-			content: (
-				<BanForm
-					user_id={userId}
-					onSubmit={handleSubmit(duration => {
-						banUser(userId, duration).then(handleError)
-						router.refresh()
-					})}
-				/>
-			),
-		},
-	}
-	const [open, setOpen] = React.useState<keyof typeof forms | null>(null)
-	const [alertOpen, setAlertOpen] = React.useState(false)
-	const router = useRouter()
-
-	const dialogs = (
-		<>
-			<SimpleDialog
-				key={1}
-				open={Boolean(open)}
-				onOpenChange={() => setOpen(null)}
-				title={open && forms[open].title}
-				description={open && forms[open].description}
-			>
-				{open && forms[open].content}
-			</SimpleDialog>
-			<SimpleAlertDialog
-				key={2}
-				open={alertOpen}
-				onOpenChange={open => setAlertOpen(open)}
-				title="Benutzer löschen"
-				description="Sind Sie sicher, dass Sie diesen Benutzer löschen möchten?"
-				cancel="Abbrechen"
-				confirm="Löschen"
-				onConfirm={() => {
-					deleteUser(userId).then(handleError)
-					router.refresh()
-				}}
-			/>
-		</>
-	)
-	return (
-		<>
-			{dialogs}
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={
-						<Button variant="outline" size="icon">
-							<MoreVertical className="size-4" />
-							<span className="sr-only">Aktionen öffnen</span>
-						</Button>
-					}
-				/>
-				<DropdownMenuContent align="end" className="w-auto whitespace-nowrap">
-					<DropdownMenuItem>
-						<Link
-							className="flex flex-row items-center gap-2"
-							href={`/admin/depots?user_id=${userId}`}
-						>
-							<FolderIcon className="mr-2 size-4" />
-							Depots anzeigen
-						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-
-					<DropdownMenuItem onClick={() => setOpen("changePassword")}>
-						<KeyRound className="mr-2 size-4" />
-						Passwort ändern
-					</DropdownMenuItem>
-
-					<DropdownMenuSeparator />
-					{banned ? (
-						<DropdownMenuItem
-							onClick={() => {
-								unbanUser(userId).then(handleError)
-								router.refresh()
-							}}
-						>
-							<Ban className="mr-2 size-4" />
-							Benutzer entsperren
-						</DropdownMenuItem>
-					) : (
-						<DropdownMenuItem
-							className="text-destructive focus:text-destructive"
-							onClick={() => setOpen("banUser")}
-						>
-							<Ban className="mr-2 size-4" />
-							Benutzer sperren
-						</DropdownMenuItem>
-					)}
-					<DropdownMenuItem
-						onClick={() => setAlertOpen(true)}
-						className="text-destructive focus:text-destructive"
+			}
+			isEmpty={rows.length === 0}
+			empty="Keine Benutzer gefunden."
+			footer={
+				table.getPageCount() > 1 ? (
+					<ButtonGroup className="justify-end self-end">
+						<Tooltip name="Vorherige Seite">
+							<Button
+								onClick={() => table.previousPage()}
+								disabled={!table.getCanPreviousPage()}
+								variant="outline"
+								size="icon"
+							>
+								<ArrowLeft aria-label="Vorherige Seite" />
+							</Button>
+						</Tooltip>
+						<Tooltip name="Nächste Seite">
+							<Button
+								onClick={() => table.nextPage()}
+								disabled={!table.getCanNextPage()}
+								variant="outline"
+								size="icon"
+							>
+								<ArrowRight aria-label="Nächste Seite" />
+							</Button>
+						</Tooltip>
+					</ButtonGroup>
+				) : null
+			}
+			overlays={
+				<>
+					<SimpleDialog
+						open={dialog?.kind === "edit"}
+						onOpenChange={o => !o && close()}
+						title="Bearbeiten"
+						description={`Name und E-Mail von ${targetName} ändern.`}
 					>
-						<Trash2 className="mr-2 size-4" />
-						Benutzer löschen
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
-		</>
+						{dialog?.kind === "edit" && target && (
+							<EditUserForm
+								user_id={target.id}
+								defaultValues={{
+									user_name: target.user_name ?? "",
+									email: target.email ?? "",
+								}}
+								pending={pending}
+								onSubmit={(id, d) => {
+									close()
+									run(() => updateUser(id, d), "Änderungen gespeichert")
+								}}
+							/>
+						)}
+					</SimpleDialog>
+					<SimpleDialog
+						open={dialog?.kind === "password"}
+						onOpenChange={o => !o && close()}
+						title="Passwort ändern"
+						description={`Neues Passwort für ${targetName} festlegen.`}
+					>
+						{dialog?.kind === "password" && target && (
+							<ChangePasswordForm
+								user_id={target.id}
+								pending={pending}
+								onSubmit={(id, password) => {
+									close()
+									run(() => changePassword(id, password), "Passwort geändert")
+								}}
+							/>
+						)}
+					</SimpleDialog>
+					<SimpleDialog
+						open={dialog?.kind === "ban"}
+						onOpenChange={o => !o && close()}
+						title="Sperren"
+						description={`${targetName} für eine bestimmte Zeit von der Plattform sperren.`}
+					>
+						{dialog?.kind === "ban" && target && (
+							<BanForm
+								user_id={target.id}
+								pending={pending}
+								onSubmit={(id, days) => {
+									close()
+									run(
+										// GoTrue expects a duration with unit
+										() => banUser(id, `${days * 24}h`),
+										`${targetName} wurde gesperrt`
+									)
+								}}
+							/>
+						)}
+					</SimpleDialog>
+					<SimpleAlertDialog
+						open={dialog?.kind === "unban"}
+						onOpenChange={o => !o && close()}
+						title="Nutzer entsperren"
+						description={`${targetName} kann sich danach wieder anmelden.`}
+						cancel="Abbrechen"
+						confirm="Entsperren"
+						onConfirm={() =>
+							target &&
+							run(() => unbanUser(target.id), `${targetName} wurde entsperrt`)
+						}
+					/>
+					<SimpleAlertDialog
+						open={dialog?.kind === "grantAdmin"}
+						onOpenChange={o => !o && close()}
+						title="Admin-Rechte vergeben"
+						description={`${targetName} erhält vollen Zugriff auf den Admin-Bereich.`}
+						cancel="Abbrechen"
+						confirm="Vergeben"
+						onConfirm={() =>
+							target &&
+							run(
+								() => setAdminRole(target.id, true),
+								`${targetName} ist jetzt Admin`
+							)
+						}
+					/>
+					<SimpleAlertDialog
+						open={dialog?.kind === "revokeAdmin"}
+						onOpenChange={o => !o && close()}
+						title="Admin-Rechte entziehen"
+						description={`${targetName} verliert den Zugriff auf den Admin-Bereich.`}
+						cancel="Abbrechen"
+						confirm="Entziehen"
+						destructive
+						onConfirm={() =>
+							target &&
+							run(
+								() => setAdminRole(target.id, false),
+								`${targetName} ist kein Admin mehr`
+							)
+						}
+					/>
+					<SimpleAlertDialog
+						open={dialog?.kind === "delete"}
+						onOpenChange={o => !o && close()}
+						title="Nutzer löschen"
+						description={`${targetName} und alle zugehörigen Daten werden unwiderruflich gelöscht.`}
+						cancel="Abbrechen"
+						confirm="Löschen"
+						destructive
+						onConfirm={() =>
+							target &&
+							run(() => deleteUser(target.id), `${targetName} wurde gelöscht`)
+						}
+					/>
+				</>
+			}
+		>
+			<Table>
+				<TableHeader>
+					{table.getHeaderGroups().map(headerGroup => (
+						<TableRow key={headerGroup.id}>
+							{headerGroup.headers.map(header => (
+								<TableHead
+									key={header.id}
+									className={hideClass(header.column.id)}
+								>
+									{header.isPlaceholder
+										? null
+										: flexRender(
+												header.column.columnDef.header,
+												header.getContext()
+											)}
+								</TableHead>
+							))}
+						</TableRow>
+					))}
+				</TableHeader>
+				<TableBody>
+					{rows.map(row => (
+						<TableRow key={row.id}>
+							{row.getVisibleCells().map(cell => (
+								<TableCell key={cell.id} className={hideClass(cell.column.id)}>
+									{flexRender(cell.column.columnDef.cell, cell.getContext())}
+								</TableCell>
+							))}
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</DataTableCard>
 	)
 }

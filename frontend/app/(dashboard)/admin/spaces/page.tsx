@@ -1,21 +1,27 @@
-import Link from "next/link"
+import { connection } from "next/server"
+import { Suspense } from "react"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
-import { Badge } from "@/components/ui/badge"
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@/components/ui/table"
+import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
-import { formatDateString } from "@/lib/util"
 import { KeyManager } from "./key_manager"
+import { SpacesTable } from "./spaces_table"
 
-export default async function Page() {
+export default function Page() {
+	return (
+		<PageShell>
+			<h1 className="text-2xl font-semibold">Spaces</h1>
+			<Suspense fallback={<Skeleton className="h-64 w-full" />}>
+				<Content />
+			</Suspense>
+		</PageShell>
+	)
+}
+
+async function Content() {
+	// per user: the auth client reads the clock before the cookies
+	await connection()
 	const client = await getServerClient()
 	const { error, hasPermission } = await hasSpecialRoles(["admin"], client)
 	if (error || !hasPermission) {
@@ -52,69 +58,27 @@ export default async function Page() {
 	}
 
 	return (
-		<PageShell>
-			<h1 className="text-2xl font-semibold">Spaces</h1>
-
-			<section className="flex flex-col gap-3">
-				<h2 className="text-lg font-semibold">Alle Spaces</h2>
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>Name</TableHead>
-							<TableHead className="text-right">Mitglieder</TableHead>
-							<TableHead>Admins</TableHead>
-							<TableHead>Erstellt</TableHead>
-							<TableHead>Status</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{spaceRows.map(s => {
-							const sa = adminRows
-								.filter(a => a.space_id === s.id)
-								.sort((a, b) => Number(b.is_owner) - Number(a.is_owner))
-							return (
-								<TableRow key={s.id}>
-									<TableCell className="font-medium">
-										<Link href={`/space/${s.id}`} className="hover:underline">
-											{s.name}
-										</Link>
-										{s.is_public && (
-											<Badge variant="secondary" className="ml-2">
-												Öffentlich
-											</Badge>
-										)}
-									</TableCell>
-									<TableCell className="text-right tabular-nums">
-										{s.is_public ? "alle ohne Space" : (counts.get(s.id) ?? 0)}
-									</TableCell>
-									<TableCell>
-										{sa.length === 0
-											? "–"
-											: sa
-													.map(
-														a =>
-															`${names.get(a.user_id) ?? "Unbekannt"}${a.is_owner ? " (Owner)" : ""}`
-													)
-													.join(", ")}
-									</TableCell>
-									<TableCell>{formatDateString(s.created_at)}</TableCell>
-									<TableCell>
-										{s.archived_at
-											? `Archiviert ${formatDateString(s.archived_at)}`
-											: "Aktiv"}
-									</TableCell>
-								</TableRow>
-							)
-						})}
-					</TableBody>
-				</Table>
-			</section>
+		<>
+			<SpacesTable
+				data={spaceRows.map(s => ({
+					...s,
+					members: counts.get(s.id) ?? 0,
+					admins: adminRows
+						.filter(a => a.space_id === s.id)
+						.sort((a, b) => Number(b.is_owner) - Number(a.is_owner))
+						.map(
+							a =>
+								`${names.get(a.user_id) ?? "Unbekannt"}${a.is_owner ? " (Owner)" : ""}`
+						)
+						.join(", "),
+				}))}
+			/>
 
 			<KeyManager
 				keys={keys.data ?? []}
 				spaceNames={Object.fromEntries(spaceRows.map(s => [s.id, s.name]))}
 				userNames={Object.fromEntries(names)}
 			/>
-		</PageShell>
+		</>
 	)
 }

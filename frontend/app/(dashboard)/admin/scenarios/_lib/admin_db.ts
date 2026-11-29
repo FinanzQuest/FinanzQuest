@@ -2,7 +2,6 @@ import { notFound } from "next/navigation"
 import { getServerClient } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
 import type {
-	RuleKind,
 	ScenarioAdminRow,
 	ScenarioEventRow,
 	ScenarioRuleRow,
@@ -26,26 +25,12 @@ export async function requireAdmin() {
 	return client.schema("depots")
 }
 
-export const RULE_KINDS: { value: RuleKind; label: string; hint: string }[] = [
-	{
-		value: "exposure_band",
-		label: "Investitionsquote",
-		hint: "Anteil der Tage, an denen die Aktienquote im Band liegt",
-	},
-	{
-		value: "net_buy",
-		label: "Nachkaufen",
-		hint: "Netto-Käufe im Zeitraum mindestens X % des Depotwerts zu Beginn",
-	},
-	{
-		value: "no_sell",
-		label: "Nicht verkaufen",
-		hint: "Im Zeitraum darf nichts verkauft werden",
-	},
-]
-
-export const STATUS_LABEL = {
-	draft: "Entwurf",
-	published: "Veröffentlicht",
-	archived: "Archiviert",
-} as const
+/** Number of runs per scenario id (all scenarios). */
+export async function getRunCounts(
+	db: Awaited<ReturnType<typeof requireAdmin>>
+) {
+	const counts = await db.rpc("scenario_run_counts")
+	return new Map<number, number>(
+		(counts.data ?? []).map(c => [c.scenario_id, Number(c.runs)])
+	)
+}

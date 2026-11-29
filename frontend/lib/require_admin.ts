@@ -4,6 +4,7 @@
 // server client), never with the service-role client.
 
 import type { Client } from "@/database/custom_types"
+import { createClient as createAdminClient } from "@/utils/supabase/admin"
 import { createClient } from "@/utils/supabase/server"
 import { hasSpecialRoles } from "./db"
 
@@ -20,4 +21,21 @@ export async function requireAdmin(): Promise<
 		}
 	}
 	return { client, error: null }
+}
+
+/**
+ * True if `userId` is a platform admin and the only one. GoTrue's admin API
+ * carries no JWT, so the DB admin guard does not see account deletions; the
+ * callers check this instead. Fails closed (true) if the count is unreadable.
+ */
+export async function isLastPlatformAdmin(userId: string): Promise<boolean> {
+	const admin = await createAdminClient()
+	const { data, error } = await admin
+		.schema("users")
+		.from("special_roles")
+		.select("user_id")
+		.eq("user_role", "admin")
+	if (error) return true
+	const ids = (data ?? []).map(r => r.user_id)
+	return ids.includes(userId) && ids.length <= 1
 }

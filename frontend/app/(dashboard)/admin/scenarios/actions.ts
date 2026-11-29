@@ -94,6 +94,33 @@ export async function archiveScenario(id: number): Promise<ActionResult<null>> {
 	return { res: null, error: null }
 }
 
+/** Back to draft (admins may always do this). */
+export async function unarchiveScenario(
+	id: number
+): Promise<ActionResult<null>> {
+	const db = await admin()
+	if (!db) return fail(NO_ADMIN)
+	const { error } = await db
+		.from("scenarios")
+		.update({ status: "draft" })
+		.eq("id", id)
+	if (error) return fail(mapError(error))
+	revalidatePath("/admin/scenarios")
+	revalidatePath("/scenarios")
+	return { res: null, error: null }
+}
+
+/** Admins can always delete; runs go with the scenario (DB cascade). */
+export async function deleteScenario(id: number): Promise<ActionResult<null>> {
+	const db = await admin()
+	if (!db) return fail(NO_ADMIN)
+	const { error } = await db.from("scenarios").delete().eq("id", id)
+	if (error) return fail(mapError(error))
+	revalidatePath("/admin/scenarios")
+	revalidatePath("/scenarios")
+	return { res: null, error: null }
+}
+
 /** Copies scenario, rules and events into a new draft. */
 export async function duplicateScenario(
 	id: number

@@ -1,5 +1,6 @@
 "use client"
 
+import { Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
 import {
@@ -34,12 +35,18 @@ import type {
 	ScenarioEventRow,
 	ScenarioRuleRow,
 } from "../../../scenarios/_lib/scenario_types"
-import { STATUS_LABEL } from "../_lib/admin_db"
+import {
+	SCENARIO_CONFIRM,
+	type ScenarioAction,
+	STATUS_LABEL,
+} from "../_lib/admin_constants"
 import {
 	archiveScenario,
+	deleteScenario,
 	duplicateScenario,
 	publishScenario,
 	saveScenario,
+	unarchiveScenario,
 } from "../actions"
 import { type EventDraft, EventsEditor } from "./events_editor"
 import { type RuleDraft, RulesEditor } from "./rules_editor"
@@ -176,11 +183,14 @@ export function ScenarioForm({
 	asset: initialAsset,
 	rules: initialRules,
 	events: initialEvents,
+	runs = 0,
 }: {
 	scenario: ScenarioAdminRow | null
 	asset: FormAsset | null
 	rules: ScenarioRuleRow[]
 	events: ScenarioEventRow[]
+	/** runs that a delete would take with it */
+	runs?: number
 }) {
 	const router = useRouter()
 	const [pending, startTransition] = useTransition()
@@ -221,9 +231,7 @@ export function ScenarioForm({
 		}))
 	)
 
-	const [confirming, setConfirming] = useState<"publish" | "archive" | null>(
-		null
-	)
+	const [confirming, setConfirming] = useState<ScenarioAction | null>(null)
 
 	const run = (
 		fn: () => Promise<{ error: string | null }>,
@@ -488,6 +496,16 @@ export function ScenarioForm({
 						Archivieren
 					</Button>
 				)}
+				{scenario && status === "archived" && runs === 0 && (
+					<Button
+						type="button"
+						variant="outline"
+						disabled={pending}
+						onClick={() => setConfirming("unarchive")}
+					>
+						Wiederherstellen als Entwurf
+					</Button>
+				)}
 				{scenario && (
 					<Button
 						type="button"
@@ -508,6 +526,17 @@ export function ScenarioForm({
 						Duplizieren
 					</Button>
 				)}
+				{scenario && (
+					<Button
+						type="button"
+						variant="destructive"
+						disabled={pending}
+						onClick={() => setConfirming("delete")}
+					>
+						<Trash2 className="size-4" />
+						Löschen
+					</Button>
+				)}
 			</div>
 			<SimpleAlertDialog
 				open={confirming !== null}
@@ -515,17 +544,12 @@ export function ScenarioForm({
 					if (!open) setConfirming(null)
 				}}
 				cancel="Abbrechen"
-				confirm={confirming === "publish" ? "Veröffentlichen" : "Archivieren"}
-				title={
-					confirming === "publish"
-						? "Szenario veröffentlichen?"
-						: "Szenario archivieren?"
-				}
-				description={
-					confirming === "publish"
-						? "Danach sind Kurse, Zeitraum und Regeln fest."
-						: "Es verschwindet aus dem Katalog."
-				}
+				destructive={confirming === "delete" || confirming === "archive"}
+				confirm={SCENARIO_CONFIRM[confirming ?? "publish"].confirm}
+				title={SCENARIO_CONFIRM[confirming ?? "publish"].title}
+				description={SCENARIO_CONFIRM[confirming ?? "publish"].description(
+					runs
+				)}
 				onConfirm={() => {
 					if (!scenario) return
 					if (confirming === "publish")
@@ -536,11 +560,23 @@ export function ScenarioForm({
 								() => router.refresh()
 							)
 						)
-					else
+					else if (confirming === "archive")
 						run(
 							() => archiveScenario(scenario.id),
 							"Archiviert.",
 							() => router.refresh()
+						)
+					else if (confirming === "unarchive")
+						run(
+							() => unarchiveScenario(scenario.id),
+							"Als Entwurf wiederhergestellt.",
+							() => router.refresh()
+						)
+					else if (confirming === "delete")
+						run(
+							() => deleteScenario(scenario.id),
+							"Gelöscht.",
+							() => router.replace("/admin/scenarios")
 						)
 				}}
 			/>

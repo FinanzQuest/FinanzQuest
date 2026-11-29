@@ -9,7 +9,7 @@ import type {
 	ScenarioAdminRow,
 	ScenarioRuleRow,
 } from "../../../scenarios/_lib/scenario_types"
-import { requireAdmin } from "../_lib/admin_db"
+import { getRunCounts, requireAdmin } from "../_lib/admin_db"
 import { type FormAsset, ScenarioForm } from "./scenario_form"
 
 type Params = Promise<{ id: string }>
@@ -65,6 +65,8 @@ async function Editor({ params }: { params: Params }) {
 		.eq("id", sc.data.asset_id)
 		.maybeSingle()
 
+	const runs = (await getRunCounts(db)).get(id) ?? 0
+
 	return (
 		<>
 			<h1 className="text-2xl font-bold">{sc.data.title}</h1>
@@ -73,6 +75,7 @@ async function Editor({ params }: { params: Params }) {
 				asset={asset as FormAsset | null}
 				rules={(rules.data ?? []) as ScenarioRuleRow[]}
 				events={events.data ?? []}
+				runs={runs}
 			/>
 		</>
 	)

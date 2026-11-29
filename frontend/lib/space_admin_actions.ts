@@ -73,3 +73,31 @@ export async function revokeSpaceKeyAction(
 	revalidatePath("/admin/spaces")
 	return { error: null }
 }
+
+type SpaceRpc = "archive_space" | "unarchive_space" | "delete_space"
+
+async function spaceAdminRpc(
+	fn: SpaceRpc,
+	spaceId: number
+): Promise<{ error: { message: string } | null }> {
+	const checked = await requireAdmin()
+	if (checked.error) return { error: checked.error }
+	const { error } = await checked.client
+		.schema("users")
+		.rpc(fn, { p_space_id: spaceId })
+	if (error) return { error: { message: error.message } }
+	revalidatePath("/", "layout")
+	return { error: null }
+}
+
+export async function archiveSpaceAdminAction(spaceId: number) {
+	return spaceAdminRpc("archive_space", spaceId)
+}
+
+export async function unarchiveSpaceAction(spaceId: number) {
+	return spaceAdminRpc("unarchive_space", spaceId)
+}
+
+export async function deleteSpaceAction(spaceId: number) {
+	return spaceAdminRpc("delete_space", spaceId)
+}
