@@ -587,6 +587,16 @@ export type Database = {
 					symbol: string
 				}[]
 			}
+			space_invite_info: {
+				Args: { p_code: string }
+				Returns: {
+					allowed_email_domains: string[]
+					is_archived: boolean
+					is_enabled: boolean
+					name: string
+					space_id: number
+				}[]
+			}
 		}
 		Enums: {
 			[_ in never]: never
@@ -1343,6 +1353,13 @@ export type Database = {
 						referencedRelation: "leaderboard"
 						referencedColumns: ["id"]
 					},
+					{
+						foreignKeyName: "daily_values_depot_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "visible_depots"
+						referencedColumns: ["id"]
+					},
 				]
 			}
 			depots: {
@@ -1352,6 +1369,7 @@ export type Database = {
 					created: string
 					id: number
 					name: string
+					space_id: number
 					users: string[]
 				}
 				Insert: {
@@ -1360,6 +1378,7 @@ export type Database = {
 					created: string
 					id?: number
 					name?: string
+					space_id?: number
 					users: string[]
 				}
 				Update: {
@@ -1368,6 +1387,7 @@ export type Database = {
 					created?: string
 					id?: number
 					name?: string
+					space_id?: number
 					users?: string[]
 				}
 				Relationships: []
@@ -1421,6 +1441,13 @@ export type Database = {
 						columns: ["depot_id"]
 						isOneToOne: false
 						referencedRelation: "leaderboard"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "holdings_depot_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "visible_depots"
 						referencedColumns: ["id"]
 					},
 				]
@@ -1488,6 +1515,13 @@ export type Database = {
 						referencedRelation: "leaderboard"
 						referencedColumns: ["id"]
 					},
+					{
+						foreignKeyName: "savings_depot_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "visible_depots"
+						referencedColumns: ["id"]
+					},
 				]
 			}
 			savings_plans_budget: {
@@ -1535,7 +1569,375 @@ export type Database = {
 						referencedRelation: "leaderboard"
 						referencedColumns: ["id"]
 					},
+					{
+						foreignKeyName: "savings_plans_budget_depot_id_fkey"
+						columns: ["depot_id"]
+						isOneToOne: true
+						referencedRelation: "visible_depots"
+						referencedColumns: ["id"]
+					},
 				]
+			}
+			scenario_days: {
+				Row: {
+					close: number
+					day_index: number
+					scenario_id: number
+					tstamp: string
+				}
+				Insert: {
+					close: number
+					day_index: number
+					scenario_id: number
+					tstamp: string
+				}
+				Update: {
+					close?: number
+					day_index?: number
+					scenario_id?: number
+					tstamp?: string
+				}
+				Relationships: [
+					{
+						foreignKeyName: "scenario_days_scenario_id_fkey"
+						columns: ["scenario_id"]
+						isOneToOne: false
+						referencedRelation: "scenarios"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			scenario_events: {
+				Row: {
+					body: string
+					event_date: string
+					id: number
+					kind: string
+					scenario_id: number
+					source_url: string | null
+					title: string
+				}
+				Insert: {
+					body?: string
+					event_date: string
+					id?: number
+					kind?: string
+					scenario_id: number
+					source_url?: string | null
+					title: string
+				}
+				Update: {
+					body?: string
+					event_date?: string
+					id?: number
+					kind?: string
+					scenario_id?: number
+					source_url?: string | null
+					title?: string
+				}
+				Relationships: [
+					{
+						foreignKeyName: "scenario_events_scenario_id_fkey"
+						columns: ["scenario_id"]
+						isOneToOne: false
+						referencedRelation: "scenarios"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			scenario_rewards: {
+				Row: {
+					depot_id: number | null
+					kind: string
+					paid_at: string | null
+					run_id: number
+					scenario_id: number
+					transaction_id: number | null
+					user_id: string
+					virtual_amount: number
+				}
+				Insert: {
+					depot_id?: number | null
+					kind: string
+					paid_at?: string | null
+					run_id: number
+					scenario_id: number
+					transaction_id?: number | null
+					user_id: string
+					virtual_amount: number
+				}
+				Update: {
+					depot_id?: number | null
+					kind?: string
+					paid_at?: string | null
+					run_id?: number
+					scenario_id?: number
+					transaction_id?: number | null
+					user_id?: string
+					virtual_amount?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "scenario_rewards_depot_id_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "aggregated_values"
+						referencedColumns: ["depot_id"]
+					},
+					{
+						foreignKeyName: "scenario_rewards_depot_id_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "current_values"
+						referencedColumns: ["depot_id"]
+					},
+					{
+						foreignKeyName: "scenario_rewards_depot_id_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "depots"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "scenario_rewards_depot_id_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "leaderboard"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "scenario_rewards_depot_id_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "visible_depots"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "scenario_rewards_run_id_fkey"
+						columns: ["run_id"]
+						isOneToOne: false
+						referencedRelation: "scenario_runs"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "scenario_rewards_scenario_id_fkey"
+						columns: ["scenario_id"]
+						isOneToOne: false
+						referencedRelation: "scenarios"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "scenario_rewards_transaction_id_fkey"
+						columns: ["transaction_id"]
+						isOneToOne: false
+						referencedRelation: "transactions"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			scenario_rules: {
+				Row: {
+					feedback_fail: string
+					feedback_ok: string
+					from_date: string
+					id: number
+					kind: string
+					max_value: number | null
+					min_value: number | null
+					scenario_id: number
+					to_date: string
+					weight: number
+				}
+				Insert: {
+					feedback_fail?: string
+					feedback_ok?: string
+					from_date: string
+					id?: number
+					kind: string
+					max_value?: number | null
+					min_value?: number | null
+					scenario_id: number
+					to_date: string
+					weight?: number
+				}
+				Update: {
+					feedback_fail?: string
+					feedback_ok?: string
+					from_date?: string
+					id?: number
+					kind?: string
+					max_value?: number | null
+					min_value?: number | null
+					scenario_id?: number
+					to_date?: string
+					weight?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "scenario_rules_scenario_id_fkey"
+						columns: ["scenario_id"]
+						isOneToOne: false
+						referencedRelation: "scenarios"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			scenario_runs: {
+				Row: {
+					elapsed_seconds: number
+					final_value: number | null
+					finished_at: string | null
+					id: number
+					resumed_at: string | null
+					scenario_id: number
+					seconds_per_day: number
+					started_at: string
+					status: string
+					strategy_score: number | null
+					units: number
+					user_id: string
+					virtual_cash: number
+				}
+				Insert: {
+					elapsed_seconds?: number
+					final_value?: number | null
+					finished_at?: string | null
+					id?: number
+					resumed_at?: string | null
+					scenario_id: number
+					seconds_per_day: number
+					started_at?: string
+					status?: string
+					strategy_score?: number | null
+					units?: number
+					user_id: string
+					virtual_cash: number
+				}
+				Update: {
+					elapsed_seconds?: number
+					final_value?: number | null
+					finished_at?: string | null
+					id?: number
+					resumed_at?: string | null
+					scenario_id?: number
+					seconds_per_day?: number
+					started_at?: string
+					status?: string
+					strategy_score?: number | null
+					units?: number
+					user_id?: string
+					virtual_cash?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "scenario_runs_scenario_id_fkey"
+						columns: ["scenario_id"]
+						isOneToOne: false
+						referencedRelation: "scenarios"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			scenario_trades: {
+				Row: {
+					created_at: string
+					day_index: number
+					id: number
+					price: number
+					run_id: number
+					side: string
+					units: number
+				}
+				Insert: {
+					created_at?: string
+					day_index: number
+					id?: number
+					price: number
+					run_id: number
+					side: string
+					units: number
+				}
+				Update: {
+					created_at?: string
+					day_index?: number
+					id?: number
+					price?: number
+					run_id?: number
+					side?: string
+					units?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "scenario_trades_run_id_fkey"
+						columns: ["run_id"]
+						isOneToOne: false
+						referencedRelation: "scenario_runs"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			scenarios: {
+				Row: {
+					asset_id: number
+					bonus_virtual_cash: number
+					created_by: string | null
+					description_md: string
+					end_date: string
+					id: number
+					min_bonus_score: number
+					min_return: number
+					published_at: string | null
+					reward_virtual_cash: number
+					seconds_per_day: number
+					start_date: string
+					start_exposure: number
+					status: string
+					summary: string
+					title: string
+					updated_at: string
+					virtual_start_cash: number
+				}
+				Insert: {
+					asset_id: number
+					bonus_virtual_cash?: number
+					created_by?: string | null
+					description_md?: string
+					end_date: string
+					id?: number
+					min_bonus_score?: number
+					min_return?: number
+					published_at?: string | null
+					reward_virtual_cash?: number
+					seconds_per_day?: number
+					start_date: string
+					start_exposure?: number
+					status?: string
+					summary?: string
+					title: string
+					updated_at?: string
+					virtual_start_cash?: number
+				}
+				Update: {
+					asset_id?: number
+					bonus_virtual_cash?: number
+					created_by?: string | null
+					description_md?: string
+					end_date?: string
+					id?: number
+					min_bonus_score?: number
+					min_return?: number
+					published_at?: string | null
+					reward_virtual_cash?: number
+					seconds_per_day?: number
+					start_date?: string
+					start_exposure?: number
+					status?: string
+					summary?: string
+					title?: string
+					updated_at?: string
+					virtual_start_cash?: number
+				}
+				Relationships: []
 			}
 			transactions: {
 				Row: {
@@ -1598,6 +2000,13 @@ export type Database = {
 						columns: ["depot_id"]
 						isOneToOne: false
 						referencedRelation: "leaderboard"
+						referencedColumns: ["id"]
+					},
+					{
+						foreignKeyName: "transactions_depot_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "visible_depots"
 						referencedColumns: ["id"]
 					},
 				]
@@ -1705,6 +2114,13 @@ export type Database = {
 						referencedRelation: "leaderboard"
 						referencedColumns: ["id"]
 					},
+					{
+						foreignKeyName: "savings_plans_budget_depot_id_fkey"
+						columns: ["depot_id"]
+						isOneToOne: true
+						referencedRelation: "visible_depots"
+						referencedColumns: ["id"]
+					},
 				]
 			}
 			savings_plans_with_asset: {
@@ -1752,6 +2168,13 @@ export type Database = {
 						referencedRelation: "leaderboard"
 						referencedColumns: ["id"]
 					},
+					{
+						foreignKeyName: "savings_depot_fkey"
+						columns: ["depot_id"]
+						isOneToOne: false
+						referencedRelation: "visible_depots"
+						referencedColumns: ["id"]
+					},
 				]
 			}
 			values: {
@@ -1765,8 +2188,27 @@ export type Database = {
 				}
 				Relationships: []
 			}
+			visible_depots: {
+				Row: {
+					cash_start: number | null
+					id: number | null
+					space_id: number | null
+				}
+				Insert: {
+					cash_start?: number | null
+					id?: number | null
+					space_id?: number | null
+				}
+				Update: {
+					cash_start?: number | null
+					id?: number | null
+					space_id?: number | null
+				}
+				Relationships: []
+			}
 		}
 		Functions: {
+			abandon_scenario_run: { Args: { p_run_id: number }; Returns: undefined }
 			apply_ledger_delta: {
 				Args: {
 					p_rows: Database["depots"]["Tables"]["transactions"]["Row"][]
@@ -1778,6 +2220,7 @@ export type Database = {
 				Args: { p_asset_id: number; p_depot_id: number; p_worth: number }
 				Returns: undefined
 			}
+			can_manage_depot: { Args: { p_depot_id: number }; Returns: boolean }
 			change_budget: {
 				Args: { p_budget: number; p_depot_id: number }
 				Returns: undefined
@@ -1793,7 +2236,12 @@ export type Database = {
 			}
 			delete_own_depot: { Args: { p_depot_id: number }; Returns: string }
 			delete_savings_plan: { Args: { p_ids: number[] }; Returns: undefined }
+			evaluate_scenario_run: { Args: { p_run_id: number }; Returns: Json }
 			execute_savings_plans: { Args: never; Returns: number }
+			finish_scenario_run: {
+				Args: { p_depot_id?: number; p_run_id: number }
+				Returns: Json
+			}
 			get_commission: { Args: never; Returns: number }
 			get_depot_overview: {
 				Args: never
@@ -1836,6 +2284,11 @@ export type Database = {
 					total_sold: number
 				}[]
 			}
+			get_scenario_result: { Args: { p_run_id: number }; Returns: Json }
+			get_scenario_state: {
+				Args: { p_after_index?: number; p_run_id: number }
+				Returns: Json
+			}
 			get_transactions_with_position: {
 				Args: { p_depot_id: number }
 				Returns: {
@@ -1864,11 +2317,26 @@ export type Database = {
 				Returns: undefined
 			}
 			is_depot_member: { Args: { depot_id: number }; Returns: boolean }
+			is_depot_visible: { Args: { p_depot_id: number }; Returns: boolean }
 			new_depot_for_user: {
 				Args: { p_name?: string; p_user_id: string }
 				Returns: number
 			}
+			publish_scenario: { Args: { p_scenario_id: number }; Returns: number }
 			random_depot_name: { Args: never; Returns: string }
+			read_scenario_result: {
+				Args: { p_run_id: number; p_user_id: string }
+				Returns: Json
+			}
+			read_scenario_state: {
+				Args: {
+					p_after_index: number
+					p_at: string
+					p_run_id: number
+					p_user_id: string
+				}
+				Returns: Json
+			}
 			rebuild_depot_values: {
 				Args: { p_depot_id?: number; p_from?: string }
 				Returns: undefined
@@ -1878,12 +2346,68 @@ export type Database = {
 				Returns: undefined
 			}
 			rebuild_holdings: { Args: never; Returns: undefined }
+			record_scenario_abandon: {
+				Args: { p_at: string; p_run_id: number; p_user_id: string }
+				Returns: undefined
+			}
+			record_scenario_finish: {
+				Args: {
+					p_at: string
+					p_depot_id: number
+					p_run_id: number
+					p_user_id: string
+				}
+				Returns: Json
+			}
+			record_scenario_pause: {
+				Args: {
+					p_at: string
+					p_paused: boolean
+					p_run_id: number
+					p_user_id: string
+				}
+				Returns: undefined
+			}
+			record_scenario_start: {
+				Args: { p_at: string; p_scenario_id: number; p_user_id: string }
+				Returns: number
+			}
+			record_scenario_trade: {
+				Args: {
+					p_at: string
+					p_run_id: number
+					p_side: string
+					p_units: number
+					p_user_id: string
+					p_virtual_amount: number
+				}
+				Returns: Json
+			}
 			rename_depot: {
 				Args: { p_depot_id: number; p_name: string }
 				Returns: undefined
 			}
+			save_scenario: {
+				Args: { p_events: Json; p_rules: Json; p_scenario: Json }
+				Returns: number
+			}
+			scenario_run_counts: {
+				Args: never
+				Returns: {
+					runs: number
+					scenario_id: number
+				}[]
+			}
+			scenario_run_day: {
+				Args: { p_at: string; p_run_id: number }
+				Returns: number
+			}
 			sell_asset: {
 				Args: { p_asset_id: number; p_depot_id: number; p_worth: number }
+				Returns: undefined
+			}
+			set_scenario_paused: {
+				Args: { p_paused: boolean; p_run_id: number }
 				Returns: undefined
 			}
 			sp_to_interval: {
@@ -1893,6 +2417,16 @@ export type Database = {
 			sp_to_per_month: {
 				Args: { period: Database["public"]["Enums"]["savingsperiod"] }
 				Returns: number
+			}
+			start_scenario_run: { Args: { p_scenario_id: number }; Returns: number }
+			trade_scenario: {
+				Args: {
+					p_run_id: number
+					p_side: string
+					p_units?: number
+					p_virtual_amount?: number
+				}
+				Returns: Json
 			}
 			transaction_affects_commission: {
 				Args: { t: Database["depots"]["Enums"]["transactiontype"] }
@@ -2597,6 +3131,21 @@ export type Database = {
 	}
 	users: {
 		Tables: {
+			inactivity_warnings: {
+				Row: {
+					user_id: string
+					warned_at: string
+				}
+				Insert: {
+					user_id: string
+					warned_at: string
+				}
+				Update: {
+					user_id?: string
+					warned_at?: string
+				}
+				Relationships: []
+			}
 			learner_stats: {
 				Row: {
 					last_active_day: string | null
@@ -2717,6 +3266,193 @@ export type Database = {
 						referencedColumns: ["id"]
 					},
 				]
+			}
+			space_admins: {
+				Row: {
+					granted_at: string
+					is_owner: boolean
+					space_id: number
+					user_id: string
+				}
+				Insert: {
+					granted_at?: string
+					is_owner?: boolean
+					space_id: number
+					user_id: string
+				}
+				Update: {
+					granted_at?: string
+					is_owner?: boolean
+					space_id?: number
+					user_id?: string
+				}
+				Relationships: [
+					{
+						foreignKeyName: "space_admins_space_id_fkey"
+						columns: ["space_id"]
+						isOneToOne: false
+						referencedRelation: "spaces"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			space_asset_list: {
+				Row: {
+					asset_id: number
+					space_id: number
+				}
+				Insert: {
+					asset_id: number
+					space_id: number
+				}
+				Update: {
+					asset_id?: number
+					space_id?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "space_asset_list_space_id_fkey"
+						columns: ["space_id"]
+						isOneToOne: false
+						referencedRelation: "spaces"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			space_creation_keys: {
+				Row: {
+					expires_at: string | null
+					key_id: string
+					minted_at: string
+					minted_by: string | null
+					note: string | null
+					redeemed_at: string | null
+					redeemed_by: string | null
+					revoked_at: string | null
+					space_id: number | null
+				}
+				Insert: {
+					expires_at?: string | null
+					key_id: string
+					minted_at?: string
+					minted_by?: string | null
+					note?: string | null
+					redeemed_at?: string | null
+					redeemed_by?: string | null
+					revoked_at?: string | null
+					space_id?: number | null
+				}
+				Update: {
+					expires_at?: string | null
+					key_id?: string
+					minted_at?: string
+					minted_by?: string | null
+					note?: string | null
+					redeemed_at?: string | null
+					redeemed_by?: string | null
+					revoked_at?: string | null
+					space_id?: number | null
+				}
+				Relationships: [
+					{
+						foreignKeyName: "space_creation_keys_space_id_fkey"
+						columns: ["space_id"]
+						isOneToOne: false
+						referencedRelation: "spaces"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			space_invites: {
+				Row: {
+					code: string
+					enabled: boolean
+					rotated_at: string
+					space_id: number
+				}
+				Insert: {
+					code?: string
+					enabled?: boolean
+					rotated_at?: string
+					space_id: number
+				}
+				Update: {
+					code?: string
+					enabled?: boolean
+					rotated_at?: string
+					space_id?: number
+				}
+				Relationships: [
+					{
+						foreignKeyName: "space_invites_space_id_fkey"
+						columns: ["space_id"]
+						isOneToOne: true
+						referencedRelation: "spaces"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			space_memberships: {
+				Row: {
+					joined_at: string
+					space_id: number
+					user_id: string
+				}
+				Insert: {
+					joined_at?: string
+					space_id: number
+					user_id: string
+				}
+				Update: {
+					joined_at?: string
+					space_id?: number
+					user_id?: string
+				}
+				Relationships: [
+					{
+						foreignKeyName: "space_memberships_space_id_fkey"
+						columns: ["space_id"]
+						isOneToOne: false
+						referencedRelation: "spaces"
+						referencedColumns: ["id"]
+					},
+				]
+			}
+			spaces: {
+				Row: {
+					allowed_asset_types: Database["public"]["Enums"]["assettype"][]
+					allowed_email_domains: string[]
+					archived_at: string | null
+					asset_list_mode: Database["users"]["Enums"]["asset_list_mode"]
+					created_at: string
+					created_by: string | null
+					id: number
+					is_public: boolean
+					name: string
+				}
+				Insert: {
+					allowed_asset_types?: Database["public"]["Enums"]["assettype"][]
+					allowed_email_domains?: string[]
+					archived_at?: string | null
+					asset_list_mode?: Database["users"]["Enums"]["asset_list_mode"]
+					created_at?: string
+					created_by?: string | null
+					id?: never
+					is_public?: boolean
+					name: string
+				}
+				Update: {
+					allowed_asset_types?: Database["public"]["Enums"]["assettype"][]
+					allowed_email_domains?: string[]
+					archived_at?: string | null
+					asset_list_mode?: Database["users"]["Enums"]["asset_list_mode"]
+					created_at?: string
+					created_by?: string | null
+					id?: never
+					is_public?: boolean
+					name?: string
+				}
+				Relationships: []
 			}
 			special_roles: {
 				Row: {
@@ -2877,6 +3613,12 @@ export type Database = {
 			}
 		}
 		Functions: {
+			archive_space: { Args: { p_space_id: number }; Returns: undefined }
+			asset_allowed_in_space: {
+				Args: { p_asset_id: number; p_space_id: number }
+				Returns: boolean
+			}
+			can_manage_space: { Args: { p_space_id: number }; Returns: boolean }
 			can_view_learner: { Args: { p_user_id: string }; Returns: boolean }
 			complete_lesson: {
 				Args: {
@@ -2895,6 +3637,23 @@ export type Database = {
 					xp_total: number
 				}[]
 			}
+			create_space: {
+				Args: {
+					p_asset_ids: number[]
+					p_asset_types: Database["public"]["Enums"]["assettype"][]
+					p_creator: string
+					p_domains: string[]
+					p_key_expires_at: string
+					p_key_id: string
+					p_list_mode: Database["users"]["Enums"]["asset_list_mode"]
+					p_name: string
+				}
+				Returns: {
+					invite_code: string
+					space_id: number
+				}[]
+			}
+			current_space_id: { Args: never; Returns: number }
 			get_admin_overview: {
 				Args: never
 				Returns: {
@@ -2941,6 +3700,39 @@ export type Database = {
 				Returns: boolean
 			}
 			is_superuser_session: { Args: never; Returns: boolean }
+			join_space: { Args: { p_code: string }; Returns: number }
+			last_activity: { Args: { p_user_id: string }; Returns: string }
+			leave_space: { Args: never; Returns: undefined }
+			mark_inactivity_warned: {
+				Args: { p_user_id: string }
+				Returns: undefined
+			}
+			my_space: {
+				Args: never
+				Returns: {
+					allowed_asset_types: Database["public"]["Enums"]["assettype"][]
+					asset_ids: number[]
+					asset_list_mode: Database["users"]["Enums"]["asset_list_mode"]
+					id: number
+					is_admin: boolean
+					is_public: boolean
+					name: string
+				}[]
+			}
+			normalize_email_domains: {
+				Args: { p_domains: string[] }
+				Returns: string[]
+			}
+			pending_inactivity_warnings: {
+				Args: never
+				Returns: {
+					delete_after: string
+					email: string
+					name: string
+					user_id: string
+				}[]
+			}
+			public_space_id: { Args: never; Returns: number }
 			record_lesson_completion: {
 				Args: {
 					p_at: string
@@ -2964,6 +3756,14 @@ export type Database = {
 				Args: { p_at: string; p_lesson_id: string; p_user_id: string }
 				Returns: number
 			}
+			record_space_key: {
+				Args: { p_expires_at: string; p_key_id: string; p_note?: string }
+				Returns: undefined
+			}
+			remove_space_member: {
+				Args: { p_space_id: number; p_user_id: string }
+				Returns: undefined
+			}
 			require_asset_tutorial: {
 				Args: { p_asset_id: number; p_user_id: string }
 				Returns: undefined
@@ -2975,10 +3775,46 @@ export type Database = {
 				}
 				Returns: undefined
 			}
+			revoke_space_key: { Args: { p_key_id: string }; Returns: undefined }
 			revoke_teacher: { Args: { p_user_id: string }; Returns: undefined }
+			rotate_space_invite: { Args: { p_space_id: number }; Returns: string }
+			set_space_asset_list: {
+				Args: { p_asset_ids: number[]; p_space_id: number }
+				Returns: undefined
+			}
+			set_space_invite_enabled: {
+				Args: { p_enabled: boolean; p_space_id: number }
+				Returns: undefined
+			}
+			set_user_space: {
+				Args: { p_space_id: number; p_user_id: string }
+				Returns: undefined
+			}
+			space_members_overview: {
+				Args: { p_space_id: number }
+				Returns: {
+					active_depot_id: number
+					active_return: number
+					active_value: number
+					depot_ids: number[]
+					email: string
+					is_owner: boolean
+					is_space_admin: boolean
+					joined_at: string
+					last_active_day: string
+					lessons_completed: number
+					space_rank: number
+					streak: number
+					total_value: number
+					user_id: string
+					user_name: string
+					xp_total: number
+				}[]
+			}
+			space_of: { Args: { p_user_id: string }; Returns: number }
 			start_lesson: { Args: { p_lesson_id: string }; Returns: number }
 			stats: {
-				Args: never
+				Args: { p_space_id: number }
 				Returns: {
 					admin_count: number
 					student_count: number
@@ -2987,7 +3823,7 @@ export type Database = {
 				}[]
 			}
 			tutorial_class_lessons: {
-				Args: { p_user_id?: string }
+				Args: { p_space_id: number; p_user_id?: string }
 				Returns: {
 					best_score: number
 					completions: number
@@ -3000,7 +3836,7 @@ export type Database = {
 				}[]
 			}
 			tutorial_class_overview: {
-				Args: never
+				Args: { p_space_id: number }
 				Returns: {
 					current_lesson_id: string
 					current_path_id: string
@@ -3014,8 +3850,20 @@ export type Database = {
 					xp_total: number
 				}[]
 			}
+			update_space_settings: {
+				Args: {
+					p_asset_ids?: number[]
+					p_asset_types: Database["public"]["Enums"]["assettype"][]
+					p_domains: string[]
+					p_list_mode: Database["users"]["Enums"]["asset_list_mode"]
+					p_name: string
+					p_space_id: number
+				}
+				Returns: undefined
+			}
 		}
 		Enums: {
+			asset_list_mode: "allowlist" | "blocklist"
 			special_role: "admin" | "teacher"
 		}
 		CompositeTypes: {
@@ -3179,6 +4027,7 @@ export const Constants = {
 	},
 	users: {
 		Enums: {
+			asset_list_mode: ["allowlist", "blocklist"],
 			special_role: ["admin", "teacher"],
 		},
 	},
