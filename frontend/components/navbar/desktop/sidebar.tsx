@@ -3,7 +3,6 @@
 import {
 	ArrowLeftRight,
 	FilePen,
-	GraduationCap,
 	History,
 	Home,
 	LayoutDashboard,
@@ -14,6 +13,8 @@ import {
 	PiggyBank,
 	SearchIcon,
 	Trophy,
+	Users,
+	UsersRound,
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
@@ -53,9 +54,11 @@ import User from "./user"
 /** Loaded once on the server by the dashboard layout. */
 export interface SidebarData {
 	user: { name: string | null; email: string | null } | null
-	isTeacher: boolean
-	/** platform admin (scenario editor) */
 	isAdmin: boolean
+	/** spaces the user manages (users.space_admins), per request */
+	managedSpaces: { id: number; name: string }[]
+	/** the user's current space (rpc my_space), per request */
+	space: { name: string; isPublic: boolean } | null
 	/** anonymous guest session (no account) */
 	isGuest: boolean
 	depots: { id: number; name: string }[]
@@ -69,10 +72,7 @@ interface ItemT {
 	icon: LucideIcon
 }
 
-function useNavTree(
-	isTeacher: boolean,
-	isAdmin: boolean
-): Record<string, Array<ItemT>> {
+function useNavTree(data: SidebarData | null): Record<string, Array<ItemT>> {
 	const tree: Record<string, Array<ItemT>> = {
 		Depot: [
 			{ title: "Mein Depot", url: "/", icon: Home },
@@ -86,15 +86,20 @@ function useNavTree(
 		],
 		Wettbewerb: [{ title: "Leaderboard", url: "/leaderboard", icon: Trophy }],
 	}
-	if (isTeacher) {
-		tree.Administration = [
-			{ title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-			{ title: "Lernfortschritt", url: "/admin/learning", icon: GraduationCap },
+	const managed = data?.managedSpaces ?? []
+	if (managed.length > 0) {
+		tree.Space = [
+			{
+				title: managed.length === 1 ? "Mein Space" : "Meine Spaces",
+				url: `/space/${managed[0].id}`,
+				icon: UsersRound,
+			},
 		]
 	}
-	if (isAdmin) {
+	if (data?.isAdmin) {
 		tree.Administration = [
-			...(tree.Administration ?? []),
+			{ title: "Dashboard", url: "/admin", icon: LayoutDashboard },
+			{ title: "Spaces", url: "/admin/spaces", icon: Users },
 			{ title: "Szenarien-Editor", url: "/admin/scenarios", icon: FilePen },
 		]
 	}
@@ -461,6 +466,7 @@ function SidebarAccount({
 				collapsed={collapsed}
 				user={data.user}
 				isGuest={data.isGuest}
+				spaceName={data.space && !data.space.isPublic ? data.space.name : null}
 			/>
 			<Suspense fallback={<Skeleton className="h-8 w-full" />}>
 				<DepotPicker
@@ -475,7 +481,7 @@ function SidebarAccount({
 
 /** `data` null: still loading (rendered as the layout's Suspense fallback). */
 export function AppSidebar({ data }: { data: SidebarData | null }) {
-	const tree = useNavTree(data?.isTeacher ?? false, data?.isAdmin ?? false)
+	const tree = useNavTree(data)
 
 	return (
 		<>

@@ -1,6 +1,6 @@
 "use client"
 
-import { Landmark, Shield, Trash2, User } from "lucide-react"
+import { Landmark, School, Shield, Trash2, User } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
@@ -10,6 +10,7 @@ const items = [
 	{ href: "/settings", label: "Profil", icon: User },
 	{ href: "/settings/security", label: "Sicherheit", icon: Shield },
 	{ href: "/settings/depots", label: "Depots", icon: Landmark },
+	{ href: "/settings/space", label: "Space", icon: School },
 	{ href: "/settings/account", label: "Konto löschen", icon: Trash2 },
 ]
 

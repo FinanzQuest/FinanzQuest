@@ -46,13 +46,18 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- Fixture: a student (owns 991001), another student (991002), a teacher.
+-- Fixture: space 992001 with a student (owns 991001), another student
+-- (991002) and its space admin t (the former teacher; not a member).
 -- ---------------------------------------------------------------------------
 INSERT INTO auth.users (id) VALUES
   ('bbbbbbbb-0000-0000-0000-000000000001'),
   ('bbbbbbbb-0000-0000-0000-000000000002'),
   ('bbbbbbbb-0000-0000-0000-00000000000f');
-INSERT INTO users.special_roles (user_id, user_role) VALUES ('bbbbbbbb-0000-0000-0000-00000000000f', 'teacher');
+INSERT INTO users.spaces (id, name) OVERRIDING SYSTEM VALUE VALUES (992001, 'Klasse Security');
+INSERT INTO users.space_memberships (user_id, space_id) VALUES
+  ('bbbbbbbb-0000-0000-0000-000000000001', 992001),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 992001);
+INSERT INTO users.space_admins (space_id, user_id, is_owner) VALUES (992001, 'bbbbbbbb-0000-0000-0000-00000000000f', true);
 
 INSERT INTO api.asset_prices (asset_id, tstamp, open, close) VALUES
   (1, CURRENT_DATE - 1, 0, 80), (2, CURRENT_DATE - 1, 0, 25)
@@ -61,9 +66,9 @@ ON CONFLICT (asset_id, tstamp) DO UPDATE SET close = EXCLUDED.close;
 DELETE FROM api.asset_prices WHERE asset_id IN (1, 2) AND tstamp >= CURRENT_DATE;
 SELECT api.rebuild_latest_prices();
 
-INSERT INTO depots.depots (id, created, cash, cash_start, users) OVERRIDING SYSTEM VALUE VALUES
-  (991001, now(), 10000, 10000, '{bbbbbbbb-0000-0000-0000-000000000001}'),
-  (991002, now(), 10000, 10000, '{bbbbbbbb-0000-0000-0000-000000000002}');
+INSERT INTO depots.depots (id, created, cash, cash_start, users, space_id) OVERRIDING SYSTEM VALUE VALUES
+  (991001, now(), 10000, 10000, '{bbbbbbbb-0000-0000-0000-000000000001}', 992001),
+  (991002, now(), 10000, 10000, '{bbbbbbbb-0000-0000-0000-000000000002}', 992001);
 -- (the depot insert trigger granted the default monthly budget, 200)
 
 \set s1 '''bbbbbbbb-0000-0000-0000-000000000001'''
@@ -101,27 +106,38 @@ SELECT pg_temp.check(pg_temp.as_user(:s1,
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM users.special_roles WHERE user_id = 'bbbbbbbb-0000-0000-0000-000000000001'),
   '... and has no role afterwards');
 SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT * FROM users.admin_overview$$), 'student cannot read admin_overview (emails)');
-SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT * FROM users.stats()$$), 'student cannot read stats');
+SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT * FROM users.stats(NULL)$$)
+                 AND pg_temp.as_user(:s1, $$SELECT * FROM users.stats(992001)$$), 'student cannot read stats');
 SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT * FROM depots.depot_overview$$), 'student cannot read depot_overview');
 SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT depots.grant_reward(991001, 1000000)$$), 'student cannot grant themselves a reward');
-SELECT pg_temp.check(NOT pg_temp.as_user(:t, $$SELECT * FROM users.admin_overview$$), 'teacher can read admin_overview');
-SELECT pg_temp.check(NOT pg_temp.as_user(:t, $$SELECT depots.grant_reward(991002, 50)$$), 'teacher can grant a reward');
+SELECT pg_temp.check(NOT pg_temp.as_user(:t, $$SELECT * FROM users.admin_overview$$), 'space admin can read admin_overview');
+SELECT pg_temp.check(NOT pg_temp.as_user(:t, $$SELECT * FROM users.stats(992001)$$)
+                 AND pg_temp.as_user(:t, $$SELECT * FROM users.stats(NULL)$$),
+  'space admin can read their space''s stats, not the platform''s');
+SELECT pg_temp.check(NOT pg_temp.as_user(:t, $$SELECT depots.grant_reward(991002, 50)$$), 'space admin can grant a reward');
 SELECT pg_temp.check((SELECT cash FROM depots.depots WHERE id = 991002) = 10050, 'reward lands in depots.cash');
 
--- Admin accounts: teachers manage students, not admins.
+-- The legacy teacher role functions: platform admins only.
 INSERT INTO auth.users (id) VALUES ('bbbbbbbb-0000-0000-0000-0000000000aa'), ('bbbbbbbb-0000-0000-0000-0000000000ab'),
   ('bbbbbbbb-0000-0000-0000-0000000000ac');  -- ac: a student without a depot
 INSERT INTO users.special_roles (user_id, user_role) VALUES
   ('bbbbbbbb-0000-0000-0000-0000000000aa', 'admin'), ('bbbbbbbb-0000-0000-0000-0000000000aa', 'teacher'),
   ('bbbbbbbb-0000-0000-0000-0000000000ab', 'admin');
 SELECT pg_temp.check(pg_temp.as_user(:t,
-  $$SELECT users.revoke_teacher('bbbbbbbb-0000-0000-0000-0000000000aa')$$), 'teacher cannot revoke an admin''s teacher role');
+  $$SELECT users.revoke_teacher('bbbbbbbb-0000-0000-0000-0000000000aa')$$), 'space admin cannot revoke an admin''s teacher role');
 SELECT pg_temp.check(pg_temp.as_user(:t,
-  $$SELECT users.grant_teacher('bbbbbbbb-0000-0000-0000-0000000000ab')$$), 'teacher cannot change an admin''s roles');
-SELECT pg_temp.check(NOT pg_temp.as_user(:t,
-  $$SELECT users.grant_teacher('bbbbbbbb-0000-0000-0000-0000000000ac')$$), 'teacher can still make a student a teacher');
+  $$SELECT users.grant_teacher('bbbbbbbb-0000-0000-0000-0000000000ac')$$), 'space admin cannot grant the teacher role');
 SELECT pg_temp.check(NOT pg_temp.as_user('bbbbbbbb-0000-0000-0000-0000000000aa',
   $$SELECT users.grant_teacher('bbbbbbbb-0000-0000-0000-0000000000ab')$$), 'admin can change an admin''s roles');
+SELECT pg_temp.check(NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname IN ('api', 'depots', 'users')
+      AND (coalesce(qual, '') || coalesce(with_check, '')) ~ 'teacher')
+  AND NOT EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname IN ('api', 'depots', 'users')
+      AND p.prosrc ~ 'has_(any_)?role\([^)]*teacher'),
+  'no policy or function checks the retired teacher role');
 
 -- ---------------------------------------------------------------------------
 -- Depot creation.
@@ -291,23 +307,25 @@ SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM users.lesson_progress WHERE user_
 SELECT pg_temp.check(EXISTS (SELECT 1 FROM users.tutorial_lessons), 'catalog is readable');
 SELECT set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-00000000000f","role":"authenticated"}', true);
 SELECT pg_temp.check(EXISTS (SELECT 1 FROM users.learner_overview WHERE user_id = 'bbbbbbbb-0000-0000-0000-000000000001' AND xp_total = 20),
-  'teacher can read learner progress');
+  'space admin can read their members'' learner progress');
 RESET ROLE;
 
-SELECT pg_temp.check(pg_temp.err_as(:s1, $$SELECT * FROM users.tutorial_class_overview()$$) = '42501',
+SELECT pg_temp.check(pg_temp.err_as(:s1, $$SELECT * FROM users.tutorial_class_overview(992001)$$) = '42501',
   'student gets 42501 from tutorial_class_overview');
-SELECT pg_temp.check(pg_temp.err_as(:s1, $$SELECT * FROM users.tutorial_class_lessons()$$) = '42501',
+SELECT pg_temp.check(pg_temp.err_as(:s1, $$SELECT * FROM users.tutorial_class_lessons(992001)$$) = '42501',
   'student gets 42501 from tutorial_class_lessons');
-SELECT pg_temp.check(pg_temp.err_as(:t, $$SELECT * FROM users.tutorial_class_overview()$$) IS NULL
-                 AND pg_temp.err_as(:t, $$SELECT * FROM users.tutorial_class_lessons('bbbbbbbb-0000-0000-0000-000000000001')$$) IS NULL,
-  'teacher can call the class RPCs');
+SELECT pg_temp.check(pg_temp.err_as(:t, $$SELECT * FROM users.tutorial_class_overview(992001)$$) IS NULL
+                 AND pg_temp.err_as(:t, $$SELECT * FROM users.tutorial_class_lessons(992001, 'bbbbbbbb-0000-0000-0000-000000000001')$$) IS NULL,
+  'space admin can call the class RPCs for their space');
+SELECT pg_temp.check(pg_temp.err_as(:t, $$SELECT * FROM users.tutorial_class_overview(users.public_space_id())$$) = '42501',
+  'space admin cannot call the class RPCs for the public space');
 SELECT pg_temp.check(
   (SELECT xp_total = 20 AND lessons_completed = 1 AND current_lesson_id = 'grundlagen.rendite-zinseszins'
-   FROM users.tutorial_class_overview() WHERE user_id = 'bbbbbbbb-0000-0000-0000-000000000001')
-  AND NOT EXISTS (SELECT 1 FROM users.tutorial_class_overview() WHERE user_id = 'bbbbbbbb-0000-0000-0000-00000000000f'),
+   FROM users.tutorial_class_overview(992001) WHERE user_id = 'bbbbbbbb-0000-0000-0000-000000000001')
+  AND NOT EXISTS (SELECT 1 FROM users.tutorial_class_overview(992001) WHERE user_id = 'bbbbbbbb-0000-0000-0000-00000000000f'),
   'class overview: per-student progress and next lesson, staff excluded');
 SELECT pg_temp.check(
-  (SELECT count(*) = 1 FROM users.tutorial_class_lessons('bbbbbbbb-0000-0000-0000-000000000001')),
+  (SELECT count(*) = 1 FROM users.tutorial_class_lessons(992001, 'bbbbbbbb-0000-0000-0000-000000000001')),
   'class lessons: one row per passed lesson');
 
 -- ---------------------------------------------------------------------------
@@ -334,9 +352,13 @@ INSERT INTO depots.depots (id, created, cash, cash_start, users) OVERRIDING SYST
 
 SELECT pg_temp.check(pg_temp.as_user(:s1, $$SELECT users.is_guest('cccccccc-0000-0000-0000-000000000002')$$),
   'client cannot call users.is_guest');
-SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.leaderboard WHERE id IN (991901, :g_new_depot))
-                 AND EXISTS (SELECT 1 FROM depots.leaderboard WHERE id = 991001),
+-- read as anon (public space, where the guest depots live)
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM depots.leaderboard WHERE id IN (991901, :g_new_depot)),
   'guest depots are not on the leaderboard');
+SELECT set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-0000-0000-000000000001","role":"authenticated"}', true);
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM depots.leaderboard WHERE id = 991001),
+  '... while member depots are (read from the member''s space)');
 
 -- shared depot: stale guest + normal user
 INSERT INTO depots.depots (id, created, cash, cash_start, users) OVERRIDING SYSTEM VALUE VALUES

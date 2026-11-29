@@ -2,7 +2,8 @@
 -- depots.get_intraday_values(p_depot_id, p_since DEFAULT start of today)
 -- Depends on: depots.depots, depots.holdings, depots.transactions,
 --             api.asset_prices_intraday, api.asset_prices, api.latest_prices,
---             depots.transaction_expense, depots.transaction_affects_commission
+--             depots.transaction_expense, depots.transaction_affects_commission,
+--             depots.is_depot_visible
 -- -----------------------------------------------------------------------------
 -- The depot's value over the day: one point at p_since (valued at the
 -- previous close), one per 15-minute bar time of any asset the depot holds or
@@ -14,8 +15,9 @@
 -- forward: last bar at or before the point, else the last daily close before
 -- the window.
 --
--- Totals only; SECURITY DEFINER because depot totals are public (like
--- depots.values) while holdings/transactions are RLS-protected.
+-- Totals only; SECURITY DEFINER because holdings/transactions RLS would hide
+-- other members' positions. No rows unless the caller may see the depot
+-- (depots.is_depot_visible, like depots.values).
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION depots.get_intraday_values(
@@ -31,7 +33,8 @@ AS $$
     SELECT COALESCE(p_since, date_trunc('day', now())) AS since
   ),
   dep AS (
-    SELECT d.cash_start FROM depots.depots d WHERE d.id = p_depot_id
+    SELECT d.cash_start FROM depots.depots d
+    WHERE d.id = p_depot_id AND depots.is_depot_visible(d.id)
   ),
   -- every depot/asset row (incl. cash and sold-out positions) with its
   -- previous close and latest price

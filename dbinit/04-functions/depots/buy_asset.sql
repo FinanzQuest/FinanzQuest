@@ -2,12 +2,13 @@
 -- depots.buy_asset(p_asset_id, p_depot_id, p_worth)
 -- Depends on: api.latest_prices, depots.depots, depots.transactions,
 --             depots.is_depot_member, users.require_asset_tutorial,
---             config.commission (11-config/config.sql)
+--             users.asset_allowed_in_space, config.commission (11-config/config.sql)
 -- -----------------------------------------------------------------------------
 -- Buys p_worth (virtual money) of an asset at its latest price. The only way
 -- for a client to add a 'user' transaction: the ledger is not writable by
 -- clients, so price, amount and commission are always set here.
--- The asset's tutorial path must be passed first (users.require_asset_tutorial).
+-- The asset's tutorial path must be passed first (users.require_asset_tutorial),
+-- and the depot's space must allow the asset (users.asset_allowed_in_space).
 -- Locks the depot row first, so the cash check and the trigger's cash update
 -- are race-free (two concurrent buys cannot both spend the same cash).
 -- =============================================================================
@@ -24,6 +25,7 @@ AS $$
 DECLARE
   v_commission numeric := current_setting('config.commission')::numeric;
   v_cash       numeric;
+  v_space_id   bigint;
   v_price      numeric;
 BEGIN
   IF p_worth IS NULL OR p_worth <= 0 THEN
@@ -35,9 +37,14 @@ BEGIN
 
   PERFORM users.require_asset_tutorial(auth.uid(), p_asset_id);
 
-  SELECT d.cash INTO v_cash FROM depots.depots d WHERE d.id = p_depot_id FOR NO KEY UPDATE;
+  SELECT d.cash, d.space_id INTO v_cash, v_space_id
+  FROM depots.depots d WHERE d.id = p_depot_id FOR NO KEY UPDATE;
   IF v_cash IS NULL THEN
     RAISE EXCEPTION 'Depot with id % not found', p_depot_id;
+  END IF;
+
+  IF NOT users.asset_allowed_in_space(v_space_id, p_asset_id) THEN
+    RAISE EXCEPTION 'In deinem Space nicht handelbar' USING ERRCODE = '42501';
   END IF;
 
   SELECT lp.close INTO v_price FROM api.latest_prices lp WHERE lp.asset_id = p_asset_id;

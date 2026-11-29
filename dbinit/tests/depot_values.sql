@@ -209,6 +209,8 @@ SELECT pg_temp.check(
   = 1 + (SELECT COUNT(DISTINCT c.value) FROM depots.current_values c
          JOIN depots.depots d ON d.id = c.depot_id
          WHERE c.value > pg_temp.today_value(990001)
+           -- ranked within the reader's space (here: the public space)
+           AND d.space_id = (SELECT space_id FROM depots.depots WHERE id = 990001)
            -- the leaderboard lists only depots with a non-guest member
            AND EXISTS (SELECT 1 FROM auth.users au
                        WHERE au.id = ANY(d.users) AND NOT au.is_anonymous)),
@@ -231,9 +233,12 @@ END $$;
 -- -----------------------------------------------------------------------------
 -- Rewards are cash and count towards value.
 -- -----------------------------------------------------------------------------
--- Granted by a teacher (not a member of the depot), as in the admin UI.
+-- Granted by a space admin of the depot's space (not a member of the depot),
+-- as in the admin UI.
 INSERT INTO auth.users (id) VALUES ('aaaaaaaa-0000-0000-0000-00000000000f');
-INSERT INTO users.special_roles (user_id, user_role) VALUES ('aaaaaaaa-0000-0000-0000-00000000000f', 'teacher');
+INSERT INTO users.spaces (id, name) OVERRIDING SYSTEM VALUE VALUES (990901, 'Klasse Test');
+INSERT INTO users.space_admins (space_id, user_id, is_owner) VALUES (990901, 'aaaaaaaa-0000-0000-0000-00000000000f', true);
+UPDATE depots.depots SET space_id = 990901 WHERE id = 990001;
 CREATE TEMP TABLE before_reward AS
   SELECT value, cash FROM depots.values WHERE depot_id = 990001 AND tstamp = CURRENT_DATE;
 
@@ -243,10 +248,10 @@ SELECT depots.grant_reward(990001, 100);
 RESET ROLE;
 
 SELECT pg_temp.check(
-  pg_temp.today_value(990001) = (SELECT value FROM before_reward) + 100, 'grant_reward (teacher): value +100');
+  pg_temp.today_value(990001) = (SELECT value FROM before_reward) + 100, 'grant_reward (space admin): value +100');
 SELECT pg_temp.check(
   (SELECT cash FROM depots.values WHERE depot_id = 990001 AND tstamp = CURRENT_DATE)
-  = (SELECT cash FROM before_reward) + 100, 'grant_reward (teacher): cash +100');
+  = (SELECT cash FROM before_reward) + 100, 'grant_reward (space admin): cash +100');
 SELECT pg_temp.check(pg_temp.cash_consistent(), 'depots.cash == cash_start - spent (after reward)');
 
 -- -----------------------------------------------------------------------------

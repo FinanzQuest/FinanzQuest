@@ -5,6 +5,7 @@ import type { Metadata } from "next"
 import { connection } from "next/server"
 import type React from "react"
 import { Suspense } from "react"
+import { ResumeSpaceSetup } from "@/app/(auth)/spaces/new/_components/resume"
 import { GuestBanner } from "@/components/guest_banner"
 import {
 	AppSidebar,
@@ -15,6 +16,8 @@ import { Toaster } from "@/components/ui/sonner"
 import { getServerClient, getUser } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
 import { getActiveDepot, getUserDepots } from "@/lib/depots"
+import { getManagedSpaces } from "@/lib/space_dashboard"
+import { usersClient } from "./tutorial/_engine/db_types"
 export const metadata: Metadata = {
 	title: "FinanzQuest",
 	description: "FinanzQuest",
@@ -33,27 +36,35 @@ async function getSidebarData(): Promise<SidebarData> {
 	if (!user) {
 		return {
 			user: null,
-			isTeacher: false,
 			isAdmin: false,
+			managedSpaces: [],
+			space: null,
 			isGuest: false,
 			depots: [],
 			activeDepotId: null,
 		}
 	}
 	const client = await getServerClient()
-	const [roles, adminRoles, depots, active] = await Promise.all([
-		hasSpecialRoles(["teacher"], client),
+	const [roles, depots, active, space, managed] = await Promise.all([
 		hasSpecialRoles(["admin"], client),
 		getUserDepots(),
 		getActiveDepot(),
+		// per request, never cached: depends on the caller's membership
+		usersClient(client).rpc("my_space"),
+		user.is_anonymous ? null : getManagedSpaces(client, user.id),
 	])
 	return {
 		user: {
 			name: (user.user_metadata?.name as string | undefined) ?? null,
 			email: user.email ?? null,
 		},
-		isTeacher: roles.hasPermission === true,
-		isAdmin: adminRoles.hasPermission === true,
+		isAdmin: roles.hasPermission === true,
+		space: space.data?.[0]
+			? { name: space.data[0].name, isPublic: space.data[0].is_public }
+			: null,
+		managedSpaces: (managed?.res ?? [])
+			.filter(s => !s.archived)
+			.map(s => ({ id: s.id, name: s.name })),
 		isGuest: user.is_anonymous === true,
 		depots,
 		activeDepotId: active?.id ?? null,
@@ -91,6 +102,7 @@ export default function DashboardLayout({
 				</div>
 			</SidebarProvider>
 			{/* phones: above the bottom tab bar */}
+			<ResumeSpaceSetup />
 			<Toaster
 				mobileOffset={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
 			/>

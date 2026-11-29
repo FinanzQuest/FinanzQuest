@@ -50,6 +50,8 @@ services:
       - API_URL_SERVER=${API_URL_SERVER}
       - API_URL_CLIENT=${API_URL_CLIENT}
       - JWT_SECRET=${JWT_SECRET}
+      # signs space creation keys (server-only, >= 32 random bytes; docs/spaces.md)
+      - SPACE_KEY_SECRET=${SPACE_KEY_SECRET}
 
 secrets:
   jwt_secret:

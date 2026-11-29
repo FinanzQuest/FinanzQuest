@@ -1,15 +1,16 @@
 -- =============================================================================
 -- depots.current_values
--- Depends on: depots.depots, depots.holdings, api.latest_prices
+-- Depends on: depots.visible_depots, depots.holdings, api.latest_prices
 -- -----------------------------------------------------------------------------
 -- The live row per depot (tstamp = today): holdings valued at the latest known
 -- close. One hash join of holdings against api.latest_prices — no per-holding
 -- lookups into the price hypertable. Every depot has a row (a depot without
 -- transactions is worth its cash_start).
 --
--- Runs with the owner's rights: depot totals are public by design
--- (leaderboard, inspecting other depots); per-position data stays in
--- depots.holdings behind RLS.
+-- Runs with the owner's rights (holdings RLS would hide other members'
+-- positions), limited to the depots the reader may see
+-- (depots.visible_depots: own space, own depots, managed spaces); per-position
+-- data stays in depots.holdings behind RLS.
 -- =============================================================================
 
 CREATE OR REPLACE VIEW depots.current_values AS
@@ -20,7 +21,7 @@ SELECT
   d.cash_start - COALESCE(SUM(h.expenses + h.commission), 0)    AS cash,
   COALESCE(SUM(h.market_value - h.expenses - h.commission), 0)  AS profit_from_start,
   COALESCE(SUM(h.market_value), 0)                              AS assets
-FROM depots.depots d
+FROM depots.visible_depots d
 LEFT JOIN (
   SELECT h.depot_id,
          h.expenses,

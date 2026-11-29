@@ -1,6 +1,7 @@
 -- =============================================================================
 -- depots.execute_savings_plans() / PROCEDURE depots.run_savings_plans(job_id, config)
 -- Depends on: depots.savings_plans, api.latest_prices, depots.transactions,
+--             depots.depots, users.asset_allowed_in_space,
 --             depots.sp_to_interval (04-functions/depots/sp_to_interval.sql)
 -- Job registration: 12-jobs/execute_savings_plans.sql (daily)
 -- -----------------------------------------------------------------------------
@@ -24,7 +25,11 @@ BEGIN
            lp.close AS price
     FROM depots.savings_plans sp
     JOIN api.latest_prices lp ON lp.asset_id = sp.asset_id
+    JOIN depots.depots d ON d.id = sp.depot_id
     WHERE lp.close > 0
+      -- assets the depot's space no longer allows are skipped (not executed,
+      -- last_executed unchanged: the plan resumes if the asset is allowed again)
+      AND users.asset_allowed_in_space(d.space_id, sp.asset_id)
       AND (sp.last_executed IS NULL
            OR sp.last_executed + depots.sp_to_interval(sp.period) <= CURRENT_DATE)
     FOR UPDATE OF sp SKIP LOCKED

@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import {
 	Card,
 	CardContent,
@@ -18,7 +19,9 @@ export default function Page() {
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-2">
-					<LoginForm />
+					<Suspense fallback={null}>
+						<LoginForm />
+					</Suspense>
 				</CardContent>
 			</Card>
 		</main>

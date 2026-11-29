@@ -3,21 +3,36 @@
 -- Depends on: depots.current_values (06-views/depots/current_values.sql),
 --             depots.daily_values, depots.depots,
 --             users.profile (06-views/users/profile.sql),
---             users.profile_ref (02-types/profile_ref.sql)
+--             users.profile_ref (02-types/profile_ref.sql),
+--             users.current_space_id (04-functions/users/current_space_id.sql)
 -- -----------------------------------------------------------------------------
--- One row per depot, ranked by today's live value. prev_rank ranks the last
--- stored day before today (NULL for depots without history); sparkline is the
--- live value followed by up to 6 stored days, newest first. Only depots with at
--- least one non-guest member are listed.
+-- One row per depot of the reader's space (users.current_space_id; anon: the
+-- public space), ranked by today's live value within that space. prev_rank
+-- ranks the last stored day before today (NULL for depots without history);
+-- sparkline is the live value followed by up to 6 stored days, newest first.
+-- Only depots with at least one non-guest member are listed.
+-- Runs with the owner's rights for tables; current_space_id is evaluated once
+-- (an InitPlan) with the reader's JWT claims and EXECUTE privilege (granted to
+-- anon too).
 -- Per depot this is one hash-joined live row plus one backward primary-key
 -- range scan of at most 6 daily_values rows — no window over the history.
 -- =============================================================================
 
 CREATE OR REPLACE VIEW depots.leaderboard AS
-WITH base AS (
+WITH scope AS (
+  SELECT d.id, d.created, d.cash_start, d.name, d.users
+  FROM depots.depots d
+  WHERE d.space_id = (SELECT users.current_space_id())
+    -- guest (anonymous) depots stay off the leaderboard
+    AND EXISTS (
+      SELECT 1 FROM auth.users au
+      WHERE au.id = ANY(d.users) AND NOT au.is_anonymous
+    )
+), base AS (
   SELECT c.depot_id, c.tstamp, c.value, c.cash, c.profit_from_start, c.assets,
          hist.values AS history
   FROM depots.current_values c
+  JOIN scope s ON s.id = c.depot_id
   LEFT JOIN LATERAL (
     SELECT array_agg(x.value ORDER BY x.tstamp DESC) AS values
     FROM (
@@ -46,19 +61,14 @@ SELECT
   COALESCE(u.users, '{}')                            AS users,
   d.name
 FROM base b
-JOIN depots.depots d ON d.id = b.depot_id
+JOIN scope d ON d.id = b.depot_id
 LEFT JOIN (
   -- one pass over users.profile (a function scan over auth.users), hash-joined
-  SELECT d2.id AS depot_id,
+  SELECT s2.id AS depot_id,
          array_agg(ROW(up.user_id, up.name)::users.profile_ref ORDER BY up.user_id) AS users
-  FROM depots.depots d2
-  CROSS JOIN LATERAL unnest(d2.users) AS m(user_id)
+  FROM scope s2
+  CROSS JOIN LATERAL unnest(s2.users) AS m(user_id)
   JOIN users.profile up ON up.user_id = m.user_id
-  GROUP BY d2.id
+  GROUP BY s2.id
 ) u ON u.depot_id = b.depot_id
--- guest (anonymous) depots stay off the leaderboard
-WHERE EXISTS (
-  SELECT 1 FROM auth.users au
-  WHERE au.id = ANY(d.users) AND NOT au.is_anonymous
-)
 ORDER BY rank;

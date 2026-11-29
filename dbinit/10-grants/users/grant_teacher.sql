@@ -1,12 +1,10 @@
 -- =============================================================================
 -- GRANTs targeting users.grant_teacher (function)
 -- -----------------------------------------------------------------------------
--- FLAGGED: this GRANT appears twice in admin.sql (lines 40 and 56). The
--- second occurrence sits beside users.revoke_teacher and was likely meant for
--- it — revoke_teacher is never granted EXECUTE anywhere. Both statements are
--- preserved verbatim.
+-- Legacy admin RPC; the function checks the caller (platform admin or a
+-- superuser session). No PUBLIC EXECUTE
+-- (10-grants/function_execute_defaults.sql).
 -- =============================================================================
 
-GRANT EXECUTE ON FUNCTION users.grant_teacher(UUID) TO authenticated;  -- (admin.sql)
-
-GRANT EXECUTE ON FUNCTION users.grant_teacher(UUID) TO authenticated;  -- (admin.sql, duplicate)
+REVOKE EXECUTE ON FUNCTION users.grant_teacher(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION users.grant_teacher(uuid) TO authenticated;

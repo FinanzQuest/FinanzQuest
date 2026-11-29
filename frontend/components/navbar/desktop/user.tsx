@@ -18,11 +18,14 @@ export default function User({
 	collapsed,
 	user,
 	isGuest = false,
+	spaceName = null,
 }: {
 	collapsed?: boolean
 	/** loaded by the dashboard layout */
 	user: { name: string | null; email: string | null } | null
 	isGuest?: boolean
+	/** name of the user's (non-public) space */
+	spaceName?: string | null
 }) {
 	const [confirmOpen, setConfirmOpen] = useState(false)
 	const userData = isGuest ? { name: "Gast", email: null } : user
@@ -37,6 +40,11 @@ export default function User({
 				<div className="text-muted-foreground text-xs font-normal text-ellipsis w-full overflow-hidden">
 					{userData?.email}
 				</div>
+				{spaceName && (
+					<div className="text-muted-foreground text-xs font-normal truncate w-full">
+						{spaceName}
+					</div>
+				)}
 			</div>
 		</DropdownMenuTrigger>
 	)

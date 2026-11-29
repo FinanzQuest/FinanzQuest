@@ -1,16 +1,14 @@
 import { Minus, TriangleIcon } from "lucide-react"
-import { cacheLife, cacheTag } from "next/cache"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import ChangeStat from "@/components/stat/change_stat"
 import type { LeaderboardRow, SearchParams } from "@/database/custom_types"
-import { getUser } from "@/lib/auth"
+import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
 import { cn } from "@/lib/utils"
-import { createPublicClient } from "@/utils/supabase/public"
 import { Sparkline } from "./sparkline"
 
 export default async function Page(props: {
@@ -190,18 +188,16 @@ function LeaderboardEntry({
 }
 
 /**
- * The leaderboard is public and the same for every user: cached for a
- * minute across all requests ("use cache"), instead of one query per user
- * and auto-refresh.
+ * The view is scoped by users.current_space_id() (the reader's space), so it
+ * is read per request with the user's own client and never cached across
+ * users.
  */
 async function getLeaderboard(): Promise<{
 	rows: LeaderboardRow[] | null
 	error: string | null
 }> {
-	"use cache"
-	cacheLife("minutes")
-	cacheTag("leaderboard")
-	const { data, error } = await createPublicClient()
+	const client = await getServerClient()
+	const { data, error } = await client
 		.schema("depots")
 		.from("leaderboard")
 		.select("*")

@@ -8,7 +8,9 @@ they invest **virtual money** in stocks/ETFs, plus tutorials.
 - `dbinit/` — Postgres schema, RLS, functions; source of truth for the DB.
   Applied in `manifest.txt` order; existing DBs upgraded via `dbinit/migrations/`
 - `updater/` — Rust ingestion service that writes market data into `api.assets`
-- `docs/` — design notes (e.g. `docs/intraday-pricing.md`, `docs/scenarios.md`)
+- `docs/` — design notes (e.g. `docs/intraday-pricing.md`); scenarios:
+  `docs/scenarios.md`; spaces (groups, teacher dashboard, creation keys):
+  `docs/spaces.md`
 - Infra (rarely relevant): `compose*.yml`, `Caddyfile*`, `nginx*`, `nixos/`, `flake.nix`
 - CI/CD: `.github/workflows/ci-cd.yml` (checks, GHCR images, deploy) + NixOS
   module `nix/` for the server; see `docs/ci-cd.md`

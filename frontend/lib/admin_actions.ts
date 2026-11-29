@@ -1,43 +1,28 @@
 "use server"
 
-// Teacher actions. Every export is a public server action endpoint, so each
+// Admin actions. Every export is a public server action endpoint, so each
 // one checks the caller's role first — with the caller's own session (the
 // RLS-bound server client), never with the service-role client — and only
 // then uses the service-role client for the GoTrue admin API.
 
 import type { Client } from "@/database/custom_types"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
-import { createClient as createServerClient } from "@/utils/supabase/server"
 import { hasSpecialRoles } from "./db"
+import { requireAdmin } from "./require_admin"
 
 type ActionResult = { error?: { message: string } | null }
 
-/** The caller's server client if they are a teacher, else an error. */
-async function requireTeacher(): Promise<
-	{ client: Client; error: null } | { client: null; error: { message: string } }
-> {
-	const client = await createServerClient()
-	const { error, hasPermission } = await hasSpecialRoles(["teacher"], client)
-	if (error || !hasPermission) {
-		return {
-			client: null,
-			error: { message: error?.message ?? "Could not verify permissions" },
-		}
-	}
-	return { client, error: null }
-}
-
 /**
- * requireTeacher() plus protection of admin accounts: only admins may delete,
+ * requireAdmin() plus protection of admin accounts: only admins may delete,
  * ban, edit, re-password or change the roles of an admin. Fails closed if the
- * target's roles cannot be read (teachers may read all roles via RLS).
+ * target's roles cannot be read (admins may read all roles via RLS).
  */
-async function requireTeacherFor(
+async function requireAdminFor(
 	targetUserId: string
 ): Promise<
 	{ client: Client; error: null } | { client: null; error: { message: string } }
 > {
-	const checked = await requireTeacher()
+	const checked = await requireAdmin()
 	if (checked.error) return checked
 	const { client } = checked
 
@@ -72,7 +57,7 @@ function result(error: { message: string } | null | undefined): ActionResult {
 }
 
 export async function deleteUser(id: string): Promise<ActionResult> {
-	const { error } = await requireTeacherFor(id)
+	const { error } = await requireAdminFor(id)
 	if (error) return { error }
 	const admin = await createAdminClient()
 	return result((await admin.auth.admin.deleteUser(id)).error)
@@ -82,7 +67,7 @@ export async function banUser(
 	id: string,
 	ban_duration: string
 ): Promise<ActionResult> {
-	const { error } = await requireTeacherFor(id)
+	const { error } = await requireAdminFor(id)
 	if (error) return { error }
 	const admin = await createAdminClient()
 	return result(
@@ -107,7 +92,7 @@ export async function updateUser(
 	if (!email && !user_name) {
 		return {}
 	}
-	const { error } = await requireTeacherFor(id)
+	const { error } = await requireAdminFor(id)
 	if (error) return { error }
 
 	const admin = await createAdminClient()
@@ -125,7 +110,7 @@ export async function changePassword(
 	id: string,
 	password: string
 ): Promise<ActionResult> {
-	const { error } = await requireTeacherFor(id)
+	const { error } = await requireAdminFor(id)
 	if (error) return { error }
 	const admin = await createAdminClient()
 	return result((await admin.auth.admin.updateUserById(id, { password })).error)
@@ -140,7 +125,7 @@ export async function newUser({
 	password: string
 	user_name: string
 }): Promise<ActionResult> {
-	const { error } = await requireTeacher()
+	const { error } = await requireAdmin()
 	if (error) return { error }
 	const admin = await createAdminClient()
 	const { error: createError } = await admin.auth.admin.createUser({
@@ -154,29 +139,11 @@ export async function newUser({
 // The rest goes through checked database functions with the caller's own
 // session; the role check here only gives a clear error early.
 
-export async function grantTeacher(user_id: string): Promise<ActionResult> {
-	const { client, error } = await requireTeacherFor(user_id)
-	if (error) return { error }
-	return result(
-		(await client.schema("users").rpc("grant_teacher", { p_user_id: user_id }))
-			.error
-	)
-}
-
-export async function revokeTeacher(user_id: string): Promise<ActionResult> {
-	const { client, error } = await requireTeacherFor(user_id)
-	if (error) return { error }
-	return result(
-		(await client.schema("users").rpc("revoke_teacher", { p_user_id: user_id }))
-			.error
-	)
-}
-
 export async function changeBudget(
 	depot_id: number,
 	budget: number
 ): Promise<ActionResult> {
-	const { client, error } = await requireTeacher()
+	const { client, error } = await requireAdmin()
 	if (error) return { error }
 	return result(
 		(
@@ -188,7 +155,7 @@ export async function changeBudget(
 }
 
 export async function deleteDepot(depot_id: number): Promise<ActionResult> {
-	const { client, error } = await requireTeacher()
+	const { client, error } = await requireAdmin()
 	if (error) return { error }
 	return result(
 		(await client.schema("depots").from("depots").delete().eq("id", depot_id))
@@ -200,7 +167,7 @@ export async function grantReward(
 	depot_id: number,
 	amount: number
 ): Promise<ActionResult> {
-	const { client, error } = await requireTeacher()
+	const { client, error } = await requireAdmin()
 	if (error) return { error }
 	return result(
 		(

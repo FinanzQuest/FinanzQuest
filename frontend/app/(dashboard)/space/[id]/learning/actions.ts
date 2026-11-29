@@ -4,16 +4,18 @@ import { getServerClient } from "@/lib/auth"
 import {
 	type ClassLessonRow,
 	usersClient,
-} from "../../tutorial/_engine/db_types"
+} from "../../../tutorial/_engine/db_types"
 
-/** Per-lesson progress of one student; the DB function enforces teacher/admin. */
+/** Per-lesson progress of one student; the DB function enforces space admin / platform admin. */
 export async function getStudentLessons(
+	spaceId: number,
 	userId: string
 ): Promise<{ rows: ClassLessonRow[]; error: string | null }> {
-	const { data, error } = await usersClient(await getServerClient()).rpc(
-		"tutorial_class_lessons",
-		{ p_user_id: userId }
-	)
+	const users = usersClient(await getServerClient())
+	const { data, error } = await users.rpc("tutorial_class_lessons", {
+		p_space_id: spaceId,
+		p_user_id: userId,
+	})
 	if (error || !data) {
 		return {
 			rows: [],

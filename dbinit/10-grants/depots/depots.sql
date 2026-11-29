@@ -1,7 +1,7 @@
 -- =============================================================================
 -- GRANTs targeting depots.depots
 -- -----------------------------------------------------------------------------
--- authenticated: read, and delete (policy limits it to teachers). No INSERT /
+-- authenticated: read, and delete (policy limits it to space managers). No INSERT /
 -- UPDATE: depots are created by new_depot_for_user, cash is ledger-derived.
 -- =============================================================================
 
