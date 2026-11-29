@@ -5,8 +5,9 @@
 // functions enforce users.can_manage_space (42501 otherwise).
 
 import { revalidatePath } from "next/cache"
+import type { AssetType } from "@/database/custom_types"
 import { getServerClient } from "./auth"
-import { type SpaceAssetListMode, untyped } from "./space_types"
+import type { SpaceAssetListMode } from "./space_types"
 
 type ActionResult<T = object> =
 	| ({ error?: undefined } & T)
@@ -28,7 +29,7 @@ function fail(error: { code?: string; message: string }): {
 }
 
 async function users() {
-	return untyped(await getServerClient()).schema("users")
+	return (await getServerClient()).schema("users")
 }
 
 function refresh(spaceId: number) {
@@ -71,7 +72,7 @@ export async function saveSpaceSettings(
 	input: {
 		name: string
 		domains: string[]
-		assetTypes: string[]
+		assetTypes: AssetType[]
 		listMode: SpaceAssetListMode
 		assetIds: number[]
 	}

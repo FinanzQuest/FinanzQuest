@@ -15,7 +15,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { dayFormat } from "@/lib/util"
-import { scenarioClient } from "./_lib/db_types"
 
 export default function Page() {
 	return (
@@ -41,7 +40,7 @@ async function Catalog() {
 	await connection()
 	const auth = await getServerClient()
 	const { user } = await getUser()
-	const client = scenarioClient(auth)
+	const client = auth.schema("depots")
 	const [scenarios, runs, rewards] = await Promise.all([
 		client
 			.from("scenarios")

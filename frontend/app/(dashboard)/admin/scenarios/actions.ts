@@ -3,13 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { getServerClient } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
-import {
-	type AdminDb,
-	adminDb,
-	type EventWrite,
-	type RuleWrite,
-	type ScenarioWrite,
-} from "./_lib/admin_db"
+import type { EventWrite, RuleWrite, ScenarioWrite } from "./_lib/admin_db"
 
 type ActionResult<T> = { res: T; error: null } | { res: null; error: string }
 
@@ -36,10 +30,10 @@ function mapError(error: { code?: string; message: string }): string {
 	}
 }
 
-async function admin(): Promise<AdminDb | null> {
+async function admin() {
 	const client = await getServerClient()
 	const { hasPermission } = await hasSpecialRoles(["admin"], client)
-	return hasPermission === true ? adminDb(client) : null
+	return hasPermission === true ? client.schema("depots") : null
 }
 
 export interface SaveInput {

@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { usersClient } from "@/app/(dashboard)/tutorial/_engine/db_types"
 import { buttonVariants } from "@/components/ui/button"
 import {
 	Card,
@@ -10,11 +9,8 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { getServerClient, getUser } from "@/lib/auth"
-import type { SpaceInviteInfoRow } from "@/lib/space_types"
 import { cn } from "@/lib/utils"
 import { JoinButton } from "./join_button"
-
-type Rpc<T> = PromiseLike<{ data: T | null; error: unknown }>
 
 function Notice({
 	title,
@@ -51,14 +47,9 @@ function HomeLink() {
 
 async function Content({ code }: { code: string }) {
 	const client = await getServerClient()
-	const { data, error } = await (
-		client as unknown as {
-			rpc(
-				fn: "space_invite_info",
-				a: { p_code: string }
-			): Rpc<SpaceInviteInfoRow[]>
-		}
-	).rpc("space_invite_info", { p_code: code })
+	const { data, error } = await client
+		.schema("api")
+		.rpc("space_invite_info", { p_code: code })
 	const info = data?.[0]
 
 	if (error) {
@@ -135,7 +126,7 @@ async function Content({ code }: { code: string }) {
 			"Bitte bestätige zuerst deine E-Mail-Adresse (Link in deiner Postbox) und öffne diese Seite danach erneut."
 		footer = <HomeLink />
 	} else {
-		const space = await usersClient(client).rpc("my_space")
+		const space = await client.schema("users").rpc("my_space")
 		const current = space.data?.[0]
 		const domain = user.email?.split("@").pop()?.toLowerCase()
 		if (domains.length > 0 && !(domain && domains.includes(domain))) {

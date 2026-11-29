@@ -7,7 +7,6 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { getServerClient } from "@/lib/auth"
-import { type SpaceMemberRow, untyped } from "@/lib/space_types"
 import { msPerDay, numberFormat, signedPercentFormat } from "@/lib/util"
 import { MembersTable, type MemberTableRow } from "./members_table"
 import { parseSpaceId } from "./space_id"
@@ -24,7 +23,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
 
 	const client = await getServerClient()
-	const members = await untyped(client)
+	const members = await client
 		.schema("users")
 		.rpc("space_members_overview", { p_space_id: spaceId })
 	if (members.error || !members.data) {
@@ -32,7 +31,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 			<ErrorCard error={new Error(members.error?.message ?? "Keine Daten")} />
 		)
 	}
-	const all = members.data as SpaceMemberRow[]
+	const all = members.data
 	// depot names for the reward picker (RLS: managers see the space's depots)
 	const depotIds = all.flatMap(m => m.depot_ids)
 	const depotRes =

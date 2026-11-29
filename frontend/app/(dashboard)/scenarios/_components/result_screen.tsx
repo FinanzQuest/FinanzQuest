@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { dayFormat, signedPercentFormat } from "@/lib/util"
-import type { ScenarioFinish, ScenarioResult } from "../_lib/db_types"
+import type { ScenarioFinish, ScenarioResult } from "../_lib/scenario_types"
 import { finishScenario } from "../actions"
 
 const KIND_LABEL = { base: "Belohnung", bonus: "Strategie-Bonus" } as const

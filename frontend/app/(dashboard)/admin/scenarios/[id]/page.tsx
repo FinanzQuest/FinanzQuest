@@ -5,6 +5,10 @@ import { Suspense } from "react"
 import { PageShell } from "@/components/page_shell"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient } from "@/lib/auth"
+import type {
+	ScenarioAdminRow,
+	ScenarioRuleRow,
+} from "../../../scenarios/_lib/scenario_types"
 import { requireAdmin } from "../_lib/admin_db"
 import { type FormAsset, ScenarioForm } from "./scenario_form"
 
@@ -65,9 +69,9 @@ async function Editor({ params }: { params: Params }) {
 		<>
 			<h1 className="text-2xl font-bold">{sc.data.title}</h1>
 			<ScenarioForm
-				scenario={sc.data}
+				scenario={sc.data as ScenarioAdminRow}
 				asset={asset as FormAsset | null}
-				rules={rules.data ?? []}
+				rules={(rules.data ?? []) as ScenarioRuleRow[]}
 				events={events.data ?? []}
 			/>
 		</>

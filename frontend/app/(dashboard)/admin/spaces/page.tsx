@@ -12,22 +12,8 @@ import {
 } from "@/components/ui/table"
 import { getServerClient } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
-import { type SpaceCreationKeyRow, untyped } from "@/lib/space_types"
 import { formatDateString } from "@/lib/util"
 import { KeyManager } from "./key_manager"
-
-interface SpaceListRow {
-	id: number
-	name: string
-	is_public: boolean
-	created_at: string
-	archived_at: string | null
-}
-interface AdminRow {
-	space_id: number
-	user_id: string
-	is_owner: boolean
-}
 
 export default async function Page() {
 	const client = await getServerClient()
@@ -36,7 +22,7 @@ export default async function Page() {
 		return <ErrorCard error={error || new Error("Permission denied")} />
 	}
 
-	const users = untyped(client).schema("users")
+	const users = client.schema("users")
 	const [spaces, members, admins, keys, profiles] = await Promise.all([
 		users
 			.from("spaces")
@@ -55,16 +41,13 @@ export default async function Page() {
 	const failed = spaces.error || members.error || admins.error || keys.error
 	if (failed) return <ErrorCard error={new Error(failed.message)} />
 
-	const spaceRows = (spaces.data ?? []) as SpaceListRow[]
-	const adminRows = (admins.data ?? []) as AdminRow[]
+	const spaceRows = spaces.data ?? []
+	const adminRows = admins.data ?? []
 	const names = new Map<string, string>(
-		((profiles.data ?? []) as { user_id: string; name: string }[]).map(p => [
-			p.user_id,
-			p.name,
-		])
+		(profiles.data ?? []).map(p => [p.user_id, p.name])
 	)
 	const counts = new Map<number, number>()
-	for (const m of (members.data ?? []) as { space_id: number }[]) {
+	for (const m of members.data ?? []) {
 		counts.set(m.space_id, (counts.get(m.space_id) ?? 0) + 1)
 	}
 
@@ -128,7 +111,7 @@ export default async function Page() {
 			</section>
 
 			<KeyManager
-				keys={(keys.data ?? []) as SpaceCreationKeyRow[]}
+				keys={keys.data ?? []}
 				spaceNames={Object.fromEntries(spaceRows.map(s => [s.id, s.name]))}
 				userNames={Object.fromEntries(names)}
 			/>

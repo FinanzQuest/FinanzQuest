@@ -33,7 +33,7 @@ import type {
 	ScenarioAdminRow,
 	ScenarioEventRow,
 	ScenarioRuleRow,
-} from "../../../scenarios/_lib/db_types"
+} from "../../../scenarios/_lib/scenario_types"
 import { STATUS_LABEL } from "../_lib/admin_db"
 import {
 	archiveScenario,

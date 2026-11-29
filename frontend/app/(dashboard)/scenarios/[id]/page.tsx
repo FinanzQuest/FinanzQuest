@@ -8,7 +8,6 @@ import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { dayFormat, numberFormat } from "@/lib/util"
 import { StartButton } from "../_components/start_button"
-import { scenarioClient } from "../_lib/db_types"
 
 type Params = Promise<{ id: string }>
 
@@ -39,7 +38,7 @@ async function Intro({ params }: { params: Params }) {
 	const client = await getServerClient()
 	const { user } = await getUser()
 	if (!user) notFound()
-	const db = scenarioClient(client)
+	const db = client.schema("depots")
 	const { data: scenario } = await db
 		.from("scenarios")
 		.select("*")

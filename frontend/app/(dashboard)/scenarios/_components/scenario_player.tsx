@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { dayFormat, signedPercentFormat } from "@/lib/util"
-import type { ScenarioDay, ScenarioState } from "../_lib/db_types"
+import type { ScenarioDay, ScenarioState } from "../_lib/scenario_types"
 import {
 	abandonScenario,
 	fetchScenarioState,

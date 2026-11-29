@@ -12,7 +12,7 @@ import {
 	parseDecimalInput,
 	sharesFormat,
 } from "@/lib/util"
-import type { ScenarioRunState } from "../_lib/db_types"
+import type { ScenarioRunState } from "../_lib/scenario_types"
 import { tradeScenario } from "../actions"
 
 const PERCENTS = [25, 50, 75, 100]

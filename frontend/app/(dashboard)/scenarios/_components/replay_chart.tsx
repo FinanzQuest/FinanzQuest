@@ -11,7 +11,7 @@ import {
 } from "recharts"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { dayFormat } from "@/lib/util"
-import type { ScenarioDay, ScenarioTrade } from "../_lib/db_types"
+import type { ScenarioDay, ScenarioTrade } from "../_lib/scenario_types"
 
 /**
  * Price line of the revealed days. The x-axis spans the whole scenario

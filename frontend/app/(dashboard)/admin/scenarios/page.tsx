@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/table"
 import { getServerClient } from "@/lib/auth"
 import { dayFormat, numberFormat } from "@/lib/util"
+import type { ScenarioStatus } from "../../scenarios/_lib/scenario_types"
 import { requireAdmin, STATUS_LABEL } from "./_lib/admin_db"
 
 export default function Page() {
@@ -97,7 +98,7 @@ async function List() {
 						</TableCell>
 						<TableCell>
 							<Badge variant={s.status === "published" ? "default" : "outline"}>
-								{STATUS_LABEL[s.status]}
+								{STATUS_LABEL[s.status as ScenarioStatus]}
 							</Badge>
 						</TableCell>
 						<TableCell className="text-right tabular-nums">

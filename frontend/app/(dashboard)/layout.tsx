@@ -17,7 +17,6 @@ import { getServerClient, getUser } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
 import { getActiveDepot, getUserDepots } from "@/lib/depots"
 import { getManagedSpaces } from "@/lib/space_dashboard"
-import { usersClient } from "./tutorial/_engine/db_types"
 export const metadata: Metadata = {
 	title: "FinanzQuest",
 	description: "FinanzQuest",
@@ -50,7 +49,7 @@ async function getSidebarData(): Promise<SidebarData> {
 		getUserDepots(),
 		getActiveDepot(),
 		// per request, never cached: depends on the caller's membership
-		usersClient(client).rpc("my_space"),
+		client.schema("users").rpc("my_space"),
 		user.is_anonymous ? null : getManagedSpaces(client, user.id),
 	])
 	return {

@@ -64,8 +64,9 @@ const dataFetcher = async (client: Client) => {
 	] = await Promise.all([
 		client.schema("users").from("admin_overview").select("*"),
 		client
-			.schema("users") // p_space_id: not in the generated types until gen_types is re-run
-			.rpc("stats", { p_space_id: null } as never)
+			.schema("users")
+			// NULL = all spaces; nullable in SQL but generated as number
+			.rpc("stats", { p_space_id: null as unknown as number })
 			.maybeSingle(),
 	])
 

@@ -12,14 +12,9 @@ export async function joinSpace(code: string): Promise<ActionResult> {
 	const { user } = await getUser()
 	if (!user) return { error: { message: "Nicht angemeldet." } }
 	const client = await getServerClient()
-	const { error } = await (
-		client.schema("users") as unknown as {
-			rpc(
-				fn: "join_space",
-				a: { p_code: string }
-			): PromiseLike<{ error: { code?: string; message: string } | null }>
-		}
-	).rpc("join_space", { p_code: code })
+	const { error } = await client
+		.schema("users")
+		.rpc("join_space", { p_code: code })
 	if (error) {
 		let message = "Beitritt fehlgeschlagen. Bitte versuche es später erneut."
 		if (error.code === "P0002") {

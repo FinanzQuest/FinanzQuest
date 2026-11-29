@@ -6,7 +6,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
-import type { RuleKind } from "../../../scenarios/_lib/db_types"
+import type { RuleKind } from "../../../scenarios/_lib/scenario_types"
 import { RULE_KINDS } from "../_lib/admin_db"
 
 /** Form state; percent values as typed by the admin. */
