@@ -37,6 +37,7 @@ export function LeaveButton({ name }: { name: string }) {
 				description="Deine Depots wechseln zurück in den öffentlichen Bereich."
 				cancel="Abbrechen"
 				confirm="Verlassen"
+				destructive
 				onConfirm={onConfirm}
 			/>
 		</>

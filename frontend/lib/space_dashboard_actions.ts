@@ -125,3 +125,61 @@ export async function archiveSpace(spaceId: number): Promise<ActionResult> {
 	revalidatePath("/", "layout")
 	return {}
 }
+
+export async function unarchiveSpace(spaceId: number): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("unarchive_space", {
+		p_space_id: spaceId,
+	})
+	if (error) return fail(error)
+	revalidatePath("/", "layout")
+	return {}
+}
+
+/** Permanent deletion; owner / platform admin only (enforced by the DB). */
+export async function deleteSpace(spaceId: number): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("delete_space", {
+		p_space_id: spaceId,
+	})
+	if (error) return fail(error)
+	revalidatePath("/", "layout")
+	return {}
+}
+
+export async function addSpaceAdmin(
+	spaceId: number,
+	userId: string
+): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("add_space_admin", {
+		p_space_id: spaceId,
+		p_user_id: userId,
+	})
+	if (error) return fail(error)
+	refresh(spaceId)
+	return {}
+}
+
+export async function removeSpaceAdmin(
+	spaceId: number,
+	userId: string
+): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("remove_space_admin", {
+		p_space_id: spaceId,
+		p_user_id: userId,
+	})
+	if (error) return fail(error)
+	refresh(spaceId)
+	return {}
+}
+
+export async function transferSpaceOwner(
+	spaceId: number,
+	userId: string
+): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("transfer_space_owner", {
+		p_space_id: spaceId,
+		p_user_id: userId,
+	})
+	if (error) return fail(error)
+	refresh(spaceId)
+	return {}
+}

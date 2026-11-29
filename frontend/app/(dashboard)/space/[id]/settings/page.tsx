@@ -3,7 +3,7 @@ import type { Asset } from "@/database/custom_types"
 import { getServerClient } from "@/lib/auth"
 import { getSpace } from "@/lib/space_dashboard"
 import { parseSpaceId } from "../space_id"
-import { DangerZone } from "./danger_zone"
+import { DangerZone, TrashState } from "./danger_zone"
 import { InviteCard } from "./invite_card"
 import { SettingsForm } from "./settings_form"
 
@@ -41,6 +41,10 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	}
 
 	const s = space.res
+	const ownerRights = await users.rpc("has_space_owner_rights", {
+		p_space_id: spaceId,
+	})
+	const isOwner = ownerRights.data === true
 	const archived = s.archived_at !== null
 	return (
 		<div className="flex flex-col gap-6">
@@ -59,7 +63,12 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 					assets,
 				}}
 			/>
-			{!s.is_public && !archived && <DangerZone spaceId={s.id} name={s.name} />}
+			{!s.is_public && !archived && isOwner && (
+				<DangerZone spaceId={s.id} name={s.name} />
+			)}
+			{!s.is_public && archived && (
+				<TrashState spaceId={s.id} name={s.name} canDelete={isOwner} />
+			)}
 		</div>
 	)
 }
