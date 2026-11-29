@@ -553,8 +553,6 @@ BEGIN
 
   -- =========================================================================
   -- SCENARIOS  (2026-12-20_scenarios.sql)
-  -- ==================================================================
-
   -- =========================================================================
   FOREACH _ IN ARRAY ARRAY['depots.scenarios','depots.scenario_days','depots.scenario_rules','depots.scenario_events',
                            'depots.scenario_runs','depots.scenario_trades','depots.scenario_rewards'] LOOP
@@ -623,7 +621,8 @@ BEGIN
     IF has_function_privilege('authenticated', _, 'EXECUTE') OR has_function_privilege('anon', _, 'EXECUTE')
       THEN fails := fails || ('expected no client EXECUTE on internal ' || _); END IF;
   END LOOP;
-=======
+
+  -- =========================================================================
   -- SPACES SCOPING  (2026-12-16_spaces_scoping.sql)
   -- =========================================================================
   FOREACH _ IN ARRAY ARRAY['users.stats()','users.tutorial_class_overview()','users.tutorial_class_lessons(uuid)'] LOOP
