@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { createDepotRedirect } from "../actions"
+import { createFirstDepot } from "../actions"
 
 export default function Inner() {
 	const [name, setName] = useState("")
@@ -14,9 +14,13 @@ export default function Inner() {
 	function onSubmit(event: React.FormEvent) {
 		event.preventDefault()
 		startTransition(async () => {
-			// redirects on success; returns an error otherwise
-			const error = await createDepotRedirect(name)
-			if (error) toast(error.message)
+			const { message } = await createFirstDepot(name)
+			if (message) {
+				toast(message)
+				return
+			}
+			// full page load: the client router cache still maps "/" to /new_depot
+			window.location.replace("/")
 		})
 	}
 

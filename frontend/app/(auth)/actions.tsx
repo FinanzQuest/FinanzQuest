@@ -40,12 +40,12 @@ export async function loginRedirect(
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>
 
-/** Creates a depot, makes it the active one and redirects; else a message. */
+/** Creates a depot and makes it the active one; else a message. */
 async function createAndActivateDepot(
 	client: ServerClient,
 	userId: string,
 	name?: string
-) {
+): Promise<{ message?: string }> {
 	const res = await client.schema("depots").rpc("new_depot_for_user", {
 		p_user_id: userId,
 		// empty -> random friendly name (database default)
@@ -61,10 +61,18 @@ async function createAndActivateDepot(
 
 	await setActiveDepotId(res.data, userId)
 	revalidatePath("/", "layout")
-	redirect("/")
+	return {}
 }
 
-export async function createDepotRedirect(name?: string) {
+/**
+ * The first depot (/new_depot). No server redirect: the client router still
+ * caches "/" as the redirect to /new_depot it got while there was no depot,
+ * and neither revalidatePath nor refresh() clears that entry, so a redirect
+ * here lands on /new_depot again. The form navigates with a full page load.
+ */
+export async function createFirstDepot(
+	name?: string
+): Promise<{ message?: string }> {
 	const client = await createClient()
 	const { data, error } = await client.auth.getUser()
 
@@ -72,7 +80,18 @@ export async function createDepotRedirect(name?: string) {
 		return { message: error?.message ?? "Could not fetch user" }
 	}
 
-	return createAndActivateDepot(client, data.user.id, name)
+	// atomic in the DB: a stale tab, retry or second click gets the existing
+	// first depot back instead of opening another
+	const res = await client.schema("depots").rpc("create_first_depot", {
+		// empty -> random friendly name (database default)
+		p_name: name?.trim() || undefined,
+	})
+	if (res.error) return { message: res.error.message }
+	if (!res.data) return { message: "Depot not found" }
+
+	await setActiveDepotId(res.data, data.user.id)
+	revalidatePath("/", "layout")
+	return {}
 }
 
 export async function signUpRedirect(
@@ -160,7 +179,9 @@ export async function startGuestRedirect() {
 		redirect("/")
 	}
 
-	return createAndActivateDepot(client, data.user.id)
+	const created = await createAndActivateDepot(client, data.user.id)
+	if (created.message) return created
+	redirect("/")
 }
 
 /** Turns the guest into a real account; the depot stays (same user id). */
