@@ -2,6 +2,7 @@ export type SoundName =
 	| "buy"
 	| "sell"
 	| "lesson_complete"
+	| "lesson_correct"
 	| "lesson_wrong"
 	| "reward"
 
