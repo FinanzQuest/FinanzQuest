@@ -16,7 +16,7 @@ import {
 } from "@/lib/util"
 
 export type TradeSide = "buy" | "sell"
-type Mode = "shares" | "eur"
+type Mode = "shares" | "eur" | "percent"
 
 export interface onSubmitValues {
 	/** money value of the trade, as sent to buy_asset / sell_asset */
@@ -38,7 +38,8 @@ interface formProps {
 
 const SHARE_STEPS = [1, 10, 100]
 const EUR_STEPS = [100, 1000, 10000]
-const DEPOT_PERCENTS = [0.1, 0.25, 0.5]
+/** quick-pick fractions of the percent base (depot on buy, position on sell) */
+const PERCENTS = [0.2, 0.3, 0.5, 0.7, 0.8]
 const EPS = 1e-9
 
 export default function TradeForm({
@@ -53,16 +54,41 @@ export default function TradeForm({
 	const buy = side === "buy"
 	const [mode, setMode] = useState<Mode>("shares")
 	const [text, setText] = useState("")
+	// "Max" on a sell: the whole position, exactly (no rounding dust)
+	const [sellAll, setSellAll] = useState(false)
+	const enter = (next: string) => {
+		setText(next)
+		setSellAll(false)
+	}
 
 	const heldWorth = held * price
 	const maxWorth = buy ? Math.max(0, cash - commission) : heldWorth
+	// percent mode: share of the depot when buying, of the position when selling
+	const percentBase = buy ? depotValue : heldWorth
+	const percentLabel = buy ? "Anteil des Portfolios" : "Anteil der Position"
 	const value = parseDecimalInput(text)
 	const valid = Number.isFinite(value) && value > 0
-	const worth = valid ? (mode === "shares" ? value * price : value) : 0
-	const shares = valid ? (mode === "shares" ? value : value / price) : 0
+	const wholePosition = !buy && sellAll
+	const worth = wholePosition
+		? heldWorth
+		: !valid
+			? 0
+			: mode === "shares"
+				? value * price
+				: mode === "eur"
+					? value
+					: (value / 100) * percentBase
+	const shares = wholePosition
+		? held
+		: !valid
+			? 0
+			: mode === "shares"
+				? value
+				: worth / price
 
 	let error: string | null = null
-	if (text.trim() !== "" && !valid) error = "Keine gültige Zahl"
+	if (text.trim() !== "" && !valid && !wholePosition)
+		error = "Keine gültige Zahl"
 	else if (valid && buy && worth > maxWorth + EPS)
 		error = `Das Guthaben reicht nur für ${currencyFormatFixedLength.format(maxWorth)} zuzüglich Kommission`
 	else if (valid && !buy && shares > held * (1 + EPS))
@@ -78,36 +104,31 @@ export default function TradeForm({
 	const shareAfter =
 		depotAfter > 0 ? Math.max(0, positionAfter) / depotAfter : 0
 
-	const setWorth = (w: number) =>
-		setText(
-			mode === "shares"
-				? formatDecimalInput(floorTo(w / price, 6), 6)
-				: formatDecimalInput(floorTo(w, 2), 2)
-		)
+	/** the worth `w` as input text in mode `m` */
+	const worthText = (w: number, m: Mode) =>
+		m === "shares"
+			? formatDecimalInput(floorTo(w / price, 6), 6)
+			: m === "eur"
+				? formatDecimalInput(floorTo(w, 2), 2)
+				: percentBase > 0
+					? formatDecimalInput(floorTo((w / percentBase) * 100, 2), 2)
+					: ""
 
 	const switchMode = (next: Mode) => {
 		if (next === mode) return
-		if (valid) {
-			setText(
-				next === "eur"
-					? formatDecimalInput(value * price, 2)
-					: formatDecimalInput(value / price, 6)
-			)
-		}
+		// keeps sellAll: still the whole position, whatever the display rounds to
+		if (valid || wholePosition) setText(worthText(worth, next))
 		setMode(next)
 	}
 
 	const setMax = () => {
-		if (buy) return setWorth(maxWorth)
-		setText(
-			mode === "shares"
-				? formatDecimalInput(held, 8)
-				: formatDecimalInput(ceilTo(heldWorth, 2), 2)
-		)
+		setText(worthText(maxWorth, mode))
+		setSellAll(!buy)
 	}
 
 	const steps = mode === "shares" ? SHARE_STEPS : EUR_STEPS
-	const canSubmit = valid && !error
+	// a tiny position can display as "0" yet still be sold whole
+	const canSubmit = (valid || wholePosition) && !error
 
 	return (
 		<form
@@ -116,14 +137,14 @@ export default function TradeForm({
 				e.preventDefault()
 				if (!canSubmit) return
 				// selling everything: round up to the cent so no dust is left over
-				const wholePosition = !buy && shares >= held * (1 - EPS)
+				const sellsAll = !buy && shares >= held * (1 - EPS)
 				onSubmit?.({
-					worth: wholePosition ? ceilTo(heldWorth, 2) : worth,
+					worth: sellsAll ? ceilTo(heldWorth, 2) : worth,
 					shares: buy ? shares : Math.min(shares, held),
 				})
 			}}
 		>
-			<div className="grid grid-cols-2 gap-2">
+			<div className="flex flex-wrap gap-2 [&>*]:flex-auto">
 				<Button
 					type="button"
 					size="sm"
@@ -140,11 +161,23 @@ export default function TradeForm({
 				>
 					Betrag in €
 				</Button>
+				<Button
+					type="button"
+					size="sm"
+					variant={mode === "percent" ? "secondary" : "outline"}
+					onClick={() => switchMode("percent")}
+				>
+					{percentLabel}
+				</Button>
 			</div>
 
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="trade-value">
-					{mode === "shares" ? "Anzahl Anteile" : "Betrag in Euro"}
+					{mode === "shares"
+						? "Anzahl Anteile"
+						: mode === "eur"
+							? "Betrag in Euro"
+							: `${percentLabel} in %`}
 				</Label>
 				<Input
 					id="trade-value"
@@ -153,7 +186,7 @@ export default function TradeForm({
 					placeholder="0"
 					value={text}
 					aria-invalid={error != null}
-					onChange={e => setText(e.target.value)}
+					onChange={e => enter(e.target.value)}
 				/>
 				{error ? (
 					<p className="text-sm text-destructive">{error}</p>
@@ -161,47 +194,71 @@ export default function TradeForm({
 					<p className="text-sm text-muted-foreground number tabular-nums">
 						{mode === "shares"
 							? `≈ ${currencyFormatFixedLength.format(worth)}`
-							: `≈ ${sharesFormat.format(shares)} Anteile`}
+							: mode === "eur"
+								? `≈ ${sharesFormat.format(shares)} Anteile`
+								: `≈ ${currencyFormatFixedLength.format(worth)} · ${sharesFormat.format(shares)} Anteile`}
 						{" · Kurs "}
 						{currencyFormatFixedLength.format(price)}
 					</p>
 				)}
 			</div>
 
-			<div className="flex flex-wrap gap-2">
-				{steps.map(step => (
-					<Button
-						key={step}
-						type="button"
-						size="sm"
-						variant="outline"
-						onClick={() => setText(formatDecimalInput(step, 0))}
-					>
-						{mode === "shares"
-							? `${sharesFormat.format(step)}×`
-							: currencyFormat.format(step)}
-					</Button>
-				))}
-				{buy &&
-					DEPOT_PERCENTS.map(p => (
+			{mode === "percent" ? (
+				<div className="flex flex-col gap-2">
+					<div className="flex flex-wrap gap-2">
+						{PERCENTS.map(p => (
+							<Button
+								key={p}
+								type="button"
+								size="sm"
+								variant="outline"
+								disabled={percentBase * p > maxWorth + EPS}
+								onClick={() => enter(worthText(percentBase * p, mode))}
+							>
+								{percentFormat.format(p)}
+							</Button>
+						))}
 						<Button
-							key={p}
 							type="button"
 							size="sm"
 							variant="outline"
-							onClick={() => setWorth(Math.min(depotValue * p, maxWorth))}
+							disabled={maxWorth <= 0}
+							onClick={setMax}
 						>
-							{percentFormat.format(p)}
+							Max
+						</Button>
+					</div>
+					<p className="text-xs text-muted-foreground">
+						{buy
+							? "Prozentwerte beziehen sich auf den Gesamtwert des Depots."
+							: "Prozentwerte beziehen sich auf deine Position in diesem Wert."}
+					</p>
+				</div>
+			) : (
+				<div className="flex flex-wrap gap-2">
+					{steps.map(step => (
+						<Button
+							key={step}
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() => enter(formatDecimalInput(step, 0))}
+						>
+							{mode === "shares"
+								? `${sharesFormat.format(step)}×`
+								: currencyFormat.format(step)}
 						</Button>
 					))}
-				<Button type="button" size="sm" variant="outline" onClick={setMax}>
-					Max
-				</Button>
-			</div>
-			{buy && (
-				<p className="-mt-3 text-xs text-muted-foreground">
-					Prozentwerte beziehen sich auf den Gesamtwert des Depots.
-				</p>
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						disabled={maxWorth <= 0}
+						onClick={setMax}
+					>
+						Max
+					</Button>
+				</div>
 			)}
 
 			<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 rounded-lg bg-muted p-3 text-sm number tabular-nums">

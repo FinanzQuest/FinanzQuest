@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { connection } from "next/server"
 import { Suspense } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -45,7 +46,9 @@ function HomeLink() {
 	)
 }
 
-async function Content({ code }: { code: string }) {
+async function Content({ params }: { params: Promise<{ code: string }> }) {
+	await connection()
+	const code = decodeURIComponent((await params).code)
 	const client = await getServerClient()
 	const { data, error } = await client
 		.schema("api")
@@ -154,16 +157,15 @@ async function Content({ code }: { code: string }) {
 	)
 }
 
-export default async function Page({
+export default function Page({
 	params,
 }: {
 	params: Promise<{ code: string }>
 }) {
-	const { code } = await params
 	return (
 		<main className="w-full flex justify-center">
 			<Suspense fallback={null}>
-				<Content code={decodeURIComponent(code)} />
+				<Content params={params} />
 			</Suspense>
 		</main>
 	)
