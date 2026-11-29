@@ -4,6 +4,7 @@
 /secrets
 .env
 .env.*
+**/AGENTS.md
 
 # Claude Code worktrees (separate git checkouts)
 .claude/worktrees/
