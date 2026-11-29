@@ -22,5 +22,9 @@
       "mcp__memory__create_relations",
       "Bash(git -C dbinit status --short)"
     ]
+  },
+  "sandbox": {
+    "enabled": false,
+    "autoAllowBashIfSandboxed": false
   }
 }
