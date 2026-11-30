@@ -33,7 +33,9 @@ pub async fn run(pool: &PgPool, opts: &Options) -> anyhow::Result<()> {
         opts.brevo_api_key.as_deref().filter(|s| !s.is_empty()),
         opts.mail_sender.as_deref().filter(|s| !s.is_empty()),
     ) else {
-        println!("Inactivity warnings: BREVO_API_KEY or MAIL_SENDER missing, warning mails are disabled.");
+        println!(
+            "Inactivity warnings: BREVO_API_KEY or MAIL_SENDER missing, warning mails are disabled."
+        );
         return Ok(());
     };
 
@@ -61,7 +63,10 @@ pub async fn run(pool: &PgPool, opts: &Options) -> anyhow::Result<()> {
                     Ok(_) => sent += 1,
                     Err(e) => {
                         failed += 1;
-                        eprintln!("Inactivity warning {}: mail sent, marking failed: {e}", row.user_id);
+                        eprintln!(
+                            "Inactivity warning {}: mail sent, marking failed: {e}",
+                            row.user_id
+                        );
                     }
                 }
             }
@@ -132,9 +137,13 @@ fn render(name: Option<&str>, delete_after: OffsetDateTime, app_url: &str) -> (S
             "Dein FinanzQuest-Konto wird am {date} gelöscht, weil du dich seit fast zwei Jahren nicht mehr angemeldet hast."
         ),
         format!("Melde dich einfach einmal an, dann bleibt dein Konto erhalten: {link}"),
-        "Andernfalls werden dein Konto, deine Depots und dein Lernfortschritt gelöscht.".to_string(),
+        "Andernfalls werden dein Konto, deine Depots und dein Lernfortschritt gelöscht."
+            .to_string(),
     ];
-    let text = format!("{greeting},\n\n{}\n\nDein FinanzQuest-Team\n", lines.join("\n\n"));
+    let text = format!(
+        "{greeting},\n\n{}\n\nDein FinanzQuest-Team\n",
+        lines.join("\n\n")
+    );
     let (date_h, link_h) = (escape_html(&date), escape_html(&link));
     let html = format!(
         "<p>{}</p>\
@@ -154,7 +163,11 @@ mod tests {
 
     #[test]
     fn mail_contains_name_date_and_link() {
-        let (text, html) = render(Some("Ann <x>"), datetime!(2026-12-05 23:30 UTC), "https://a.b/");
+        let (text, html) = render(
+            Some("Ann <x>"),
+            datetime!(2026-12-05 23:30 UTC),
+            "https://a.b/",
+        );
         assert!(text.starts_with("Hallo Ann <x>,"));
         assert!(text.contains("05.12.2026"));
         assert!(text.contains("https://a.b/login"));

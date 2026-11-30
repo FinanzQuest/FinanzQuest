@@ -298,7 +298,9 @@ async fn main() -> anyhow::Result<()> {
                 Target::Intraday,
             )
         }
-        Mode::ResolveProviders | Mode::Details | Mode::InactivityWarnings | Mode::Backfill => unreachable!("returned above"),
+        Mode::ResolveProviders | Mode::Details | Mode::InactivityWarnings | Mode::Backfill => {
+            unreachable!("returned above")
+        }
     };
     let uploader = Uploader::new(pool.clone(), batch_size, target).await?;
 
