@@ -15,7 +15,7 @@ export default function Page() {
 	return (
 		<main className="w-full flex justify-center">
 			<ResumeSpaceSetup />
-			<Card className="w-full max-w-md shadow-2xl">
+			<Card className="w-full max-w-md shadow-2xl bg-card/50 backdrop-blur-2xl">
 				<Suspense>
 					<DepotGate />
 				</Suspense>
