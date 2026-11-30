@@ -1,6 +1,6 @@
 import Link from "next/link"
+import { connection } from "next/server"
 import { Suspense } from "react"
-import { usersClient } from "@/app/(dashboard)/tutorial/_engine/db_types"
 import { buttonVariants } from "@/components/ui/button"
 import {
 	Card,
@@ -10,11 +10,8 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { getServerClient, getUser } from "@/lib/auth"
-import type { SpaceInviteInfoRow } from "@/lib/space_types"
 import { cn } from "@/lib/utils"
 import { JoinButton } from "./join_button"
-
-type Rpc<T> = PromiseLike<{ data: T | null; error: unknown }>
 
 function Notice({
 	title,
@@ -49,16 +46,13 @@ function HomeLink() {
 	)
 }
 
-async function Content({ code }: { code: string }) {
+async function Content({ params }: { params: Promise<{ code: string }> }) {
+	await connection()
+	const code = decodeURIComponent((await params).code)
 	const client = await getServerClient()
-	const { data, error } = await (
-		client as unknown as {
-			rpc(
-				fn: "space_invite_info",
-				a: { p_code: string }
-			): Rpc<SpaceInviteInfoRow[]>
-		}
-	).rpc("space_invite_info", { p_code: code })
+	const { data, error } = await client
+		.schema("api")
+		.rpc("space_invite_info", { p_code: code })
 	const info = data?.[0]
 
 	if (error) {
@@ -135,7 +129,7 @@ async function Content({ code }: { code: string }) {
 			"Bitte bestätige zuerst deine E-Mail-Adresse (Link in deiner Postbox) und öffne diese Seite danach erneut."
 		footer = <HomeLink />
 	} else {
-		const space = await usersClient(client).rpc("my_space")
+		const space = await client.schema("users").rpc("my_space")
 		const current = space.data?.[0]
 		const domain = user.email?.split("@").pop()?.toLowerCase()
 		if (domains.length > 0 && !(domain && domains.includes(domain))) {
@@ -163,16 +157,15 @@ async function Content({ code }: { code: string }) {
 	)
 }
 
-export default async function Page({
+export default function Page({
 	params,
 }: {
 	params: Promise<{ code: string }>
 }) {
-	const { code } = await params
 	return (
 		<main className="w-full flex justify-center">
 			<Suspense fallback={null}>
-				<Content code={decodeURIComponent(code)} />
+				<Content params={params} />
 			</Suspense>
 		</main>
 	)

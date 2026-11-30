@@ -1,13 +1,14 @@
 -- =============================================================================
 -- users.archive_space(p_space_id)
 -- Depends on: users.spaces, users.space_memberships, users.space_invites,
---             users.can_manage_space, users.set_user_space,
+--             users.has_space_owner_rights, users.set_user_space,
 --             users.public_space_id, depots.depots
 -- -----------------------------------------------------------------------------
 -- Soft-deletes a space: archived_at is set, the invite is disabled and every
 -- member returns to the public space with their depots. Space admin rows stay
 -- (the archived space remains visible to its managers). Idempotent.
--- 42501 for non-managers, 22023 for the public space.
+-- Owner only (owner or platform admin; archiving moves all members to Public
+-- and is not really undoable): co-admins get 42501. 22023 for the public space.
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION users.archive_space(p_space_id bigint)
@@ -20,8 +21,8 @@ DECLARE
   v_public bigint := users.public_space_id();
   v_user   uuid;
 BEGIN
-  IF NOT users.can_manage_space(p_space_id) THEN
-    RAISE EXCEPTION 'Unauthorized: not a manager of this space' USING ERRCODE = '42501';
+  IF NOT users.has_space_owner_rights(p_space_id) THEN
+    RAISE EXCEPTION 'Unauthorized: only the owner can move this space to the trash' USING ERRCODE = '42501';
   END IF;
   IF p_space_id = v_public THEN
     RAISE EXCEPTION 'Der öffentliche Space kann nicht archiviert werden' USING ERRCODE = '22023';

@@ -1,7 +1,7 @@
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import type { Client } from "@/database/custom_types"
-import { getServerClient } from "@/lib/auth"
+import { getServerClient, getUser } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
 import { numberFormat } from "@/lib/util"
 import { AdminUsersTable } from "./table"
@@ -16,7 +16,10 @@ export default async function Page() {
 		}
 	}
 
-	const { error, stats, users } = await dataFetcher(client)
+	const [{ error, stats, users }, { user }] = await Promise.all([
+		dataFetcher(client),
+		getUser(),
+	])
 
 	if (error) {
 		return <ErrorCard error={error} />
@@ -51,7 +54,7 @@ export default async function Page() {
 				</div>
 			</div>
 			<div className="flex flex-col gap-4 w-full grow">
-				<AdminUsersTable className="bg-background rounded-lg" data={users} />
+				<AdminUsersTable data={users} currentUserId={user?.id ?? null} />
 			</div>
 		</PageShell>
 	)
@@ -64,8 +67,9 @@ const dataFetcher = async (client: Client) => {
 	] = await Promise.all([
 		client.schema("users").from("admin_overview").select("*"),
 		client
-			.schema("users") // p_space_id: not in the generated types until gen_types is re-run
-			.rpc("stats", { p_space_id: null } as never)
+			.schema("users")
+			// NULL = all spaces; nullable in SQL but generated as number
+			.rpc("stats", { p_space_id: null as unknown as number })
 			.maybeSingle(),
 	])
 

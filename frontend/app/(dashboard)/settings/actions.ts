@@ -15,6 +15,7 @@ import {
 } from "@/app/(auth)/signup/form_schema"
 import { getUser } from "@/lib/auth"
 import { clearActiveDepotId, getActiveDepotId } from "@/lib/depot_cookie/server"
+import { isLastPlatformAdmin } from "@/lib/require_admin"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
 import { createClient } from "@/utils/supabase/server"
 
@@ -172,6 +173,12 @@ export async function deleteAccount(
 		if (confirmation.trim() !== "LÖSCHEN") return fail("Bitte tippe LÖSCHEN")
 	} else if (!(await verifyPassword(user.email, confirmation))) {
 		return fail("Das Passwort ist falsch")
+	}
+
+	if (await isLastPlatformAdmin(user.id)) {
+		return fail(
+			"Du bist der letzte Plattform-Admin. Ernenne zuerst einen weiteren Admin."
+		)
 	}
 
 	const admin = await createAdminClient()

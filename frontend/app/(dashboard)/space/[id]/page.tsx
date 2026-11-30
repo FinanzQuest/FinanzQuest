@@ -6,8 +6,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card"
-import { getServerClient } from "@/lib/auth"
-import { type SpaceMemberRow, untyped } from "@/lib/space_types"
+import { getServerClient, getUser } from "@/lib/auth"
 import { msPerDay, numberFormat, signedPercentFormat } from "@/lib/util"
 import { MembersTable, type MemberTableRow } from "./members_table"
 import { parseSpaceId } from "./space_id"
@@ -24,15 +23,23 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
 
 	const client = await getServerClient()
-	const members = await untyped(client)
-		.schema("users")
-		.rpc("space_members_overview", { p_space_id: spaceId })
+	const [members, ownerRights, { user }] = await Promise.all([
+		client
+			.schema("users")
+			.rpc("space_members_overview", { p_space_id: spaceId }),
+		client
+			.schema("users")
+			.rpc("has_space_owner_rights", { p_space_id: spaceId }),
+		getUser(),
+	])
 	if (members.error || !members.data) {
 		return (
 			<ErrorCard error={new Error(members.error?.message ?? "Keine Daten")} />
 		)
 	}
-	const all = members.data as SpaceMemberRow[]
+	const all = members.data
+	const canManageAdmins = ownerRights.data === true
+	const callerIsOwner = all.some(m => m.is_owner && m.user_id === user?.id)
 	// depot names for the reward picker (RLS: managers see the space's depots)
 	const depotIds = all.flatMap(m => m.depot_ids)
 	const depotRes =
@@ -109,7 +116,12 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 					</Card>
 				))}
 			</section>
-			<MembersTable spaceId={spaceId} data={tableRows} />
+			<MembersTable
+				spaceId={spaceId}
+				data={tableRows}
+				canManageAdmins={canManageAdmins}
+				callerIsOwner={callerIsOwner}
+			/>
 		</>
 	)
 }

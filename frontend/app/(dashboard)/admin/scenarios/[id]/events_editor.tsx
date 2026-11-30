@@ -1,5 +1,6 @@
 "use client"
 
+import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -89,12 +90,13 @@ export function EventsEditor({
 						</Field>
 						<Button
 							type="button"
-							variant="outline"
-							size="sm"
-							className="w-fit"
+							variant="ghost"
+							size="icon"
+							className="self-end"
+							aria-label="Ereignis entfernen"
 							onClick={() => onChange(events.filter((_, j) => j !== i))}
 						>
-							Ereignis entfernen
+							<Trash2 className="size-4" />
 						</Button>
 					</CardContent>
 				</Card>

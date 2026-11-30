@@ -3,15 +3,14 @@
 import { revalidatePath } from "next/cache"
 import { getServerClient } from "@/lib/auth"
 import { getActiveDepot } from "@/lib/depots"
-import {
-	type ScenarioFinish,
-	type ScenarioResult,
-	type ScenarioState,
-	scenarioClient,
-} from "./_lib/db_types"
+import type {
+	ScenarioFinish,
+	ScenarioResult,
+	ScenarioState,
+} from "./_lib/scenario_types"
 
 async function db() {
-	return scenarioClient(await getServerClient())
+	return (await getServerClient()).schema("depots")
 }
 
 type ActionResult<T> = { res: T; error: null } | { res: null; error: string }
@@ -53,10 +52,10 @@ export async function fetchScenarioState(
 ): Promise<ActionResult<ScenarioState>> {
 	const { data, error } = await (await db()).rpc("get_scenario_state", {
 		p_run_id: runId,
-		p_after_index: afterIndex,
+		p_after_index: afterIndex ?? undefined,
 	})
 	if (error || !data) return fail("Der Spielstand konnte nicht geladen werden.")
-	return { res: data, error: null }
+	return { res: data as unknown as ScenarioState, error: null }
 }
 
 export async function setScenarioPaused(
@@ -81,8 +80,9 @@ export async function tradeScenario(input: {
 	const { error } = await (await db()).rpc("trade_scenario", {
 		p_run_id: input.runId,
 		p_side: input.side,
-		p_virtual_amount: input.side === "buy" ? input.amount : null,
-		p_units: input.side === "sell" ? input.units : null,
+		p_virtual_amount:
+			input.side === "buy" ? (input.amount ?? undefined) : undefined,
+		p_units: input.side === "sell" ? (input.units ?? undefined) : undefined,
 	})
 	if (!error) return { error: null }
 	if (/not enough virtual cash/i.test(error.message)) {
@@ -124,7 +124,7 @@ export async function finishScenario(
 	const client = await db()
 	const finish = await client.rpc("finish_scenario_run", {
 		p_run_id: runId,
-		p_depot_id: depot?.id ?? null,
+		p_depot_id: depot?.id,
 	})
 	if (finish.error || !finish.data) {
 		return fail("Das Ergebnis konnte nicht gespeichert werden.")
@@ -136,5 +136,11 @@ export async function finishScenario(
 	revalidatePath("/scenarios")
 	revalidatePath("/")
 	revalidatePath("/transactions")
-	return { res: { finish: finish.data, result: result.data }, error: null }
+	return {
+		res: {
+			finish: finish.data as unknown as ScenarioFinish,
+			result: result.data as unknown as ScenarioResult,
+		},
+		error: null,
+	}
 }

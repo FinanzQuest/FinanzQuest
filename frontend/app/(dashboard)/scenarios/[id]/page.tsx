@@ -8,13 +8,12 @@ import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { dayFormat, numberFormat } from "@/lib/util"
 import { StartButton } from "../_components/start_button"
-import { scenarioClient } from "../_lib/db_types"
 
 type Params = Promise<{ id: string }>
 
 export default function Page({ params }: { params: Params }) {
 	return (
-		<main className="h-full w-full overflow-y-auto">
+		<div className="h-full w-full overflow-y-auto">
 			<div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 md:p-8">
 				<Link
 					href="/scenarios"
@@ -26,7 +25,7 @@ export default function Page({ params }: { params: Params }) {
 					<Intro params={params} />
 				</Suspense>
 			</div>
-		</main>
+		</div>
 	)
 }
 
@@ -39,7 +38,7 @@ async function Intro({ params }: { params: Params }) {
 	const client = await getServerClient()
 	const { user } = await getUser()
 	if (!user) notFound()
-	const db = scenarioClient(client)
+	const db = client.schema("depots")
 	const { data: scenario } = await db
 		.from("scenarios")
 		.select("*")

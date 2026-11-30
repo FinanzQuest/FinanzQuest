@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache"
 import { getServerClient } from "@/lib/auth"
 import { getLessonMeta } from "./catalog"
-import { usersClient } from "./db_types"
 import type { CompleteResult } from "./types"
 
 export interface CompleteLessonInput {
@@ -16,7 +15,7 @@ export interface CompleteLessonInput {
 }
 
 async function db() {
-	return usersClient(await getServerClient())
+	return (await getServerClient()).schema("users")
 }
 
 export type StartLessonResult =
@@ -65,7 +64,7 @@ export async function completeLesson(
 		p_lesson_id: input.lessonId,
 		p_attempt_id: input.attemptId,
 		p_score: input.score,
-		p_depot_id: input.depotId,
+		p_depot_id: input.depotId ?? undefined,
 	})
 	const row = data?.[0]
 	if (error || !row) {

@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { dayFormat, signedPercentFormat } from "@/lib/util"
-import type { ScenarioDay, ScenarioState } from "../_lib/db_types"
+import type { ScenarioDay, ScenarioState } from "../_lib/scenario_types"
 import {
 	abandonScenario,
 	fetchScenarioState,
 	setScenarioPaused,
 } from "../actions"
+import { NewsFeed } from "./news_feed"
 import { ReplayChart } from "./replay_chart"
 import { ResultScreen } from "./result_screen"
 import { TradePanel } from "./trade_panel"
@@ -112,7 +113,6 @@ export function ScenarioPlayer({
 	const start = days[0]?.close
 	const change = start ? Number(run.close) / Number(start) - 1 : 0
 	const atEnd = run.day_index >= run.last_day_index
-	const recentEvents = [...events].reverse().slice(0, 4)
 
 	return (
 		<div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-8">
@@ -161,7 +161,7 @@ export function ScenarioPlayer({
 			)}
 
 			<div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-				<div className="flex flex-col gap-4">
+				<div className="grid gap-4 xl:grid-cols-[1fr_18rem]">
 					<Card>
 						<CardContent className="flex flex-col gap-3">
 							<div className="flex items-end justify-between gap-2">
@@ -191,6 +191,7 @@ export function ScenarioPlayer({
 							<ReplayChart
 								days={days}
 								trades={trades}
+								events={events}
 								lastDayIndex={run.last_day_index}
 							/>
 							{run.paused && (
@@ -201,26 +202,7 @@ export function ScenarioPlayer({
 							)}
 						</CardContent>
 					</Card>
-					{recentEvents.length > 0 && (
-						<Card>
-							<CardContent className="flex flex-col gap-3">
-								<h2 className="font-semibold">Nachrichten</h2>
-								<ul className="flex flex-col gap-3">
-									{recentEvents.map(ev => (
-										<li key={ev.id} className="text-sm">
-											<div className="text-xs text-muted-foreground">
-												{dayFormat.format(new Date(ev.event_date))}
-											</div>
-											<div className="font-medium">{ev.title}</div>
-											{ev.body && (
-												<p className="text-muted-foreground">{ev.body}</p>
-											)}
-										</li>
-									))}
-								</ul>
-							</CardContent>
-						</Card>
-					)}
+					<NewsFeed events={events} days={days} className="xl:max-h-[32rem]" />
 				</div>
 				<TradePanel run={run} onTraded={refresh} />
 			</div>

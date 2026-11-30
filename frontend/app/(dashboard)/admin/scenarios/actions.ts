@@ -3,13 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { getServerClient } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
-import {
-	type AdminDb,
-	adminDb,
-	type EventWrite,
-	type RuleWrite,
-	type ScenarioWrite,
-} from "./_lib/admin_db"
+import type { EventWrite, RuleWrite, ScenarioWrite } from "./_lib/admin_db"
 
 type ActionResult<T> = { res: T; error: null } | { res: null; error: string }
 
@@ -36,10 +30,10 @@ function mapError(error: { code?: string; message: string }): string {
 	}
 }
 
-async function admin(): Promise<AdminDb | null> {
+async function admin() {
 	const client = await getServerClient()
 	const { hasPermission } = await hasSpecialRoles(["admin"], client)
-	return hasPermission === true ? adminDb(client) : null
+	return hasPermission === true ? client.schema("depots") : null
 }
 
 export interface SaveInput {
@@ -94,6 +88,33 @@ export async function archiveScenario(id: number): Promise<ActionResult<null>> {
 		.from("scenarios")
 		.update({ status: "archived" })
 		.eq("id", id)
+	if (error) return fail(mapError(error))
+	revalidatePath("/admin/scenarios")
+	revalidatePath("/scenarios")
+	return { res: null, error: null }
+}
+
+/** Back to draft (admins may always do this). */
+export async function unarchiveScenario(
+	id: number
+): Promise<ActionResult<null>> {
+	const db = await admin()
+	if (!db) return fail(NO_ADMIN)
+	const { error } = await db
+		.from("scenarios")
+		.update({ status: "draft" })
+		.eq("id", id)
+	if (error) return fail(mapError(error))
+	revalidatePath("/admin/scenarios")
+	revalidatePath("/scenarios")
+	return { res: null, error: null }
+}
+
+/** Admins can always delete; runs go with the scenario (DB cascade). */
+export async function deleteScenario(id: number): Promise<ActionResult<null>> {
+	const db = await admin()
+	if (!db) return fail(NO_ADMIN)
+	const { error } = await db.from("scenarios").delete().eq("id", id)
 	if (error) return fail(mapError(error))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")

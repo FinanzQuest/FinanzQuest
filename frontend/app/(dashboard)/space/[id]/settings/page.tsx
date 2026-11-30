@@ -1,10 +1,9 @@
 import { ErrorCard } from "@/components/cards/cards"
-import type { Asset, AssetType } from "@/database/custom_types"
+import type { Asset } from "@/database/custom_types"
 import { getServerClient } from "@/lib/auth"
 import { getSpace } from "@/lib/space_dashboard"
-import { type SpaceInviteRow, untyped } from "@/lib/space_types"
 import { parseSpaceId } from "../space_id"
-import { DangerZone } from "./danger_zone"
+import { DangerZone, TrashState } from "./danger_zone"
 import { InviteCard } from "./invite_card"
 import { SettingsForm } from "./settings_form"
 
@@ -16,7 +15,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	const space = await getSpace(client, spaceId)
 	if (space.error) return <ErrorCard error={new Error(space.error.message)} />
 
-	const users = untyped(client).schema("users")
+	const users = client.schema("users")
 	const [list, invite] = await Promise.all([
 		users.from("space_asset_list").select("asset_id").eq("space_id", spaceId),
 		users
@@ -29,7 +28,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	if (invite.error) {
 		return <ErrorCard error={new Error(invite.error.message)} />
 	}
-	const ids = (list.data as { asset_id: number }[]).map(r => r.asset_id)
+	const ids = list.data.map(r => r.asset_id)
 	let assets: Asset[] = []
 	if (ids.length > 0) {
 		const res = await client
@@ -38,19 +37,19 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 			.select("*")
 			.in("id", ids)
 		if (res.error) return <ErrorCard error={new Error(res.error.message)} />
-		assets = res.data as unknown as Asset[]
+		assets = res.data
 	}
 
 	const s = space.res
+	const ownerRights = await users.rpc("has_space_owner_rights", {
+		p_space_id: spaceId,
+	})
+	const isOwner = ownerRights.data === true
 	const archived = s.archived_at !== null
 	return (
 		<div className="flex flex-col gap-6">
 			{!s.is_public && (
-				<InviteCard
-					spaceId={s.id}
-					invite={(invite.data as SpaceInviteRow | null) ?? null}
-					archived={archived}
-				/>
+				<InviteCard spaceId={s.id} invite={invite.data} archived={archived} />
 			)}
 			<SettingsForm
 				key={`${s.name}|${s.allowed_email_domains}|${s.allowed_asset_types}|${s.asset_list_mode}|${ids}`}
@@ -59,12 +58,17 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 				initial={{
 					name: s.name,
 					domains: s.allowed_email_domains,
-					assetTypes: s.allowed_asset_types as AssetType[],
+					assetTypes: s.allowed_asset_types,
 					listMode: s.asset_list_mode,
 					assets,
 				}}
 			/>
-			{!s.is_public && !archived && <DangerZone spaceId={s.id} name={s.name} />}
+			{!s.is_public && !archived && isOwner && (
+				<DangerZone spaceId={s.id} name={s.name} />
+			)}
+			{!s.is_public && archived && (
+				<TrashState spaceId={s.id} name={s.name} canDelete={isOwner} />
+			)}
 		</div>
 	)
 }

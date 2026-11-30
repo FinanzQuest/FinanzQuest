@@ -105,12 +105,14 @@ dbinit/04-functions/users/is_superuser_session.sql
 dbinit/04-functions/users/space_of.sql
 dbinit/04-functions/users/current_space_id.sql
 dbinit/04-functions/users/can_manage_space.sql
+dbinit/04-functions/users/has_space_owner_rights.sql
 dbinit/04-functions/users/asset_allowed_in_space.sql
 dbinit/04-functions/users/get_all_profiles.sql
 dbinit/04-functions/users/grant_role.sql
 dbinit/04-functions/users/grant_teacher.sql
 dbinit/04-functions/users/revoke_teacher.sql
 dbinit/04-functions/users/revoke_role.sql
+dbinit/04-functions/users/special_roles_admin_guard.sql
 dbinit/04-functions/users/get_admin_overview.sql
 dbinit/04-functions/users/stats.sql
 dbinit/04-functions/users/cleanup_guests.sql
@@ -142,6 +144,7 @@ dbinit/04-functions/depots/is_depot_visible.sql
 # SQL body calls is_depot_visible (checked at CREATE)
 dbinit/04-functions/depots/get_intraday_values.sql
 dbinit/04-functions/depots/new_depot_for_user.sql
+dbinit/04-functions/depots/create_first_depot.sql
 dbinit/04-functions/depots/delete_own_depot.sql
 dbinit/04-functions/depots/rename_depot.sql
 dbinit/04-functions/depots/change_budget.sql
@@ -196,6 +199,11 @@ dbinit/04-functions/users/set_space_asset_list.sql
 dbinit/04-functions/users/rotate_space_invite.sql
 dbinit/04-functions/users/set_space_invite_enabled.sql
 dbinit/04-functions/users/archive_space.sql
+dbinit/04-functions/users/unarchive_space.sql
+dbinit/04-functions/users/delete_space.sql
+dbinit/04-functions/users/add_space_admin.sql
+dbinit/04-functions/users/remove_space_admin.sql
+dbinit/04-functions/users/transfer_space_owner.sql
 dbinit/04-functions/users/my_space.sql
 dbinit/04-functions/users/record_space_key.sql
 dbinit/04-functions/users/revoke_space_key.sql
@@ -229,6 +237,7 @@ dbinit/07-triggers/depots/transactions_ledger.sql
 dbinit/07-triggers/depots/scenarios_guard.sql
 dbinit/07-triggers/api/asset_prices_latest.sql
 dbinit/07-triggers/users/on_auth_user_deleted.sql
+dbinit/07-triggers/users/special_roles_admin_guard.sql
 
 # --- 08-roles (roles must exist before 09-policies / 10-grants reference them)
 dbinit/08-roles/authenticator.sql
@@ -333,6 +342,7 @@ dbinit/10-grants/depots/rebuild_depot_values.sql
 dbinit/10-grants/depots/on_transactions_change.sql
 dbinit/10-grants/depots/get_commission.sql
 dbinit/10-grants/depots/new_depot_for_user.sql
+dbinit/10-grants/depots/create_first_depot.sql
 dbinit/10-grants/depots/delete_own_depot.sql
 dbinit/10-grants/depots/rename_depot.sql
 dbinit/10-grants/depots/get_depot_overview.sql
@@ -352,6 +362,7 @@ dbinit/10-grants/users/admin_overview.sql
 dbinit/10-grants/users/grant_teacher.sql
 dbinit/10-grants/users/is_superuser_session.sql
 dbinit/10-grants/users/revoke_role.sql
+dbinit/10-grants/users/special_roles_admin_guard.sql
 dbinit/10-grants/users/has_role.sql
 dbinit/10-grants/users/has_any_role.sql
 dbinit/10-grants/users/is_guest.sql
@@ -389,6 +400,7 @@ dbinit/10-grants/users/public_space_id.sql
 dbinit/10-grants/users/space_of.sql
 dbinit/10-grants/users/current_space_id.sql
 dbinit/10-grants/users/can_manage_space.sql
+dbinit/10-grants/users/has_space_owner_rights.sql
 dbinit/10-grants/users/asset_allowed_in_space.sql
 dbinit/10-grants/users/space_members_overview.sql
 dbinit/10-grants/users/normalize_email_domains.sql
@@ -401,6 +413,11 @@ dbinit/10-grants/users/set_space_asset_list.sql
 dbinit/10-grants/users/rotate_space_invite.sql
 dbinit/10-grants/users/set_space_invite_enabled.sql
 dbinit/10-grants/users/archive_space.sql
+dbinit/10-grants/users/unarchive_space.sql
+dbinit/10-grants/users/delete_space.sql
+dbinit/10-grants/users/add_space_admin.sql
+dbinit/10-grants/users/remove_space_admin.sql
+dbinit/10-grants/users/transfer_space_owner.sql
 dbinit/10-grants/users/my_space.sql
 dbinit/10-grants/users/record_space_key.sql
 dbinit/10-grants/users/revoke_space_key.sql
@@ -422,3 +439,6 @@ dbinit/seed/assets.sql
 # after assets: links listings to their funds by symbol
 dbinit/seed/funds.sql
 dbinit/seed/tutorial_catalog.sql
+# default scenarios: needs assets; publishes only where api.asset_prices covers
+# the window (else stays draft; re-run publishes it after ingestion/backfill)
+dbinit/seed/scenarios.sql

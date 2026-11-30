@@ -8,7 +8,6 @@ import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { requireAdmin } from "@/lib/require_admin"
 import { mintSpaceKey } from "@/lib/space_keys"
-import { untyped } from "@/lib/space_types"
 
 type Result<T> =
 	| { res: T; error: null }
@@ -35,10 +34,11 @@ export async function mintSpaceKeyAction(input: {
 	}
 
 	const kid = crypto.randomUUID()
-	const users = untyped(checked.client).schema("users")
+	const users = checked.client.schema("users")
 	const { error } = await users.rpc("record_space_key", {
 		p_key_id: kid,
-		p_expires_at: expiresAt ? expiresAt.toISOString() : null,
+		// nullable in SQL, generated as string
+		p_expires_at: expiresAt?.toISOString() as string,
 		p_note: note,
 	})
 	if (error) return { res: null, error: { message: error.message } }
@@ -66,10 +66,38 @@ export async function revokeSpaceKeyAction(
 ): Promise<{ error: { message: string } | null }> {
 	const checked = await requireAdmin()
 	if (checked.error) return { error: checked.error }
-	const { error } = await untyped(checked.client)
+	const { error } = await checked.client
 		.schema("users")
 		.rpc("revoke_space_key", { p_key_id: keyId })
 	if (error) return { error: { message: error.message } }
 	revalidatePath("/admin/spaces")
 	return { error: null }
+}
+
+type SpaceRpc = "archive_space" | "unarchive_space" | "delete_space"
+
+async function spaceAdminRpc(
+	fn: SpaceRpc,
+	spaceId: number
+): Promise<{ error: { message: string } | null }> {
+	const checked = await requireAdmin()
+	if (checked.error) return { error: checked.error }
+	const { error } = await checked.client
+		.schema("users")
+		.rpc(fn, { p_space_id: spaceId })
+	if (error) return { error: { message: error.message } }
+	revalidatePath("/", "layout")
+	return { error: null }
+}
+
+export async function archiveSpaceAdminAction(spaceId: number) {
+	return spaceAdminRpc("archive_space", spaceId)
+}
+
+export async function unarchiveSpaceAction(spaceId: number) {
+	return spaceAdminRpc("unarchive_space", spaceId)
+}
+
+export async function deleteSpaceAction(spaceId: number) {
+	return spaceAdminRpc("delete_space", spaceId)
 }

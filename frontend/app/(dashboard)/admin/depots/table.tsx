@@ -2,49 +2,38 @@
 
 import {
 	type ColumnDef,
-	type ColumnFiltersState,
 	flexRender,
 	getCoreRowModel,
 	getFilteredRowModel,
 	getPaginationRowModel,
 	getSortedRowModel,
-	type Row,
 	type SortingState,
 	useReactTable,
-	type VisibilityState,
 } from "@tanstack/react-table"
 import {
 	ArrowLeft,
 	ArrowLeftRight,
 	ArrowRight,
 	ArrowUpDown,
-	Check,
 	Edit,
 	HandCoins,
-	MoreVertical,
 	PiggyBank,
 	Trash2,
 	Vault,
-	X,
+	Wallet,
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
+import { DataTableCard } from "@/components/data_table_card"
+import { RowActions } from "@/components/row_actions"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"
 import SimpleDialog from "@/components/simple_dialog"
 import Tooltip from "@/components/tooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import {
 	Table,
 	TableBody,
@@ -54,14 +43,22 @@ import {
 	TableRow,
 } from "@/components/ui/table"
 import type { DepotOverview } from "@/database/custom_types"
-import { changeBudget, deleteDepot, grantReward } from "@/lib/admin_actions"
+import {
+	changeBudget,
+	deleteDepot,
+	grantReward,
+	renameDepot,
+} from "@/lib/admin_actions"
 import { currencyFormat } from "@/lib/cash_display_string"
-import { cn } from "@/lib/utils"
-import { RewardForm } from "./forms"
+import { BudgetForm, RenameForm, RewardForm } from "./forms"
 
 interface DepotTableProps {
 	data: DepotOverview[]
-	className?: string
+}
+
+type DialogState = {
+	kind: "rename" | "budget" | "reward" | "delete"
+	depot: DepotOverview & { id: number }
 }
 
 const formatCurrency = (value: number | null) => {
@@ -69,78 +66,32 @@ const formatCurrency = (value: number | null) => {
 	return currencyFormat.format(value)
 }
 
-// server actions return plain { message } errors (Error objects do not serialize)
-const handleError = ({ error }: { error?: { message: string } | null }) => {
-	if (error) {
-		toast.error(error.message)
-	}
+const depotName = (d: DepotOverview) => d.name || `#${d.id}`
 
-	// toast.success("Erfolgreich ausgeführt.")
-}
-
-export function DepotTable({ data, className }: DepotTableProps) {
+export function DepotTable({ data }: DepotTableProps) {
 	const [sorting, setSorting] = React.useState<SortingState>([])
-	const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-		[]
-	)
-	const columnVisibility: VisibilityState = {
-		user_ids: false,
-		all_ids: false,
-	}
-	const [rowSelection, setRowSelection] = React.useState({})
-	const [editingRowId, setEditingRowId] = React.useState<string | null>(null)
-	const [editedData, setEditedData] = React.useState<{
-		monthly_budget?: number | null
-	}>({})
-
+	const [query, setQuery] = React.useState("")
+	const [dialog, setDialog] = React.useState<DialogState | null>(null)
+	const [pending, startTransition] = React.useTransition()
 	const router = useRouter()
 
-	const handleEdit = (row: Row<DepotOverview>) => {
-		setEditingRowId(row.id)
-		setEditedData({
-			monthly_budget: row.original.monthly_budget,
+	/** refresh only after the action succeeded; otherwise toast its error */
+	function run(
+		action: () => Promise<{ error?: { message: string } | null }>,
+		success: string
+	) {
+		startTransition(async () => {
+			const { error } = await action()
+			if (error) {
+				toast.error(error.message)
+				return
+			}
+			toast.success(success)
+			router.refresh()
 		})
 	}
 
-	const handleSave = async (row: Row<DepotOverview>) => {
-		const depot_id = row.original.id
-		const monthly_budget = editedData?.monthly_budget
-
-		if (!depot_id) {
-			toast.error("Depot ID fehlt")
-			return
-		}
-
-		if (monthly_budget) {
-			changeBudget(depot_id, monthly_budget).then(handleError)
-		}
-
-		setEditingRowId(null)
-		setEditedData({})
-		router.refresh()
-	}
-
-	const handleCancel = () => {
-		setEditingRowId(null)
-		setEditedData({})
-	}
-
-	const updateEditedData = (field: keyof typeof editedData, value: string) => {
-		const numValue = value === "" ? null : parseFloat(value)
-		setEditedData(prev => ({ ...prev, [field]: numValue }))
-	}
-
 	const columns: ColumnDef<DepotOverview>[] = [
-		{
-			id: "user_ids",
-			accessorKey: "user_ids",
-			enableHiding: true,
-		},
-		{
-			id: "all_ids",
-			accessorKey: "all_ids",
-			enableHiding: true,
-		},
 		{
 			accessorKey: "id",
 			header: ({ column }) => (
@@ -220,22 +171,7 @@ export function DepotTable({ data, className }: DepotTableProps) {
 				</Button>
 			),
 			cell: ({ row }) => {
-				const isEditing = editingRowId === row.id
 				const monthlyBudget = row.getValue("monthly_budget") as number | null
-
-				if (isEditing) {
-					return (
-						<Input
-							type="number"
-							step="0.01"
-							autoFocus
-							value={editedData.monthly_budget ?? monthlyBudget ?? ""}
-							onChange={e => updateEditedData("monthly_budget", e.target.value)}
-							className="h-8 number"
-						/>
-					)
-				}
-
 				return <div className="number">{formatCurrency(monthlyBudget)}</div>
 			},
 		},
@@ -313,42 +249,56 @@ export function DepotTable({ data, className }: DepotTableProps) {
 		{
 			id: "actions",
 			enableHiding: false,
-			size: 100,
-			minSize: 100,
-			maxSize: 100,
 			cell: ({ row }) => {
-				const isEditing = editingRowId === row.id
-				const depotId = row.getValue("id") as number
-
-				if (isEditing) {
-					return (
-						<ButtonGroup>
-							<Button
-								variant="outline"
-								size="icon"
-								onClick={() => handleSave(row)}
-							>
-								<Check className="stroke-emerald-600" />
-							</Button>
-							<Button variant="outline" size="icon" onClick={handleCancel}>
-								<X className="stroke-muted-foreground/50" />
-							</Button>
-						</ButtonGroup>
-					)
-				}
-
+				const d = row.original
+				const depotId = d.id
+				if (depotId === null) return null
+				const open = (kind: DialogState["kind"]) => () =>
+					setDialog({ kind, depot: { ...d, id: depotId } })
 				return (
-					<ButtonGroup>
-						<Button
-							variant="outline"
-							size="icon"
-							onClick={() => handleEdit(row)}
-						>
-							<Edit />
-							<span className="sr-only">Bearbeiten</span>
-						</Button>
-						<DotsMenu depotId={depotId} />
-					</ButtonGroup>
+					<RowActions
+						label={`Aktionen für ${depotName(d)}`}
+						items={[
+							{
+								label: "Depot anzeigen",
+								icon: Vault,
+								href: `/?inspect_depot=${depotId}`,
+							},
+							{
+								label: "Transaktionen anzeigen",
+								icon: ArrowLeftRight,
+								href: `/transactions?inspect_depot=${depotId}`,
+							},
+							{
+								label: "Sparplan anzeigen",
+								icon: PiggyBank,
+								href: `/savings_plan?inspect_depot=${depotId}`,
+							},
+							{
+								label: "Umbenennen",
+								icon: Edit,
+								onSelect: open("rename"),
+								separatorBefore: true,
+							},
+							{
+								label: "Budget ändern",
+								icon: Wallet,
+								onSelect: open("budget"),
+							},
+							{
+								label: "Belohnung erteilen",
+								icon: HandCoins,
+								onSelect: open("reward"),
+							},
+							{
+								label: "Löschen",
+								icon: Trash2,
+								destructive: true,
+								onSelect: open("delete"),
+								separatorBefore: true,
+							},
+						]}
+					/>
 				)
 			},
 		},
@@ -358,210 +308,162 @@ export function DepotTable({ data, className }: DepotTableProps) {
 		data,
 		columns,
 		onSortingChange: setSorting,
-		onColumnFiltersChange: setColumnFilters,
+		onGlobalFilterChange: setQuery,
+		globalFilterFn: (row, _columnId, value: string) => {
+			const q = value.trim().toLowerCase()
+			const d = row.original
+			return (
+				!q ||
+				(d.name ?? "").toLowerCase().includes(q) ||
+				String(d.id ?? "").includes(q) ||
+				(d.user_names ?? []).some(n => n.toLowerCase().includes(q))
+			)
+		},
 		getCoreRowModel: getCoreRowModel(),
 		getPaginationRowModel: getPaginationRowModel(),
 		getSortedRowModel: getSortedRowModel(),
 		getFilteredRowModel: getFilteredRowModel(),
-		onColumnVisibilityChange: () => {},
-		onRowSelectionChange: setRowSelection,
-		state: {
-			sorting,
-			columnFilters,
-			columnVisibility,
-			rowSelection,
-		},
+		state: { sorting, globalFilter: query },
 	})
 
-	return (
-		<div className="flex flex-col gap-4 h-full w-full max-w-full">
-			<div className={cn("border rounded-lg p-2", className)}>
-				<Table>
-					<TableHeader>
-						{table.getHeaderGroups().map(headerGroup => (
-							<TableRow key={headerGroup.id}>
-								{headerGroup.headers.map(header => {
-									return (
-										<TableHead key={header.id}>
-											{header.isPlaceholder
-												? null
-												: flexRender(
-														header.column.columnDef.header,
-														header.getContext()
-													)}
-										</TableHead>
-									)
-								})}
-							</TableRow>
-						))}
-					</TableHeader>
-					<TableBody>
-						{table.getRowModel().rows.length > 0 ? (
-							table.getRowModel().rows.map(row => (
-								<TableRow
-									key={row.id}
-									data-state={row.getIsSelected() && "selected"}
-									className={cn(
-										editingRowId === row.id ? "bg-muted/50" : "",
-										"hover:bg-muted/50"
-									)}
-								>
-									{row.getVisibleCells().map(cell => (
-										<TableCell key={cell.id}>
-											{flexRender(
-												cell.column.columnDef.cell,
-												cell.getContext()
-											)}
-										</TableCell>
-									))}
-								</TableRow>
-							))
-						) : (
-							<TableRow>
-								<TableCell
-									colSpan={columns.length}
-									className="h-24 text-center"
-								>
-									Keine Depots gefunden.
-								</TableCell>
-							</TableRow>
-						)}
-					</TableBody>
-				</Table>
-			</div>
-			<div className="flex flex-row items-center justify-between gap-2">
-				{/* creating depots for students is not implemented yet: no button */}
-				<span />
-				<ButtonGroup
-					className={cn(
-						"justify-end",
-						table.getPageCount() <= 1 && "invisible"
-					)}
-				>
-					<Tooltip name="Vorherige Seite">
-						<Button
-							onClick={() => table.previousPage()}
-							disabled={!table.getCanPreviousPage()}
-							variant="outline"
-							size="icon"
-						>
-							<ArrowLeft aria-label="Vorherige Seite" />
-						</Button>
-					</Tooltip>
-					<Tooltip name="Nächste Seite">
-						<Button
-							onClick={() => table.nextPage()}
-							disabled={!table.getCanNextPage()}
-							variant="outline"
-							size="icon"
-						>
-							<ArrowRight aria-label="Nächste Seite" />
-						</Button>
-					</Tooltip>
-				</ButtonGroup>
-			</div>
-		</div>
-	)
-}
-
-function DotsMenu({ depotId }: { depotId: number }) {
-	"use client"
-
-	const [rewardOpen, setRewardOpen] = React.useState(false)
-	const [alertOpen, setAlertOpen] = React.useState(false)
-	const router = useRouter()
-
-	const dialogs = (
-		<>
-			<SimpleAlertDialog
-				key={2}
-				open={alertOpen}
-				onOpenChange={open => setAlertOpen(open)}
-				title="Depot löschen"
-				description="Sind Sie sicher, dass Sie dieses Depot löschen möchten?"
-				cancel="Abbrechen"
-				confirm="Löschen"
-				onConfirm={() => {
-					deleteDepot(depotId)
-						.then(handleError)
-						.then(() => router.refresh())
-				}}
-			/>
-			<SimpleDialog
-				title="Belohnung erteilen"
-				description="Bitte gib die Höhe der Belohnung ein."
-				open={rewardOpen}
-				onOpenChange={setRewardOpen}
-			>
-				{rewardOpen && (
-					<RewardForm
-						onSubmit={amount => {
-							grantReward(depotId, amount)
-								.then(handleError)
-								.then(() => router.refresh())
-						}}
-					/>
-				)}
-			</SimpleDialog>
-		</>
-	)
+	const rows = table.getRowModel().rows
+	const target = dialog?.depot
+	const targetName = target ? depotName(target) : ""
+	const close = () => setDialog(null)
 
 	return (
-		<>
-			{dialogs}
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					render={
-						<Button variant="outline" size="icon">
-							<MoreVertical className="size-4" />
-							<span className="sr-only">Aktionen öffnen</span>
-						</Button>
-					}
-				/>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem>
-						<Link
-							className="flex flex-row gap-2 items-center"
-							href={`/?inspect_depot=${depotId}`}
-						>
-							<Vault className="mr-2 size-4" />
-							Depot anzeigen
-						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuItem>
-						<Link
-							className="flex flex-row gap-2 items-center"
-							href={`/transactions?inspect_depot=${depotId}`}
-						>
-							<ArrowLeftRight className="mr-2 size-4" />
-							Transaktionen anzeigen
-						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuItem>
-						<Link
-							className="flex flex-row gap-2 items-center"
-							href={`/savings_plan?inspect_depot=${depotId}`}
-						>
-							<PiggyBank className="mr-2 size-4" />
-							Sparplan anzeigen
-						</Link>
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-
-					<DropdownMenuItem onClick={() => setRewardOpen(true)}>
-						<HandCoins className="mr-2 size-4" />
-						Belohnung erteilen
-					</DropdownMenuItem>
-					<DropdownMenuSeparator />
-					<DropdownMenuItem
-						onClick={() => setAlertOpen(true)}
-						className="text-destructive focus:text-destructive"
+		<DataTableCard
+			title="Depots"
+			search={{
+				value: query,
+				onChange: setQuery,
+				placeholder: "Depot oder Benutzer suchen",
+				label: "Depots suchen",
+			}}
+			isEmpty={rows.length === 0}
+			empty="Keine Depots gefunden."
+			footer={
+				table.getPageCount() > 1 ? (
+					<ButtonGroup className="justify-end self-end">
+						<Tooltip name="Vorherige Seite">
+							<Button
+								onClick={() => table.previousPage()}
+								disabled={!table.getCanPreviousPage()}
+								variant="outline"
+								size="icon"
+							>
+								<ArrowLeft aria-label="Vorherige Seite" />
+							</Button>
+						</Tooltip>
+						<Tooltip name="Nächste Seite">
+							<Button
+								onClick={() => table.nextPage()}
+								disabled={!table.getCanNextPage()}
+								variant="outline"
+								size="icon"
+							>
+								<ArrowRight aria-label="Nächste Seite" />
+							</Button>
+						</Tooltip>
+					</ButtonGroup>
+				) : null
+			}
+			overlays={
+				<>
+					<SimpleDialog
+						open={dialog?.kind === "rename"}
+						onOpenChange={o => !o && close()}
+						title="Depot umbenennen"
+						description={`Neuer Name für ${targetName} (1 bis 40 Zeichen).`}
 					>
-						<Trash2 className="mr-2 size-4" />
-						Depot löschen
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
-		</>
+						{dialog?.kind === "rename" && target && (
+							<RenameForm
+								defaultValue={target.name ?? ""}
+								pending={pending}
+								onSubmit={name => {
+									close()
+									run(() => renameDepot(target.id, name), "Depot umbenannt")
+								}}
+							/>
+						)}
+					</SimpleDialog>
+					<SimpleDialog
+						open={dialog?.kind === "budget"}
+						onOpenChange={o => !o && close()}
+						title="Budget ändern"
+						description={`Monatliches Budget von ${targetName} festlegen.`}
+					>
+						{dialog?.kind === "budget" && target && (
+							<BudgetForm
+								defaultValue={target.monthly_budget ?? 0}
+								pending={pending}
+								onSubmit={budget => {
+									close()
+									run(() => changeBudget(target.id, budget), "Budget geändert")
+								}}
+							/>
+						)}
+					</SimpleDialog>
+					<SimpleDialog
+						open={dialog?.kind === "reward"}
+						onOpenChange={o => !o && close()}
+						title="Belohnung erteilen"
+						description={`Bitte gib die Höhe der Belohnung für ${targetName} ein.`}
+					>
+						{dialog?.kind === "reward" && target && (
+							<RewardForm
+								onSubmit={amount => {
+									close()
+									run(() => grantReward(target.id, amount), "Belohnung erteilt")
+								}}
+							/>
+						)}
+					</SimpleDialog>
+					<SimpleAlertDialog
+						open={dialog?.kind === "delete"}
+						onOpenChange={o => !o && close()}
+						title="Depot löschen"
+						description={`${targetName} wird unwiderruflich gelöscht.`}
+						cancel="Abbrechen"
+						confirm="Löschen"
+						destructive
+						onConfirm={() =>
+							target &&
+							run(() => deleteDepot(target.id), `${targetName} wurde gelöscht`)
+						}
+					/>
+				</>
+			}
+		>
+			<Table>
+				<TableHeader>
+					{table.getHeaderGroups().map(headerGroup => (
+						<TableRow key={headerGroup.id}>
+							{headerGroup.headers.map(header => (
+								<TableHead key={header.id}>
+									{header.isPlaceholder
+										? null
+										: flexRender(
+												header.column.columnDef.header,
+												header.getContext()
+											)}
+								</TableHead>
+							))}
+						</TableRow>
+					))}
+				</TableHeader>
+				<TableBody>
+					{rows.map(row => (
+						<TableRow key={row.id}>
+							{row.getVisibleCells().map(cell => (
+								<TableCell key={cell.id}>
+									{flexRender(cell.column.columnDef.cell, cell.getContext())}
+								</TableCell>
+							))}
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</DataTableCard>
 	)
 }

@@ -26,11 +26,8 @@ import {
 	getPath,
 	paths,
 } from "../../../tutorial/_engine/catalog"
-import type {
-	ClassLessonRow,
-	ClassOverviewRow,
-} from "../../../tutorial/_engine/db_types"
 import { getStudentLessons } from "./actions"
+import type { ClassLessonRow, ClassOverviewRow } from "./types"
 
 type SortKey = "name" | "xp" | "streak" | "lessons" | "active"
 

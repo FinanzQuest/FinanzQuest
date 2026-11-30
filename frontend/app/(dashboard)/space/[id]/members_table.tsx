@@ -1,26 +1,23 @@
 "use client"
 
-import { Crown, MoreVertical } from "lucide-react"
+import {
+	Crown,
+	Gift,
+	ShieldCheck,
+	ShieldMinus,
+	ShieldPlus,
+	UserCog,
+	UserMinus,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
+import { DataTableCard } from "@/components/data_table_card"
+import { RowActions } from "@/components/row_actions"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"
 import SimpleDialog from "@/components/simple_dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -34,8 +31,11 @@ import {
 } from "@/components/ui/table"
 import { currencyFormat } from "@/lib/cash_display_string"
 import {
+	addSpaceAdmin,
 	grantSpaceReward,
+	removeSpaceAdmin,
 	removeSpaceMember,
+	transferSpaceOwner,
 } from "@/lib/space_dashboard_actions"
 import type { SpaceMemberRow } from "@/lib/space_types"
 import { dayFormat, numberFormat, signedPercentFormat } from "@/lib/util"
@@ -49,15 +49,26 @@ export interface MemberTableRow extends SpaceMemberRow {
 
 const displayName = (m: MemberTableRow) => m.user_name || m.email || "–"
 
+type MemberAction = "remove" | "makeAdmin" | "removeAdmin" | "transfer"
+
 export function MembersTable({
 	spaceId,
 	data,
+	canManageAdmins,
+	callerIsOwner,
 }: {
 	spaceId: number
 	data: MemberTableRow[]
+	/** users.has_space_owner_rights(spaceId), decided server-side */
+	canManageAdmins: boolean
+	/** the caller is the space's owner (not just a platform admin) */
+	callerIsOwner: boolean
 }) {
 	const [query, setQuery] = useState("")
-	const [removing, setRemoving] = useState<MemberTableRow | null>(null)
+	const [pendingAction, setPendingAction] = useState<{
+		kind: MemberAction
+		member: MemberTableRow
+	} | null>(null)
 	const [rewarding, setRewarding] = useState<MemberTableRow | null>(null)
 	const [, startTransition] = useTransition()
 	const router = useRouter()
@@ -72,148 +83,226 @@ export function MembersTable({
 		)
 	}, [data, query])
 
-	function remove(m: MemberTableRow) {
+	function run(kind: MemberAction, m: MemberTableRow) {
+		const call = {
+			remove: removeSpaceMember,
+			makeAdmin: addSpaceAdmin,
+			removeAdmin: removeSpaceAdmin,
+			transfer: transferSpaceOwner,
+		}[kind]
+		const done = {
+			remove: "wurde entfernt",
+			makeAdmin: "ist jetzt Admin",
+			removeAdmin: "ist kein Admin mehr",
+			transfer: "ist jetzt Besitzer:in des Space",
+		}[kind]
 		startTransition(async () => {
-			const { error } = await removeSpaceMember(spaceId, m.user_id)
+			const { error } = await call(spaceId, m.user_id)
 			if (error) toast.error(error.message)
 			else {
-				toast.success(`${displayName(m)} wurde entfernt`)
+				toast.success(`${displayName(m)} ${done}`)
 				router.refresh()
 			}
 		})
 	}
 
+	const name = pendingAction ? displayName(pendingAction.member) : ""
+	const confirmCopy: Record<
+		MemberAction,
+		{ title: string; description: string; confirm: string }
+	> = {
+		remove: {
+			title: "Mitglied entfernen",
+			description: `${name} wechselt mit allen Depots in den öffentlichen Space. Der Fortschritt bleibt erhalten.`,
+			confirm: "Entfernen",
+		},
+		makeAdmin: {
+			title: "Zum Admin machen",
+			description: `${name} kann den Space danach mitverwalten (Mitglieder, Einstellungen, Belohnungen).`,
+			confirm: "Zum Admin machen",
+		},
+		removeAdmin: {
+			title: "Admin-Rechte entziehen",
+			description: `${name} verliert die Verwaltungsrechte für diesen Space.`,
+			confirm: "Rechte entziehen",
+		},
+		transfer: {
+			title: "Besitz übertragen",
+			description: `${name} wird Besitzer:in des Space und kann Admins verwalten und den Space endgültig löschen. ${callerIsOwner ? "Du wirst Co-Admin." : "Der bisherige Besitzer wird Co-Admin."} Das lässt sich nur durch die neue Besitzer:in wieder ändern.`,
+			confirm: "Besitz übertragen",
+		},
+	}
+
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Mitglieder</CardTitle>
-				<CardDescription>
-					Aktives Depot (zuletzt erstellt): Wert und Rendite seit Start, Rang
-					nach Depotwert unter den Mitgliedern.
-				</CardDescription>
-			</CardHeader>
-			<CardContent className="flex flex-col gap-4">
-				<Input
-					value={query}
-					onChange={e => setQuery(e.target.value)}
-					placeholder="Name oder E-Mail suchen"
-					aria-label="Mitglieder suchen"
-					className="sm:max-w-xs"
-				/>
-				{rows.length === 0 ? (
-					<p className="py-8 text-center text-muted-foreground">
-						Keine Mitglieder gefunden.
-					</p>
-				) : (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead className="text-right">Rang</TableHead>
-								<TableHead>Name</TableHead>
-								<TableHead className="text-right">Depotwert</TableHead>
-								<TableHead className="text-right">Rendite</TableHead>
-								<TableHead className="text-right">XP</TableHead>
-								<TableHead className="text-right">Serie</TableHead>
-								<TableHead className="text-right">Lektionen</TableHead>
-								<TableHead>Zuletzt aktiv</TableHead>
-								<TableHead className="w-10" />
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map(m => (
-								<TableRow key={m.user_id}>
-									<TableCell className="text-right tabular-nums">
-										{m.space_rank ?? "–"}
-									</TableCell>
-									<TableCell>
-										<div className="flex items-center gap-2 font-medium">
+		<>
+			<DataTableCard
+				title="Mitglieder"
+				description="Aktives Depot (zuletzt erstellt): Wert und Rendite seit Start, Rang nach Depotwert unter den Mitgliedern."
+				search={{
+					value: query,
+					onChange: setQuery,
+					placeholder: "Name oder E-Mail suchen",
+					label: "Mitglieder suchen",
+				}}
+				isEmpty={rows.length === 0}
+				empty="Keine Mitglieder gefunden."
+			>
+				<Table>
+					<TableHeader>
+						<TableRow>
+							<TableHead className="text-right">Rang</TableHead>
+							<TableHead>Name</TableHead>
+							<TableHead className="text-right">Depotwert</TableHead>
+							<TableHead className="hidden text-right sm:table-cell">
+								Rendite
+							</TableHead>
+							<TableHead className="hidden text-right md:table-cell">
+								XP
+							</TableHead>
+							<TableHead className="hidden text-right md:table-cell">
+								Serie
+							</TableHead>
+							<TableHead className="hidden text-right lg:table-cell">
+								Lektionen
+							</TableHead>
+							<TableHead className="hidden lg:table-cell">
+								Zuletzt aktiv
+							</TableHead>
+							<TableHead className="w-10" />
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{rows.map(m => (
+							<TableRow key={m.user_id}>
+								<TableCell className="text-right tabular-nums">
+									{m.space_rank ?? "–"}
+								</TableCell>
+								<TableCell>
+									<div className="flex max-w-24 items-center gap-2 font-medium sm:max-w-56">
+										<span className="truncate" title={displayName(m)}>
 											{displayName(m)}
-											{m.is_owner ? (
-												<Crown className="size-3.5 text-muted-foreground" />
-											) : null}
-											{m.is_space_admin && !m.is_owner ? (
-												<Badge variant="secondary">Admin</Badge>
-											) : null}
+										</span>
+										{m.is_owner ? (
+											<Crown className="size-3.5 shrink-0 text-muted-foreground" />
+										) : null}
+										{m.is_space_admin && !m.is_owner ? (
+											<>
+												<ShieldCheck
+													className="size-3.5 shrink-0 text-muted-foreground sm:hidden"
+													aria-label="Admin"
+												/>
+												<Badge
+													variant="secondary"
+													className="hidden shrink-0 sm:inline-flex"
+												>
+													Admin
+												</Badge>
+											</>
+										) : null}
+									</div>
+									{m.user_name && (
+										<div className="max-w-24 truncate text-xs text-muted-foreground sm:max-w-56">
+											{m.email}
 										</div>
-										{m.user_name && (
-											<div className="text-xs text-muted-foreground">
-												{m.email}
-											</div>
-										)}
-									</TableCell>
-									<TableCell className="text-right tabular-nums">
-										{m.active_value === null
-											? "–"
-											: currencyFormat.format(m.active_value)}
-									</TableCell>
-									<TableCell
-										className={cn(
-											"text-right tabular-nums",
-											m.active_return !== null &&
-												m.active_return !== 0 &&
-												(m.active_return > 0 ? "text-win" : "text-loss")
-										)}
-									>
-										{m.active_return === null
-											? "–"
-											: signedPercentFormat.format(m.active_return)}
-									</TableCell>
-									<TableCell className="text-right tabular-nums">
-										{numberFormat.format(m.xp_total)}
-									</TableCell>
-									<TableCell className="text-right tabular-nums">
-										{numberFormat.format(m.streak)}
-									</TableCell>
-									<TableCell className="text-right tabular-nums">
-										{numberFormat.format(m.lessons_completed)}
-									</TableCell>
-									<TableCell>
-										{m.last_active_day
-											? dayFormat.format(new Date(m.last_active_day))
-											: "–"}
-									</TableCell>
-									<TableCell>
-										<DropdownMenu>
-											<DropdownMenuTrigger
-												render={
-													<Button variant="ghost" size="icon">
-														<MoreVertical className="size-4" />
-														<span className="sr-only">Aktionen öffnen</span>
-													</Button>
-												}
-											/>
-											<DropdownMenuContent align="end">
-												<DropdownMenuItem
-													disabled={m.depot_ids.length === 0}
-													onClick={() => setRewarding(m)}
-												>
-													Belohnung erteilen
-												</DropdownMenuItem>
-												<DropdownMenuItem
-													disabled={m.joined_at === null}
-													onClick={() => setRemoving(m)}
-												>
-													Aus Space entfernen
-												</DropdownMenuItem>
-											</DropdownMenuContent>
-										</DropdownMenu>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
-				)}
-			</CardContent>
+									)}
+								</TableCell>
+								<TableCell className="text-right tabular-nums">
+									{m.active_value === null
+										? "–"
+										: currencyFormat.format(m.active_value)}
+								</TableCell>
+								<TableCell
+									className={cn(
+										"hidden text-right tabular-nums sm:table-cell",
+										m.active_return !== null &&
+											m.active_return !== 0 &&
+											(m.active_return > 0 ? "text-win" : "text-loss")
+									)}
+								>
+									{m.active_return === null
+										? "–"
+										: signedPercentFormat.format(m.active_return)}
+								</TableCell>
+								<TableCell className="hidden text-right tabular-nums md:table-cell">
+									{numberFormat.format(m.xp_total)}
+								</TableCell>
+								<TableCell className="hidden text-right tabular-nums md:table-cell">
+									{numberFormat.format(m.streak)}
+								</TableCell>
+								<TableCell className="hidden text-right tabular-nums lg:table-cell">
+									{numberFormat.format(m.lessons_completed)}
+								</TableCell>
+								<TableCell className="hidden lg:table-cell">
+									{m.last_active_day
+										? dayFormat.format(new Date(m.last_active_day))
+										: "–"}
+								</TableCell>
+								<TableCell>
+									<RowActions
+										label={`Aktionen für ${displayName(m)}`}
+										items={[
+											{
+												label: "Belohnung erteilen",
+												icon: Gift,
+												disabled: m.depot_ids.length === 0,
+												onSelect: () => setRewarding(m),
+											},
+											{
+												label: "Zum Admin machen",
+												icon: ShieldPlus,
+												hidden: !canManageAdmins || m.is_space_admin,
+												onSelect: () =>
+													setPendingAction({ kind: "makeAdmin", member: m }),
+											},
+											{
+												label: "Admin-Rechte entziehen",
+												icon: ShieldMinus,
+												hidden:
+													!canManageAdmins || !m.is_space_admin || m.is_owner,
+												onSelect: () =>
+													setPendingAction({ kind: "removeAdmin", member: m }),
+											},
+											{
+												label: "Besitz übertragen",
+												icon: UserCog,
+												hidden:
+													!canManageAdmins || !m.is_space_admin || m.is_owner,
+												onSelect: () =>
+													setPendingAction({ kind: "transfer", member: m }),
+											},
+											{
+												label: "Aus Space entfernen",
+												icon: UserMinus,
+												destructive: true,
+												separatorBefore: true,
+												disabled: m.joined_at === null || m.is_owner,
+												onSelect: () =>
+													setPendingAction({ kind: "remove", member: m }),
+											},
+										]}
+									/>
+								</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+			</DataTableCard>
 
 			<SimpleAlertDialog
-				open={removing !== null}
-				onOpenChange={o => !o && setRemoving(null)}
-				title="Mitglied entfernen"
-				description={`${removing ? displayName(removing) : ""} wechselt mit allen Depots in den öffentlichen Space. Der Fortschritt bleibt erhalten.`}
+				open={pendingAction !== null}
+				onOpenChange={o => !o && setPendingAction(null)}
+				title={pendingAction ? confirmCopy[pendingAction.kind].title : null}
+				description={
+					pendingAction ? confirmCopy[pendingAction.kind].description : null
+				}
 				cancel="Abbrechen"
-				confirm="Entfernen"
+				destructive={
+					pendingAction?.kind === "remove" ||
+					pendingAction?.kind === "removeAdmin"
+				}
+				confirm={pendingAction ? confirmCopy[pendingAction.kind].confirm : ""}
 				onConfirm={() => {
-					if (removing) remove(removing)
+					if (pendingAction) run(pendingAction.kind, pendingAction.member)
 				}}
 			/>
 			<SimpleDialog
@@ -237,7 +326,7 @@ export function MembersTable({
 					/>
 				)}
 			</SimpleDialog>
-		</Card>
+		</>
 	)
 }
 

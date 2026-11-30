@@ -1,6 +1,6 @@
 import "server-only"
 import type { Client } from "@/database/custom_types"
-import { type ManagedSpace, type SpaceRow, untyped } from "./space_types"
+import type { ManagedSpace, SpaceRow } from "./space_types"
 
 type Result<T> =
 	| { res: T; error: null }
@@ -15,13 +15,13 @@ export async function getManagedSpaces(
 	client: Client,
 	userId: string
 ): Promise<Result<ManagedSpace[]>> {
-	const users = untyped(client).schema("users")
+	const users = client.schema("users")
 	const admins = await users
 		.from("space_admins")
 		.select("space_id")
 		.eq("user_id", userId)
 	if (admins.error) return { res: null, error: admins.error }
-	const ids = (admins.data as { space_id: number }[]).map(a => a.space_id)
+	const ids = admins.data.map(a => a.space_id)
 	if (ids.length === 0) return { res: [], error: null }
 	const spaces = await users
 		.from("spaces")
@@ -29,9 +29,11 @@ export async function getManagedSpaces(
 		.in("id", ids)
 		.order("name")
 	if (spaces.error) return { res: null, error: spaces.error }
-	const rows = (
-		spaces.data as { id: number; name: string; archived_at: string | null }[]
-	).map(s => ({ id: s.id, name: s.name, archived: s.archived_at !== null }))
+	const rows = spaces.data.map(s => ({
+		id: s.id,
+		name: s.name,
+		archived: s.archived_at !== null,
+	}))
 	rows.sort((a, b) => Number(a.archived) - Number(b.archived))
 	return { res: rows, error: null }
 }
@@ -41,7 +43,7 @@ export async function getSpace(
 	client: Client,
 	id: number
 ): Promise<Result<SpaceRow>> {
-	const { data, error } = await untyped(client)
+	const { data, error } = await client
 		.schema("users")
 		.from("spaces")
 		.select(
@@ -51,5 +53,5 @@ export async function getSpace(
 		.maybeSingle()
 	if (error) return { res: null, error }
 	if (!data) return { res: null, error: { message: "Space nicht gefunden" } }
-	return { res: data as SpaceRow, error: null }
+	return { res: data, error: null }
 }

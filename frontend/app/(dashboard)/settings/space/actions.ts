@@ -10,11 +10,7 @@ export async function leaveSpace(): Promise<{ error?: { message: string } }> {
 	const { user } = await getUser()
 	if (!user) return { error: { message: "Nicht angemeldet." } }
 	const client = await getServerClient()
-	const { error } = await (
-		client.schema("users") as unknown as {
-			rpc(fn: "leave_space"): PromiseLike<{ error: { message: string } | null }>
-		}
-	).rpc("leave_space")
+	const { error } = await client.schema("users").rpc("leave_space")
 	if (error) {
 		return {
 			error: {

@@ -104,3 +104,10 @@ for f in $list; do
   n=$((n + 1))
 done
 echo "Applied $n migration(s)."
+
+# PostgREST caches the schema: without a reload, new functions return 404
+# until the rest container restarts.
+if [ "$n" -gt 0 ]; then
+  psql -v ON_ERROR_STOP=1 -q -c "NOTIFY pgrst, 'reload schema'"
+  echo "Requested PostgREST schema reload."
+fi

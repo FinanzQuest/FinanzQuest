@@ -49,9 +49,14 @@ cannot change a published scenario.
 
 `scenarios_guard` (trigger) freezes the mechanics of non-drafts (asset, dates,
 speed, cash, exposure, `min_return`, `min_bonus_score`); only texts and reward
-amounts stay editable. Status only moves draft -> published -> archived;
-non-drafts cannot be deleted. `scenario_rules_guard` does the same for rules
-(only feedback texts editable). Error code 55000.
+amounts stay editable. Status moves draft -> published, draft/published ->
+archived, and archived -> draft (restore; only while the scenario has no
+runs, `published_at` is cleared). `scenario_rules_guard` does the same for
+rules (only feedback texts editable). Error code 55000.
+
+Deleting: platform admins (RLS) may delete a scenario in any status. Rules,
+events, days, runs, trades and rewards cascade (pending rewards are lost;
+paid rewards stay in the depots as their `movement` transactions).
 
 ## Rules and scoring (`evaluate_scenario_run`)
 
@@ -91,6 +96,28 @@ The benchmark is `virtual_start_cash` fully invested at the day-0 close.
 
 Internal helpers without client EXECUTE: `scenario_run_day`, `evaluate_scenario_run`,
 `read_scenario_state`, `read_scenario_result`, `record_scenario_*`.
+
+## Default scenarios (seed)
+
+`dbinit/seed/scenarios.sql` (last in `manifest.txt`, after `tutorial_catalog.sql`)
+creates five scenarios with rules and events, keyed on the title (existing ones
+are never touched). It publishes a scenario by snapshotting `scenario_days`
+(same logic as `publish_scenario`, which is admin-only) only if
+`api.asset_prices` covers the window; otherwise it stays a draft with a NOTICE,
+and re-running the file after the updater/backfill publishes it. Missing assets
+are skipped.
+
+| Scenario | Asset | Window | Needs |
+|---|---|---|---|
+| Finanzkrise 2008 | IVV | 2008-06 .. 2009-06 | backfill |
+| Corona-Crash 2020 | EUNL.DE | 2020-01 .. 2020-09 | - |
+| Dotcom-Blase 2000 | AMZN | 1999-10 .. 2001-06 | backfill |
+| Ruhiger Bullenmarkt 2021 (Sparplan) | SXR8.DE | 2021 | - |
+| Achterbahn-Aktie NVIDIA 2022/23 | NVDA | 2022-01 .. 2023-06 | - |
+
+The price history starts 2020-01 (stocks 2020-07), hence 2021 instead of
+2017/2019. Before relying on the backfilled ones, tune `min_return` against the
+real course.
 
 ## Frontend
 

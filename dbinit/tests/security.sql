@@ -161,6 +161,19 @@ SELECT pg_temp.check(
 SELECT pg_temp.check(NOT has_function_privilege('anon', 'depots.new_depot_for_user(uuid, text)', 'EXECUTE'),
   'anon cannot create depots');
 
+-- create_first_depot: idempotent, one depot per user even when called twice.
+INSERT INTO auth.users (id) VALUES ('bbbbbbbb-0000-0000-0000-0000000000a1');
+SELECT pg_temp.check(NOT pg_temp.as_user('bbbbbbbb-0000-0000-0000-0000000000a1',
+  $$SELECT depots.create_first_depot('Erstes')$$), 'create_first_depot creates the first depot');
+SELECT pg_temp.check(NOT pg_temp.as_user('bbbbbbbb-0000-0000-0000-0000000000a1',
+  $$SELECT depots.create_first_depot('Zweites')$$), 'create_first_depot can be repeated');
+SELECT pg_temp.check((SELECT count(*) = 1 AND bool_and(name = 'Erstes') FROM depots.depots
+                      WHERE users = '{bbbbbbbb-0000-0000-0000-0000000000a1}'),
+  '... and the repeat returns the existing depot instead of creating another');
+SELECT pg_temp.check(NOT has_function_privilege('anon', 'depots.create_first_depot(text)', 'EXECUTE')
+                 AND has_function_privilege('authenticated', 'depots.create_first_depot(text)', 'EXECUTE'),
+  'create_first_depot: authenticated only');
+
 -- ---------------------------------------------------------------------------
 -- Trading.
 -- ---------------------------------------------------------------------------
@@ -510,6 +523,57 @@ SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM auth.users WHERE id IN
 SELECT pg_temp.check((SELECT count(*) FROM auth.users WHERE id::text LIKE 'eeeeeeee-%') = 6
                  AND NOT EXISTS (SELECT 1 FROM users.inactivity_warnings WHERE user_id = 'eeeeeeee-0000-0000-0000-000000000007'),
   'cleanup_inactive keeps unwarned, freshly warned, stale-warned, fresh, guest and admin users');
+
+-- ---------------------------------------------------------------------------
+-- Admin role guard (2026-12-21): no self-revoke, never the last admin
+-- ---------------------------------------------------------------------------
+-- SQLSTATE of p_sql run as the superuser with the given JWT sub (RLS
+-- bypassed: reaches the trigger even for callers RLS would stop)
+CREATE FUNCTION pg_temp.err_claims(p_uid uuid, p_sql text) RETURNS text
+LANGUAGE plpgsql AS $$
+DECLARE v text;
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  BEGIN EXECUTE p_sql; EXCEPTION WHEN OTHERS THEN v := SQLSTATE; END;
+  PERFORM set_config('request.jwt.claims', '', true);
+  RETURN v;
+END $$;
+
+INSERT INTO auth.users (id) VALUES
+  ('ffffffff-0000-0000-0000-000000000001'),
+  ('ffffffff-0000-0000-0000-000000000002'),
+  ('ffffffff-0000-0000-0000-000000000003');
+INSERT INTO users.special_roles (user_id, user_role) VALUES
+  ('ffffffff-0000-0000-0000-000000000001', 'admin'),
+  ('ffffffff-0000-0000-0000-000000000002', 'admin');
+\set f1 '''ffffffff-0000-0000-0000-000000000001'''
+\set f2 '''ffffffff-0000-0000-0000-000000000002'''
+\set f3 '''ffffffff-0000-0000-0000-000000000003'''
+
+SELECT pg_temp.check(pg_temp.err_as(:f1, $$SELECT users.revoke_role('ffffffff-0000-0000-0000-000000000001', 'admin')$$) = '42501'
+                 AND pg_temp.err_as(:f1, $$DELETE FROM users.special_roles WHERE user_id = 'ffffffff-0000-0000-0000-000000000001'$$) = '42501'
+                 AND pg_temp.err_as(:f1, $$UPDATE users.special_roles SET user_role = 'teacher' WHERE user_id = 'ffffffff-0000-0000-0000-000000000001'$$) = '42501'
+                 AND EXISTS (SELECT 1 FROM users.special_roles WHERE user_id = :f1 AND user_role = 'admin'),
+  'admin guard: an admin cannot revoke their own admin role (RPC, DELETE, UPDATE)');
+SELECT pg_temp.check(pg_temp.err_as(:f3, $$SELECT users.revoke_role('ffffffff-0000-0000-0000-000000000002', 'admin')$$) IS NULL
+                 AND EXISTS (SELECT 1 FROM users.special_roles WHERE user_id = :f2 AND user_role = 'admin'),
+  'admin guard: a non-admin revoke matches no row (RLS)');
+SELECT (pg_temp.err_as(:f1, $$SELECT users.revoke_role('ffffffff-0000-0000-0000-000000000002', 'admin')$$) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND NOT EXISTS (SELECT 1 FROM users.special_roles WHERE user_id = :f2),
+  'admin guard: an admin can revoke another admin while others remain');
+-- leave F1 as the only admin (no claims: unchecked, as GoTrue / jobs run)
+SELECT set_config('request.jwt.claims', '', true);
+DELETE FROM users.special_roles WHERE user_role = 'admin' AND user_id <> 'ffffffff-0000-0000-0000-000000000001';
+SELECT pg_temp.check(pg_temp.err_claims(:f2, $$DELETE FROM users.special_roles WHERE user_id = 'ffffffff-0000-0000-0000-000000000001'$$) = '55000'
+                 AND pg_temp.err_claims(:f2, $$UPDATE users.special_roles SET user_role = 'teacher' WHERE user_id = 'ffffffff-0000-0000-0000-000000000001'$$) = '55000'
+                 AND (SELECT count(*) FROM users.special_roles WHERE user_role = 'admin') = 1,
+  'admin guard: the last admin cannot be revoked');
+SELECT (pg_temp.err_as(:f1, $$SELECT users.grant_role('ffffffff-0000-0000-0000-000000000003', 'teacher')$$) IS NULL) AS ok1 \gset
+SELECT (pg_temp.err_as(:f1, $$SELECT users.revoke_role('ffffffff-0000-0000-0000-000000000003', 'teacher')$$) IS NULL) AS ok2 \gset
+SELECT pg_temp.check(:'ok1'::boolean AND :'ok2'::boolean
+                 AND NOT EXISTS (SELECT 1 FROM users.special_roles WHERE user_id = :f3),
+  'admin guard: other roles are not affected');
 
 \o
 \echo 'security.sql: ALL PASS'

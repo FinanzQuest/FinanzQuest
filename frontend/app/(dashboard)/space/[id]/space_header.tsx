@@ -68,6 +68,7 @@ export function SpaceHeader({
 						<TabsTrigger
 							key={t.value}
 							value={t.value}
+							nativeButton={false}
 							render={<Link href={base + t.value} />}
 						>
 							{t.label}

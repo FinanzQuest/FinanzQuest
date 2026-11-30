@@ -267,7 +267,7 @@ function PlayerInner({
 		if (state.phase === "answering") {
 			if (exercise && ready) {
 				const correct = checkAnswer(exercise, answer)
-				if (!correct) playSound("lesson_wrong")
+				playSound(correct ? "lesson_correct" : "lesson_wrong")
 				dispatch({ type: "check", correct })
 			}
 		} else dispatch({ type: "continue" })

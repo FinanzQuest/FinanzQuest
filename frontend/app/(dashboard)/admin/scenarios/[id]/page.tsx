@@ -5,7 +5,11 @@ import { Suspense } from "react"
 import { PageShell } from "@/components/page_shell"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient } from "@/lib/auth"
-import { requireAdmin } from "../_lib/admin_db"
+import type {
+	ScenarioAdminRow,
+	ScenarioRuleRow,
+} from "../../../scenarios/_lib/scenario_types"
+import { getRunCounts, requireAdmin } from "../_lib/admin_db"
 import { type FormAsset, ScenarioForm } from "./scenario_form"
 
 type Params = Promise<{ id: string }>
@@ -61,14 +65,17 @@ async function Editor({ params }: { params: Params }) {
 		.eq("id", sc.data.asset_id)
 		.maybeSingle()
 
+	const runs = (await getRunCounts(db)).get(id) ?? 0
+
 	return (
 		<>
 			<h1 className="text-2xl font-bold">{sc.data.title}</h1>
 			<ScenarioForm
-				scenario={sc.data}
+				scenario={sc.data as ScenarioAdminRow}
 				asset={asset as FormAsset | null}
-				rules={rules.data ?? []}
+				rules={(rules.data ?? []) as ScenarioRuleRow[]}
 				events={events.data ?? []}
+				runs={runs}
 			/>
 		</>
 	)

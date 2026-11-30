@@ -184,8 +184,6 @@ SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$U
   'guard blocks changing the start cash after publish');
 SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$UPDATE depots.scenarios SET status = 'draft' WHERE id = 9901$$) = '55000',
   'guard blocks going back to draft');
-SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$DELETE FROM depots.scenarios WHERE id = 9901$$) = '55000',
-  'guard blocks deleting a published scenario');
 -- (the effect is checked in a second statement: a statement does not see
 -- changes made by a function it calls)
 SELECT coalesce(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001',
@@ -651,6 +649,32 @@ SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', 'SE
       = (SELECT count(*) FROM depots.scenario_runs)
   AND pg_temp.count_as('cccccccc-0000-0000-0000-000000000001', 'SELECT runs FROM depots.scenario_run_counts() WHERE scenario_id = 9907') = 2,
   'scenario_run_counts: admin only, grouped per scenario');
+
+-- ---------------------------------------------------------------------------
+-- (9) restore and delete (2026-12-21): archived -> draft while unplayed;
+-- admins delete in any status, runs / trades / rewards cascade
+-- ---------------------------------------------------------------------------
+SELECT coalesce(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$UPDATE depots.scenarios SET status = 'archived' WHERE id = 9902$$), 'ok') AS st1 \gset
+SELECT coalesce(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$UPDATE depots.scenarios SET status = 'draft' WHERE id = 9902$$), 'ok') AS st2 \gset
+SELECT pg_temp.check(:'st1' = 'ok' AND :'st2' = 'ok'
+  AND (SELECT status = 'draft' AND published_at IS NULL FROM depots.scenarios WHERE id = 9902),
+  'an unplayed archived scenario can be restored to draft');
+SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$UPDATE depots.scenarios SET status = 'archived' WHERE id = 9905$$) IS NULL
+  AND pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$UPDATE depots.scenarios SET status = 'draft' WHERE id = 9905$$) = '55000',
+  'an archived scenario with runs cannot go back to draft');
+SELECT pg_temp.check(pg_temp.as_user('cccccccc-0000-0000-0000-000000000005', $$DELETE FROM depots.scenarios WHERE id = 9907$$) IS NULL
+  AND EXISTS (SELECT 1 FROM depots.scenarios WHERE id = 9907),
+  'a student delete matches no row (RLS)');
+SELECT (SELECT count(*) FROM depots.scenario_runs WHERE scenario_id IN (9905, 9907)) > 0
+   AND (SELECT count(*) FROM depots.scenario_rewards WHERE scenario_id = 9907) > 0 AS has_deps \gset
+SELECT coalesce(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$DELETE FROM depots.scenarios WHERE id = 9907$$), 'ok') AS st1 \gset
+SELECT coalesce(pg_temp.as_user('cccccccc-0000-0000-0000-000000000001', $$DELETE FROM depots.scenarios WHERE id = 9905$$), 'ok') AS st2 \gset
+SELECT pg_temp.check(:'has_deps'::boolean AND :'st1' = 'ok' AND :'st2' = 'ok'
+  AND NOT EXISTS (SELECT 1 FROM depots.scenarios WHERE id IN (9905, 9907))
+  AND NOT EXISTS (SELECT 1 FROM depots.scenario_runs WHERE scenario_id IN (9905, 9907))
+  AND NOT EXISTS (SELECT 1 FROM depots.scenario_rewards WHERE scenario_id IN (9905, 9907))
+  AND NOT EXISTS (SELECT 1 FROM depots.scenario_days WHERE scenario_id IN (9905, 9907)),
+  'admin deletes published and archived scenarios; runs, rewards and days cascade');
 
 \o
 \echo 'scenarios.sql: ALL PASS'

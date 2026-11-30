@@ -15,11 +15,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { dayFormat } from "@/lib/util"
-import { scenarioClient } from "./_lib/db_types"
 
 export default function Page() {
 	return (
-		<main className="h-full w-full overflow-y-auto">
+		<div className="h-full w-full overflow-y-auto">
 			<div className="mx-auto flex max-w-5xl flex-col gap-6 p-4 md:p-8">
 				<header className="flex flex-col gap-1">
 					<h1 className="text-2xl font-semibold">Szenarien</h1>
@@ -32,7 +31,7 @@ export default function Page() {
 					<Catalog />
 				</Suspense>
 			</div>
-		</main>
+		</div>
 	)
 }
 
@@ -41,7 +40,7 @@ async function Catalog() {
 	await connection()
 	const auth = await getServerClient()
 	const { user } = await getUser()
-	const client = scenarioClient(auth)
+	const client = auth.schema("depots")
 	const [scenarios, runs, rewards] = await Promise.all([
 		client
 			.from("scenarios")

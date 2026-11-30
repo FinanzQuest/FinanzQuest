@@ -9,13 +9,12 @@ import {
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient } from "@/lib/auth"
-import { usersClient } from "../../tutorial/_engine/db_types"
 import { LeaveButton } from "./leave_button"
 
 async function Content() {
 	await connection()
 	const client = await getServerClient()
-	const { data, error } = await usersClient(client).rpc("my_space")
+	const { data, error } = await client.schema("users").rpc("my_space")
 	const space = data?.[0]
 	if (error || !space) {
 		return (

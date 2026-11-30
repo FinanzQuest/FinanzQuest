@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import type { AssetType } from "@/database/custom_types"
 import { getUser } from "@/lib/auth"
 import { clearActiveDepotId } from "@/lib/depot_cookie/server"
 import { verifySpaceKey } from "@/lib/space_keys"
@@ -47,19 +48,9 @@ export interface CreateSpaceInput {
 	token: string
 	name: string
 	domains: string[]
-	assetTypes: string[]
+	assetTypes: AssetType[]
 	listMode: SpaceAssetListMode
 	assetIds: number[]
-}
-
-interface CreateSpaceClient {
-	rpc(
-		fn: "create_space",
-		a: Record<string, unknown>
-	): PromiseLike<{
-		data: CreateSpaceRow[] | null
-		error: { message: string } | null
-	}>
 }
 
 export async function createSpace(
@@ -115,9 +106,7 @@ export async function createSpace(
 	let error: { message: string } | null
 	try {
 		const admin = await createAdminClient()
-		const res = await (
-			admin.schema("users") as unknown as CreateSpaceClient
-		).rpc("create_space", {
+		const res = await admin.schema("users").rpc("create_space", {
 			p_key_id: key.res.kid,
 			p_key_expires_at: new Date(key.res.exp * 1000).toISOString(),
 			p_creator: user.id,

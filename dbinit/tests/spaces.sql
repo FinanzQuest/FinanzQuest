@@ -796,6 +796,107 @@ SELECT pg_temp.check(pg_temp.err_role('auth_admin', NULL, 'SELECT users.has_role
                  AND pg_temp.err_role('auth_admin', NULL, 'SELECT * FROM users.spaces') LIKE '42501 permission denied%',
   'auth_admin: schema USAGE on users grants nothing else');
 
+-- ===========================================================================
+-- Trash and co-admins (2026-12-21)
+-- ===========================================================================
+-- Fixture: S1 (owner T, not a member) with members A and J3, B without
+-- membership; S2 is archived (owner X), T is a co-admin of S2; a creation
+-- key points at S2; A's depot is in S1.
+SELECT set_config('request.jwt.claims', '', true);
+INSERT INTO users.space_memberships (user_id, space_id) VALUES
+  ('dddddddd-0000-0000-0000-00000000000a', 990001), ('dddddddd-0000-0000-0000-0000000000a3', 990001)
+ON CONFLICT (user_id) DO UPDATE SET space_id = EXCLUDED.space_id;
+DELETE FROM users.space_memberships WHERE user_id = 'dddddddd-0000-0000-0000-00000000000b';
+DELETE FROM users.space_admins WHERE space_id = 990001 AND NOT is_owner;
+INSERT INTO users.space_admins (space_id, user_id, is_owner) VALUES (990002, 'dddddddd-0000-0000-0000-00000000000f', false)
+ON CONFLICT DO NOTHING;
+UPDATE users.space_creation_keys SET space_id = 990002 WHERE key_id = 'dddddddd-1111-0000-0000-000000000001';
+UPDATE depots.depots SET space_id = 990001 WHERE id = (SELECT v FROM ids WHERE k = 'a');
+
+-- has_space_owner_rights
+SELECT pg_temp.check(pg_temp.val(:t, 'SELECT users.has_space_owner_rights(990001)')::boolean
+                 AND pg_temp.val(:p, 'SELECT users.has_space_owner_rights(990001)')::boolean
+                 AND NOT pg_temp.val(:a, 'SELECT users.has_space_owner_rights(990001)')::boolean
+                 AND NOT pg_temp.val(:t, 'SELECT users.has_space_owner_rights(990002)')::boolean
+                 AND NOT pg_temp.val(:t, 'SELECT users.has_space_owner_rights(users.public_space_id())')::boolean,
+  'has_space_owner_rights: owner and platform admin, not members or co-admins');
+
+-- add_space_admin
+SELECT pg_temp.check(pg_temp.err_as(:a, format('SELECT users.add_space_admin(990001, %L)', :a)) LIKE '42501%'
+                 AND pg_temp.err_as(:x, format('SELECT users.add_space_admin(990001, %L)', :a)) LIKE '42501%'
+                 AND pg_temp.err_as(:t, format('SELECT users.add_space_admin(990001, %L)', :b)) LIKE 'P0002%'
+                 AND pg_temp.err_as(:p, format('SELECT users.add_space_admin(users.public_space_id(), %L)', :b)) LIKE '22023%',
+  'add_space_admin: owner only; target must be a member; not in the public space');
+SELECT (pg_temp.err_as(:t, format('SELECT users.add_space_admin(990001, %L)', :a)) IS NULL
+    AND pg_temp.err_as(:t, format('SELECT users.add_space_admin(990001, %L)', :a)) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND EXISTS (SELECT 1 FROM users.space_admins WHERE space_id = 990001 AND user_id = :a AND NOT is_owner)
+                 AND pg_temp.val(:a, 'SELECT users.can_manage_space(990001)')::boolean,
+  'add_space_admin: the owner makes a member co-admin (idempotent)');
+
+-- a co-admin manages the space but not its admins
+SELECT pg_temp.check(pg_temp.err_as(:a, format('SELECT users.add_space_admin(990001, %L)', :j3)) LIKE '42501%'
+                 AND pg_temp.err_as(:a, format('SELECT users.remove_space_admin(990001, %L)', :t)) LIKE '42501%'
+                 AND pg_temp.err_as(:a, format('SELECT users.transfer_space_owner(990001, %L)', :a)) LIKE '42501%'
+                 AND pg_temp.err_as(:t, 'SELECT users.delete_space(990002)') LIKE '42501%',
+  'co-admin: cannot add / remove admins, transfer ownership or delete the space');
+
+-- remove_space_admin / transfer_space_owner
+SELECT pg_temp.check(pg_temp.err_as(:t, format('SELECT users.remove_space_admin(990001, %L)', :t)) LIKE '22023%'
+                 AND pg_temp.err_as(:t, format('SELECT users.remove_space_admin(990001, %L)', :j3)) LIKE 'P0002%'
+                 AND pg_temp.err_as(:t, format('SELECT users.transfer_space_owner(990001, %L)', :j3)) LIKE 'P0002%'
+                 AND pg_temp.err_as(:x, format('SELECT users.add_space_admin(990002, %L)', :c)) LIKE '22023%',
+  'remove_space_admin / transfer_space_owner: not the owner; only to admins; nothing in archived spaces');
+SELECT (pg_temp.err_as(:t, format('SELECT users.transfer_space_owner(990001, %L)', :a)) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT array_agg(user_id) FROM users.space_admins WHERE space_id = 990001 AND is_owner) = ARRAY[:a::uuid]
+                 AND EXISTS (SELECT 1 FROM users.space_admins WHERE space_id = 990001 AND user_id = :t AND NOT is_owner)
+                 AND pg_temp.err_as(:t, format('SELECT users.add_space_admin(990001, %L)', :j3)) LIKE '42501%',
+  'transfer_space_owner: one owner afterwards, the old owner stays co-admin without owner rights');
+SELECT (pg_temp.err_as(:a, format('SELECT users.remove_space_admin(990001, %L)', :t)) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND NOT EXISTS (SELECT 1 FROM users.space_admins WHERE space_id = 990001 AND user_id = :t)
+                 AND NOT pg_temp.val(:t, 'SELECT users.can_manage_space(990001)')::boolean,
+  'remove_space_admin: the new owner removes the former owner');
+
+-- rename_depot: space managers too
+SELECT (pg_temp.err_as(:x, format('SELECT depots.rename_depot(%s, %L)', (SELECT v FROM ids WHERE k = 'a'), 'Fremd')) LIKE '42501%'
+    AND pg_temp.err_as(:p, format('SELECT depots.rename_depot(%s, %L)', (SELECT v FROM ids WHERE k = 'a'), 'Vom Admin')) IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT name FROM depots.depots WHERE id = (SELECT v FROM ids WHERE k = 'a')) = 'Vom Admin',
+  'rename_depot: managers of the depot''s space may rename, others not');
+
+-- delete_space: archived only, owner or platform admin, never public
+SELECT pg_temp.check(pg_temp.err_as(:a, 'SELECT users.delete_space(990001)') LIKE '22023%'
+                 AND EXISTS (SELECT 1 FROM users.spaces WHERE id = 990001)
+                 AND pg_temp.err_as(:c, 'SELECT users.delete_space(990002)') LIKE '42501%'
+                 AND pg_temp.err_as(:p, 'SELECT users.delete_space(users.public_space_id())') LIKE '22023%',
+  'delete_space: not while active, not for strangers / co-admins, never the public space');
+
+-- unarchive_space: managers restore; members and invite do not come back
+SELECT pg_temp.check(pg_temp.err_as(:c, 'SELECT users.unarchive_space(990002)') LIKE '42501%'
+                 AND pg_temp.err_as(:p, 'SELECT users.unarchive_space(users.public_space_id())') LIKE '22023%',
+  'unarchive_space: managers only, not the public space');
+SELECT (pg_temp.err_as(:t, 'SELECT users.unarchive_space(990002)') IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND (SELECT archived_at IS NULL FROM users.spaces WHERE id = 990002)
+                 AND NOT EXISTS (SELECT 1 FROM users.space_memberships WHERE space_id = 990002)
+                 AND NOT (SELECT enabled FROM users.space_invites WHERE space_id = 990002)
+                 AND pg_temp.err_as(:x, 'SELECT users.delete_space(990002)') LIKE '22023%',
+  'unarchive_space: restored without members, invite still disabled; no longer deletable');
+SELECT pg_temp.check(pg_temp.err_as(:t, 'SELECT users.archive_space(990002)') LIKE '42501%'
+                 AND (SELECT archived_at IS NULL FROM users.spaces WHERE id = 990002),
+  'archive_space: a co-admin cannot move the space to the trash, the owner can (next check)');
+SELECT (pg_temp.err_as(:x, 'SELECT users.archive_space(990002)') IS NULL
+    AND pg_temp.err_as(:x, 'SELECT users.delete_space(990002)') IS NULL) AS ok \gset
+SELECT pg_temp.check(:'ok'::boolean
+                 AND NOT EXISTS (SELECT 1 FROM users.spaces WHERE id = 990002)
+                 AND NOT EXISTS (SELECT 1 FROM users.space_admins WHERE space_id = 990002)
+                 AND NOT EXISTS (SELECT 1 FROM users.space_invites WHERE space_id = 990002)
+                 AND NOT EXISTS (SELECT 1 FROM users.space_asset_list WHERE space_id = 990002)
+                 AND (SELECT space_id IS NULL FROM users.space_creation_keys WHERE key_id = 'dddddddd-1111-0000-0000-000000000001'),
+  'delete_space: the owner deletes an archived space; admins, invite, list cascade, key keeps its row');
+
 \o
 \echo 'spaces.sql: ALL PASS'
 ROLLBACK;

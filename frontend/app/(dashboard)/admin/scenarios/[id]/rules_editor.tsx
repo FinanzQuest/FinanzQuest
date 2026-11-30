@@ -1,13 +1,14 @@
 "use client"
 
+import { Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
-import type { RuleKind } from "../../../scenarios/_lib/db_types"
-import { RULE_KINDS } from "../_lib/admin_db"
+import type { RuleKind } from "../../../scenarios/_lib/scenario_types"
+import { RULE_KINDS } from "../_lib/admin_constants"
 
 /** Form state; percent values as typed by the admin. */
 export interface RuleDraft {
@@ -164,12 +165,13 @@ export function RulesEditor({
 							{!locked && (
 								<Button
 									type="button"
-									variant="outline"
-									size="sm"
-									className="w-fit"
+									variant="ghost"
+									size="icon"
+									className="self-end"
+									aria-label="Regel entfernen"
 									onClick={() => onChange(rules.filter((_, j) => j !== i))}
 								>
-									Regel entfernen
+									<Trash2 className="size-4" />
 								</Button>
 							)}
 						</CardContent>

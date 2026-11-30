@@ -23,9 +23,7 @@ export default async function Page({
 					{profile?.name ?? "Alle Depots"}
 				</h1>
 			</div>
-			<div className="border rounded-xl p-2 bg-muted/25 w-full">
-				<DepotTable className="rounded-lg bg-background" data={depots ?? []} />
-			</div>
+			<DepotTable data={depots ?? []} />
 		</PageShell>
 	)
 }
@@ -51,9 +49,14 @@ async function dataFetcher(user_id?: string) {
 			: Promise.resolve({ data: null, error: null }),
 	])
 
-	if (profileError || depotError || !depots) {
-		return { error: null, depots: [], profile: null }
+	const fetchError = depotError ?? profileError
+	if (fetchError) {
+		return {
+			error: new Error(fetchError.message),
+			depots: [],
+			profile: null,
+		}
 	}
 
-	return { error: null, depots, profile }
+	return { error: null, depots: depots ?? [], profile }
 }

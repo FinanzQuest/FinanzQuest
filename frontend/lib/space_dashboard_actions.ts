@@ -5,8 +5,9 @@
 // functions enforce users.can_manage_space (42501 otherwise).
 
 import { revalidatePath } from "next/cache"
+import type { AssetType } from "@/database/custom_types"
 import { getServerClient } from "./auth"
-import { type SpaceAssetListMode, untyped } from "./space_types"
+import type { SpaceAssetListMode } from "./space_types"
 
 type ActionResult<T = object> =
 	| ({ error?: undefined } & T)
@@ -28,7 +29,7 @@ function fail(error: { code?: string; message: string }): {
 }
 
 async function users() {
-	return untyped(await getServerClient()).schema("users")
+	return (await getServerClient()).schema("users")
 }
 
 function refresh(spaceId: number) {
@@ -71,7 +72,7 @@ export async function saveSpaceSettings(
 	input: {
 		name: string
 		domains: string[]
-		assetTypes: string[]
+		assetTypes: AssetType[]
 		listMode: SpaceAssetListMode
 		assetIds: number[]
 	}
@@ -122,5 +123,63 @@ export async function archiveSpace(spaceId: number): Promise<ActionResult> {
 	})
 	if (error) return fail(error)
 	revalidatePath("/", "layout")
+	return {}
+}
+
+export async function unarchiveSpace(spaceId: number): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("unarchive_space", {
+		p_space_id: spaceId,
+	})
+	if (error) return fail(error)
+	revalidatePath("/", "layout")
+	return {}
+}
+
+/** Permanent deletion; owner / platform admin only (enforced by the DB). */
+export async function deleteSpace(spaceId: number): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("delete_space", {
+		p_space_id: spaceId,
+	})
+	if (error) return fail(error)
+	revalidatePath("/", "layout")
+	return {}
+}
+
+export async function addSpaceAdmin(
+	spaceId: number,
+	userId: string
+): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("add_space_admin", {
+		p_space_id: spaceId,
+		p_user_id: userId,
+	})
+	if (error) return fail(error)
+	refresh(spaceId)
+	return {}
+}
+
+export async function removeSpaceAdmin(
+	spaceId: number,
+	userId: string
+): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("remove_space_admin", {
+		p_space_id: spaceId,
+		p_user_id: userId,
+	})
+	if (error) return fail(error)
+	refresh(spaceId)
+	return {}
+}
+
+export async function transferSpaceOwner(
+	spaceId: number,
+	userId: string
+): Promise<ActionResult> {
+	const { error } = await (await users()).rpc("transfer_space_owner", {
+		p_space_id: spaceId,
+		p_user_id: userId,
+	})
+	if (error) return fail(error)
+	refresh(spaceId)
 	return {}
 }

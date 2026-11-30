@@ -1,17 +1,14 @@
 "use server"
 
 import { getServerClient } from "@/lib/auth"
-import {
-	type ClassLessonRow,
-	usersClient,
-} from "../../../tutorial/_engine/db_types"
+import type { ClassLessonRow } from "./types"
 
 /** Per-lesson progress of one student; the DB function enforces space admin / platform admin. */
 export async function getStudentLessons(
 	spaceId: number,
 	userId: string
 ): Promise<{ rows: ClassLessonRow[]; error: string | null }> {
-	const users = usersClient(await getServerClient())
+	const users = (await getServerClient()).schema("users")
 	const { data, error } = await users.rpc("tutorial_class_lessons", {
 		p_space_id: spaceId,
 		p_user_id: userId,

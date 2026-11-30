@@ -8,7 +8,7 @@
 import type { Client } from "@/database/custom_types"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
 import { hasSpecialRoles } from "./db"
-import { requireAdmin } from "./require_admin"
+import { isLastPlatformAdmin, requireAdmin } from "./require_admin"
 
 type ActionResult = { error?: { message: string } | null }
 
@@ -57,8 +57,21 @@ function result(error: { message: string } | null | undefined): ActionResult {
 }
 
 export async function deleteUser(id: string): Promise<ActionResult> {
-	const { error } = await requireAdminFor(id)
+	const { client, error } = await requireAdminFor(id)
 	if (error) return { error }
+	const { data: auth } = await client.auth.getUser()
+	if (auth.user?.id === id) {
+		return {
+			error: { message: "Du kannst dein eigenes Konto hier nicht löschen" },
+		}
+	}
+	if (await isLastPlatformAdmin(id)) {
+		return {
+			error: {
+				message: "Der letzte Plattform-Admin kann nicht gelöscht werden",
+			},
+		}
+	}
 	const admin = await createAdminClient()
 	return result((await admin.auth.admin.deleteUser(id)).error)
 }
@@ -91,6 +104,9 @@ export async function updateUser(
 ): Promise<ActionResult> {
 	if (!email && !user_name) {
 		return {}
+	}
+	if (user_name !== undefined && !user_name?.trim()) {
+		return { error: { message: "Der Name darf nicht leer sein" } }
 	}
 	const { error } = await requireAdminFor(id)
 	if (error) return { error }
@@ -174,6 +190,46 @@ export async function grantReward(
 			await client
 				.schema("depots")
 				.rpc("grant_reward", { p_depot_id: depot_id, p_amount: amount })
+		).error
+	)
+}
+
+/**
+ * Grants or revokes the admin role through the checked `grant_role` /
+ * `revoke_role` functions with the caller's own session. The database
+ * guards (own role, last admin) surface as the returned error message.
+ */
+export async function setAdminRole(
+	user_id: string,
+	admin: boolean
+): Promise<ActionResult> {
+	const { client, error } = await requireAdmin()
+	if (error) return { error }
+	const args = { p_user_id: user_id, p_user_role: "admin" as const }
+	const users = client.schema("users")
+	return result(
+		(admin
+			? await users.rpc("grant_role", args)
+			: await users.rpc("revoke_role", args)
+		).error
+	)
+}
+
+/**
+ * Renames a depot through `rename_depot` with the caller's own session; the
+ * database checks membership / management rights and the 1-40 char limit.
+ */
+export async function renameDepot(
+	depot_id: number,
+	name: string
+): Promise<ActionResult> {
+	const { client, error } = await requireAdmin()
+	if (error) return { error }
+	return result(
+		(
+			await client
+				.schema("depots")
+				.rpc("rename_depot", { p_depot_id: depot_id, p_name: name })
 		).error
 	)
 }

@@ -162,6 +162,7 @@ export function DeleteDepotButton({
 						: "Das Depot mit allen Positionen und Transaktionen wird endgültig gelöscht."
 				}
 				confirm={label}
+				destructive
 				cancel="Abbrechen"
 				onConfirm={confirm}
 			/>
