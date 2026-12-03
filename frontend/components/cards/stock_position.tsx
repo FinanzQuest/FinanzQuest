@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,13 +25,7 @@ import {
 	tradeKind,
 	tradeTotal,
 } from "@/lib/data/trades"
-import {
-	dayFormat,
-	formatDateString,
-	numberFormat,
-	signedCurrencyFormat,
-	signedPercentFormat,
-} from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 
 const COMPACT_COUNT = 4
@@ -80,6 +75,9 @@ export function StockPositionCard({
 	depotValue,
 	className,
 }: Props) {
+	const t = useTranslations("asset.position")
+	const { dayFormat, numberFormat, signedCurrencyFormat, signedPercentFormat } =
+		useFormatters()
 	const stats = useMemo(() => positionStats(trades), [trades])
 	if (trades.length === 0) return null
 
@@ -96,14 +94,17 @@ export function StockPositionCard({
 		<Card className={cn(className)}>
 			<CardHeader>
 				<CardDescription>
-					{stats.shares > 0 ? "Deine Position" : "Deine Position (geschlossen)"}
+					{stats.shares > 0 ? t("title") : t("titleClosed")}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				<div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-					<Stat label="Anzahl" value={numberFormat.format(stats.shares)} />
 					<Stat
-						label="Einstandskurs"
+						label={t("quantity")}
+						value={numberFormat.format(stats.shares)}
+					/>
+					<Stat
+						label={t("avgPrice")}
 						value={
 							stats.avgPrice != null
 								? currencyFormat.format(stats.avgPrice)
@@ -111,15 +112,15 @@ export function StockPositionCard({
 						}
 					/>
 					<Stat
-						label="Investiert"
+						label={t("invested")}
 						value={currencyFormat.format(stats.invested)}
 					/>
 					<Stat
-						label="Aktueller Wert"
+						label={t("currentValue")}
 						value={value != null ? currencyFormat.format(value) : "-"}
 					/>
 					<Stat
-						label="Unrealisiert"
+						label={t("unrealized")}
 						value={
 							unrealized != null ? signedCurrencyFormat.format(unrealized) : "-"
 						}
@@ -131,12 +132,12 @@ export function StockPositionCard({
 						valueClass={unrealized != null ? plClass(unrealized) : undefined}
 					/>
 					<Stat
-						label="Realisiert"
+						label={t("realized")}
 						value={signedCurrencyFormat.format(stats.realized)}
 						valueClass={plClass(stats.realized)}
 					/>
 					<Stat
-						label="Anteil am Depot"
+						label={t("portfolioShare")}
 						value={
 							share != null && stats.shares > 0
 								? signedPercentFormat.format(share).replace("+", "")
@@ -144,16 +145,18 @@ export function StockPositionCard({
 						}
 					/>
 					<Stat
-						label="Erster Kauf"
+						label={t("firstBuy")}
 						value={
 							stats.firstBuy ? dayFormat.format(new Date(stats.firstBuy)) : "-"
 						}
-						sub={`${stats.count} Transaktion${stats.count === 1 ? "" : "en"}`}
+						sub={t("transactionCount", { count: stats.count })}
 					/>
 				</div>
 				<div className="flex flex-col">
 					<div className="flex flex-row items-center justify-between">
-						<span className="text-sm text-muted-foreground">Transaktionen</span>
+						<span className="text-sm text-muted-foreground">
+							{t("transactions")}
+						</span>
 						{newestFirst.length > COMPACT_COUNT && (
 							<AllTransactions trades={newestFirst} />
 						)}
@@ -166,13 +169,15 @@ export function StockPositionCard({
 }
 
 function TradeList({ trades }: { trades: Trade[] }) {
+	const t = useTranslations("asset.position")
+	const { formatDateString, numberFormat } = useFormatters()
 	return (
 		<ul className="flex flex-col divide-y">
-			{trades.map(t => {
-				const buy = tradeKind(t) === "buy"
+			{trades.map(trade => {
+				const buy = tradeKind(trade) === "buy"
 				return (
 					<li
-						key={t.id}
+						key={trade.id}
 						className="flex flex-row items-center gap-3 py-2 min-w-0"
 					>
 						<span
@@ -182,20 +187,20 @@ function TradeList({ trades }: { trades: Trade[] }) {
 								buy ? "bg-win" : "bg-loss"
 							)}
 						>
-							{buy ? "K" : "V"}
+							{buy ? t("buyInitial") : t("sellInitial")}
 						</span>
 						<div className="flex flex-col min-w-0 grow">
 							<span className="text-sm truncate">
-								{buy ? "Kauf" : "Verkauf"} ·{" "}
-								{numberFormat.format(Math.abs(t.amount))} x{" "}
-								{currencyFormat.format(t.price ?? 0)}
+								{buy ? t("buy") : t("sell")} ·{" "}
+								{numberFormat.format(Math.abs(trade.amount))} x{" "}
+								{currencyFormat.format(trade.price ?? 0)}
 							</span>
 							<span className="text-xs text-muted-foreground">
-								{formatDateString(t.tstamp)}
+								{formatDateString(trade.tstamp)}
 							</span>
 						</div>
 						<span className="number tabular-nums text-sm shrink-0">
-							{currencyFormat.format(tradeTotal(t))}
+							{currencyFormat.format(tradeTotal(trade))}
 						</span>
 					</li>
 				)
@@ -205,20 +210,21 @@ function TradeList({ trades }: { trades: Trade[] }) {
 }
 
 function AllTransactions({ trades }: { trades: Trade[] }) {
+	const t = useTranslations("asset.position")
 	const isMobile = useIsMobile()
 	return (
 		<Sheet>
 			<SheetTrigger render={<Button variant="ghost" size="sm" />}>
-				Alle anzeigen
+				{t("showAll")}
 			</SheetTrigger>
 			<SheetContent
 				side={isMobile ? "bottom" : "right"}
 				className="max-h-[85dvh] md:max-h-none"
 			>
 				<SheetHeader>
-					<SheetTitle>Transaktionen</SheetTitle>
+					<SheetTitle>{t("transactions")}</SheetTitle>
 					<SheetDescription>
-						{trades.length} Transaktionen in diesem Depot
+						{t("inPortfolio", { count: trades.length })}
 					</SheetDescription>
 				</SheetHeader>
 				<div className="overflow-y-auto px-4 pb-4">

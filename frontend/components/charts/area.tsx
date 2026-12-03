@@ -1,4 +1,5 @@
 "use client"
+import { useTranslations } from "next-intl"
 import type React from "react"
 import type { TooltipContentProps, TooltipValueType } from "recharts"
 import {
@@ -19,12 +20,12 @@ import { currencyFormat } from "@/lib/cash_display_string"
 import {
 	isBenchmark,
 	OVERLAY_COLOR,
-	OVERLAY_LABEL,
 	type OverlayKey,
 	type OverlayValues,
 } from "@/lib/data/overlays"
 import { groupByX, type TradesByX } from "@/lib/data/trades"
-import { type TimeAxis, timeAxisLabel, timeAxisTick } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
+import type { TimeAxis } from "@/lib/util"
 import { cn } from "@/lib/utils"
 import { Separator } from "../ui/separator"
 import { type TradeMarker, TradeTooltipRows, tradeDots } from "./trade_markers"
@@ -62,6 +63,7 @@ export default function AreaChart<T extends Record<string, number | string>>({
 	domain,
 	markers = [],
 }: props<T>) {
+	const { timeAxisTick } = useFormatters()
 	const chartConfig = {
 		open: {
 			label: "Open",
@@ -183,13 +185,6 @@ type CustomTooltipProps = Partial<
 	trades?: TradesByX
 }
 
-const signedPercent = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	minimumFractionDigits: 1,
-	maximumFractionDigits: 1,
-	signDisplay: "exceptZero",
-})
-
 /** Overlay values of a chart row: moving averages in €, benchmarks in %. */
 export function OverlayTooltipRows({
 	row,
@@ -198,6 +193,8 @@ export function OverlayTooltipRows({
 	row: OverlayValues | undefined
 	overlays: OverlayKey[]
 }) {
+	const t = useTranslations("asset.chart.overlays")
+	const { signedPercentFormat } = useFormatters()
 	if (!row || overlays.length === 0) return null
 	return (
 		<div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 mt-2 text-xs">
@@ -212,11 +209,11 @@ export function OverlayTooltipRows({
 								className="size-2 rounded-full"
 								style={{ background: OVERLAY_COLOR[key] }}
 							/>
-							{OVERLAY_LABEL[key]}
+							{t(key)}
 						</span>
 						<span className="number text-right">
 							{isBenchmark(key)
-								? signedPercent.format(v)
+								? signedPercentFormat.format(v)
 								: currencyFormat.format(v)}
 						</span>
 					</div>
@@ -234,6 +231,7 @@ const CustomTooltip = ({
 	overlays = [],
 	trades,
 }: CustomTooltipProps) => {
+	const { timeAxisLabel } = useFormatters()
 	if (!active || !payload?.length) {
 		return null
 	}
