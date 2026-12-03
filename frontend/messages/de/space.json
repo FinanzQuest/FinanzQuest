@@ -1,1 +1,161 @@
-{}
+{
+	"invalidId": "Ungültige ID",
+	"noData": "Keine Daten",
+	"spaceNotFound": "Space nicht gefunden",
+	"depotFallback": "Depot {id}",
+	"header": {
+		"tabs": {
+			"overview": "Übersicht",
+			"learning": "Lernen",
+			"settings": "Einstellungen"
+		},
+		"archived": "Archiviert",
+		"archivedSuffix": " (archiviert)",
+		"switchSpace": "Space wechseln"
+	},
+	"kpis": {
+		"members": {
+			"label": "Mitglieder",
+			"hint": "Schülerinnen und Schüler im Space"
+		},
+		"active": {
+			"label": "Aktiv (7 Tage)",
+			"hint": "Zuletzt im Tutorial aktiv"
+		},
+		"medianReturn": {
+			"label": "Median Rendite",
+			"hint": "Aktives Depot seit Start"
+		},
+		"lessons": {
+			"label": "Abgeschlossene Lektionen",
+			"hint": "Summe über alle Mitglieder"
+		}
+	},
+	"members": {
+		"done": {
+			"remove": "{name} wurde entfernt",
+			"makeAdmin": "{name} ist jetzt Admin",
+			"removeAdmin": "{name} ist kein Admin mehr",
+			"transfer": "{name} ist jetzt Besitzer:in des Space"
+		},
+		"confirm": {
+			"remove": {
+				"title": "Mitglied entfernen",
+				"description": "{name} wechselt mit allen Depots in den öffentlichen Space. Der Fortschritt bleibt erhalten.",
+				"confirm": "Entfernen"
+			},
+			"makeAdmin": {
+				"title": "Zum Admin machen",
+				"description": "{name} kann den Space danach mitverwalten (Mitglieder, Einstellungen, Belohnungen).",
+				"confirm": "Zum Admin machen"
+			},
+			"removeAdmin": {
+				"title": "Admin-Rechte entziehen",
+				"description": "{name} verliert die Verwaltungsrechte für diesen Space.",
+				"confirm": "Rechte entziehen"
+			},
+			"transfer": {
+				"title": "Besitz übertragen",
+				"description": "{name} wird Besitzer:in des Space und kann Admins verwalten und den Space endgültig löschen. {role, select, owner {Du wirst Co-Admin.} other {Der bisherige Besitzer wird Co-Admin.}} Das lässt sich nur durch die neue Besitzer:in wieder ändern.",
+				"confirm": "Besitz übertragen"
+			}
+		},
+		"title": "Mitglieder",
+		"description": "Aktives Depot (zuletzt erstellt): Wert und Rendite seit Start, Rang nach Depotwert unter den Mitgliedern.",
+		"searchPlaceholder": "Name oder E-Mail suchen",
+		"searchLabel": "Mitglieder suchen",
+		"empty": "Keine Mitglieder gefunden.",
+		"columns": {
+			"rank": "Rang",
+			"name": "Name",
+			"value": "Depotwert",
+			"return": "Rendite",
+			"xp": "XP",
+			"streak": "Serie",
+			"lessons": "Lektionen",
+			"lastActive": "Zuletzt aktiv"
+		},
+		"admin": "Admin",
+		"actionsFor": "Aktionen für {name}",
+		"actions": {
+			"reward": "Belohnung erteilen",
+			"makeAdmin": "Zum Admin machen",
+			"removeAdmin": "Admin-Rechte entziehen",
+			"transfer": "Besitz übertragen",
+			"remove": "Aus Space entfernen"
+		},
+		"cancel": "Abbrechen",
+		"reward": {
+			"title": "Belohnung erteilen",
+			"description": "Virtuelles Guthaben für {name} (auf ein Depot der Person).",
+			"success": "Belohnung erteilt",
+			"depot": "Depot",
+			"activeSuffix": " (aktiv)",
+			"amount": "Betrag",
+			"submitting": "Wird erteilt …",
+			"submit": "Erteilen"
+		}
+	},
+	"settings": {
+		"form": {
+			"saved": "Einstellungen gespeichert",
+			"title": "Einstellungen",
+			"description": "Änderungen an den E-Mail-Domains entfernen keine bestehenden Mitglieder.",
+			"saving": "Wird gespeichert …",
+			"save": "Speichern"
+		},
+		"invite": {
+			"rotated": "Neuer Einladungslink erstellt",
+			"title": "Einladungslink",
+			"description": "Wer den Link öffnet und ein bestätigtes Konto hat, kann dem Space beitreten.",
+			"noLink": "Noch kein Link. Erstelle einen mit „Neuer Link“.",
+			"copied": "Link kopiert",
+			"copyFailed": "Kopieren nicht möglich",
+			"copy": "Link kopieren",
+			"newLink": "Neuer Link",
+			"joinAllowed": "Beitritt erlaubt",
+			"confirmTitle": "Neuen Link erstellen",
+			"confirmDescription": "Der bisherige Link funktioniert danach nicht mehr. Bestehende Mitglieder bleiben im Space.",
+			"cancel": "Abbrechen"
+		},
+		"danger": {
+			"archived": "Space in den Papierkorb verschoben",
+			"title": "Space in den Papierkorb",
+			"description": "Alle Mitglieder wechseln mit ihren Depots in den öffentlichen Space, der Einladungslink wird deaktiviert. Du kannst den Space später wiederherstellen.",
+			"toTrash": "In den Papierkorb",
+			"dialogTitle": "Space wirklich in den Papierkorb verschieben?",
+			"dialogDescription": "Die Mitglieder wechseln sofort in den öffentlichen Space und kommen bei einer Wiederherstellung nicht automatisch zurück.",
+			"typeName": "Tippe zur Bestätigung den Namen: <b>{name}</b>",
+			"moving": "Wird verschoben …"
+		},
+		"trash": {
+			"restored": "Space wiederhergestellt",
+			"deleted": "Space endgültig gelöscht",
+			"title": "Dieser Space ist im Papierkorb",
+			"description": "Die Mitglieder sind in den öffentlichen Space gewechselt und kommen nach einer Wiederherstellung nicht automatisch zurück. Der Einladungslink bleibt deaktiviert, bis du ihn wieder erlaubst.",
+			"restoring": "Wird wiederhergestellt …",
+			"restore": "Wiederherstellen",
+			"delete": "Endgültig löschen",
+			"dialogTitle": "Space endgültig löschen?",
+			"dialogDescription": "Der Space und seine Einstellungen werden unwiderruflich gelöscht.",
+			"deleting": "Wird gelöscht …",
+			"typeName": "Tippe zur Bestätigung den Namen: <b>{name}</b>"
+		}
+	},
+	"actions": {
+		"noPermission": "Keine Berechtigung.",
+		"notFound": "Nicht gefunden.",
+		"invalidInput": "Ungültige Eingabe.",
+		"invalidSpaceId": "Ungültige Space-ID.",
+		"integerAmount": "Bitte gib einen ganzzahligen Betrag ein.",
+		"invalidSettings": "Ungültige Space-Einstellungen.",
+		"rotateFailed": "Link konnte nicht erneuert werden."
+	},
+	"adminActions": {
+		"invalidInput": "Ungültige Eingabe",
+		"invalidExpiry": "Ungültiges Ablaufdatum",
+		"expiryPast": "Das Ablaufdatum liegt in der Vergangenheit",
+		"invalidKeyId": "Ungültige Schlüssel-ID",
+		"invalidSpaceId": "Ungültige Space-ID"
+	}
+}
