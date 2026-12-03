@@ -6,6 +6,7 @@
 
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import { requireAdmin } from "@/lib/require_admin"
 import { mintSpaceKey } from "@/lib/space_keys"
@@ -25,9 +26,10 @@ export async function mintSpaceKeyAction(input: {
 	note: string
 	expiresAt: string | null
 }): Promise<Result<string>> {
+	const t = await getTranslations("space.adminActions")
 	const parsed = mintKeySchema.safeParse(input)
 	if (!parsed.success) {
-		return { res: null, error: { message: "Ungültige Eingabe" } }
+		return { res: null, error: { message: t("invalidInput") } }
 	}
 
 	const checked = await requireAdmin()
@@ -38,12 +40,12 @@ export async function mintSpaceKeyAction(input: {
 		? new Date(parsed.data.expiresAt)
 		: null
 	if (expiresAt && Number.isNaN(expiresAt.getTime())) {
-		return { res: null, error: { message: "Ungültiges Ablaufdatum" } }
+		return { res: null, error: { message: t("invalidExpiry") } }
 	}
 	if (expiresAt && expiresAt.getTime() <= Date.now()) {
 		return {
 			res: null,
-			error: { message: "Das Ablaufdatum liegt in der Vergangenheit" },
+			error: { message: t("expiryPast") },
 		}
 	}
 
@@ -78,8 +80,9 @@ export async function mintSpaceKeyAction(input: {
 export async function revokeSpaceKeyAction(
 	keyId: string
 ): Promise<{ error: { message: string } | null }> {
+	const t = await getTranslations("space.adminActions")
 	const parsed = uuidString.safeParse(keyId)
-	if (!parsed.success) return { error: { message: "Ungültige Schlüssel-ID" } }
+	if (!parsed.success) return { error: { message: t("invalidKeyId") } }
 	const checked = await requireAdmin()
 	if (checked.error) return { error: checked.error }
 	const { error } = await checked.client
@@ -96,8 +99,9 @@ async function spaceAdminRpc(
 	fn: SpaceRpc,
 	spaceId: number
 ): Promise<{ error: { message: string } | null }> {
+	const t = await getTranslations("space.adminActions")
 	const parsed = positiveId.safeParse(spaceId)
-	if (!parsed.success) return { error: { message: "Ungültige Space-ID" } }
+	if (!parsed.success) return { error: { message: t("invalidSpaceId") } }
 	const checked = await requireAdmin()
 	if (checked.error) return { error: checked.error }
 	const { error } = await checked.client

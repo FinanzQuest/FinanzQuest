@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import type { Asset } from "@/database/custom_types"
 import { getServerClient } from "@/lib/auth"
@@ -8,8 +9,9 @@ import { InviteCard } from "./invite_card"
 import { SettingsForm } from "./settings_form"
 
 export default async function Page(props: { params: Promise<{ id: string }> }) {
+	const t = await getTranslations("space")
 	const spaceId = parseSpaceId((await props.params).id)
-	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
+	if (spaceId === null) return <ErrorCard error={new Error(t("invalidId"))} />
 
 	const client = await getServerClient()
 	const users = client.schema("users")

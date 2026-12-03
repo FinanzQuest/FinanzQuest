@@ -1,4 +1,5 @@
 import type React from "react"
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
@@ -9,8 +10,9 @@ import { SpaceHeader } from "./space_header"
 import { parseSpaceId } from "./space_id"
 
 async function Header({ params }: { params: Promise<{ id: string }> }) {
+	const t = await getTranslations("space")
 	const spaceId = parseSpaceId((await params).id)
-	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
+	if (spaceId === null) return <ErrorCard error={new Error(t("invalidId"))} />
 	const client = await getServerClient()
 	const { user } = await getUser()
 	const [space, managed] = await Promise.all([
