@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import {
 	CartesianGrid,
@@ -43,6 +44,7 @@ function mix(w: number, rho: number) {
 
 /** Lesson 4: portfolio curve of two assets, minimum variance point, tangency portfolio. */
 export function FrontierExplorer() {
+	const t = useTranslations("tutorial_portfolio.frontier")
 	const { num, pct } = useNum()
 	const [rho, setRho] = useState(0.2)
 	const [w, setW] = useState(40)
@@ -66,7 +68,7 @@ export function FrontierExplorer() {
 		{ sigma: 20, mu: RF + best * 20 },
 	]
 	return (
-		<Frame note="Jeder Punkt der Kurve ist eine Mischung aus Aktien (8 % Rendite, 18 % Vol.) und Anleihen (3 % / 5 %). Grün: minimales Risiko, gelb: höchste Sharpe Ratio, Linie: Mischung mit risikofreiem Zins (1 %).">
+		<Frame note={t("note")}>
 			<div className="h-60 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -77,7 +79,7 @@ export function FrontierExplorer() {
 							domain={[0, 20]}
 							ticks={[0, 5, 10, 15, 20]}
 							tick={tick}
-							tickFormatter={v => `${v} %`}
+							tickFormatter={v => pct(v, 0)}
 						/>
 						<YAxis
 							dataKey="mu"
@@ -132,17 +134,16 @@ export function FrontierExplorer() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-3 flex gap-3">
-				<Stat label="Rendite" value={pct(cur.mu)} />
-				<Stat label="Risiko σ" value={pct(cur.sigma)} />
-				<Stat label="Sharpe" value={num((cur.mu - RF) / cur.sigma, 2)} />
+				<Stat label={t("return")} value={pct(cur.mu)} />
+				<Stat label={t("risk")} value={pct(cur.sigma)} />
+				<Stat label={t("sharpe")} value={num((cur.mu - RF) / cur.sigma, 2)} />
 			</div>
 			<div className="mt-2 text-xs text-muted-foreground">
-				Minimales Risiko bei {num(minI, 0)} % Aktien, beste Sharpe Ratio bei{" "}
-				{num(tanI, 0)} % Aktien.
+				{t("summary", { min: pct(minI, 0), best: pct(tanI, 0) })}
 			</div>
-			<Labeled label={`Korrelation Aktien/Anleihen: ${num(rho, 2)}`}>
+			<Labeled label={t("correlationLabel", { value: num(rho, 2) })}>
 				<Slider
-					aria-label="Korrelation"
+					aria-label={t("correlationAria")}
 					min={-1}
 					max={1}
 					step={0.05}
@@ -150,9 +151,9 @@ export function FrontierExplorer() {
 					onValueChange={v => setRho(first(v))}
 				/>
 			</Labeled>
-			<Labeled label={`Aktienanteil: ${w} %`}>
+			<Labeled label={t("weightLabel", { value: pct(w, 0) })}>
 				<Slider
-					aria-label="Aktienanteil in Prozent"
+					aria-label={t("weightAria")}
 					min={0}
 					max={100}
 					step={1}
@@ -166,6 +167,7 @@ export function FrontierExplorer() {
 
 /** Lesson 5: Security Market Line with an adjustable beta. */
 export function SecurityMarketLine() {
+	const t = useTranslations("tutorial_portfolio.securityMarketLine")
 	const { num, pct } = useNum()
 	const [beta, setBeta] = useState(1.2)
 	const rf = 2
@@ -173,7 +175,7 @@ export function SecurityMarketLine() {
 	const exp = rf + beta * (rm - rf)
 	const data = [0, 2].map(b => ({ b, r: rf + b * (rm - rf) }))
 	return (
-		<Frame note="Risikofreier Zins 2 %, erwartete Marktrendite 8 %. Die Gerade ist die Wertpapierlinie (Security Market Line).">
+		<Frame note={t("note")}>
 			<div className="h-52 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart
@@ -194,7 +196,7 @@ export function SecurityMarketLine() {
 							ticks={[0, 4, 8, 12, 16]}
 							tick={tick}
 							width={36}
-							tickFormatter={v => `${v} %`}
+							tickFormatter={v => pct(v, 0)}
 						/>
 						<Line
 							dataKey="r"
@@ -216,12 +218,12 @@ export function SecurityMarketLine() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-3 flex gap-3">
-				<Stat label="Beta" value={num(beta, 2)} />
-				<Stat label="Erwartete Rendite" value={pct(exp)} />
+				<Stat label={t("beta")} value={num(beta, 2)} />
+				<Stat label={t("expectedReturn")} value={pct(exp)} />
 			</div>
-			<Labeled label="Beta einstellen (grüner Punkt: der Markt, Beta = 1)">
+			<Labeled label={t("sliderLabel")}>
 				<Slider
-					aria-label="Beta"
+					aria-label={t("sliderAria")}
 					min={0}
 					max={2}
 					step={0.1}
@@ -235,6 +237,8 @@ export function SecurityMarketLine() {
 
 /** Lesson 5: portfolio volatility of n equally weighted stocks (each 30 %, pairwise rho 0.3). */
 export function DiversificationCurve() {
+	const t = useTranslations("tutorial_portfolio.diversification")
+	const { pct } = useNum()
 	const s = 30
 	const rho = 0.3
 	const data = Array.from({ length: 30 }, (_, i) => {
@@ -243,7 +247,7 @@ export function DiversificationCurve() {
 	})
 	const floor = s * Math.sqrt(rho)
 	return (
-		<Frame note="Jede Aktie hat 30 % Volatilität, paarweise Korrelation 0,3. Mit mehr Aktien verschwindet das unsystematische Risiko, das systematische bleibt (gestrichelt: ca. 16,4 %).">
+		<Frame note={t("note")}>
 			<div className="h-52 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart
@@ -263,7 +267,7 @@ export function DiversificationCurve() {
 							ticks={[0, 10, 20, 30]}
 							tick={tick}
 							width={36}
-							tickFormatter={v => `${v} %`}
+							tickFormatter={v => pct(v, 0)}
 						/>
 						<ReferenceLine y={floor} stroke={BAD} strokeDasharray="5 4" />
 						<Line
@@ -277,7 +281,7 @@ export function DiversificationCurve() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-1 text-center text-xs text-muted-foreground">
-				Anzahl der Aktien im Portfolio
+				{t("axis")}
 			</div>
 		</Frame>
 	)
@@ -306,6 +310,7 @@ function bsCall(S: number, K: number, T: number, sigma: number) {
 
 /** Lesson 6: payoff at expiry for long call / long put, adjustable price at expiry. */
 export function OptionPayoff() {
+	const t = useTranslations("tutorial_portfolio.optionPayoff")
 	const { num } = useNum()
 	const [kind, setKind] = useState<"call" | "put">("call")
 	const [price, setPrice] = useState(112)
@@ -319,7 +324,7 @@ export function OptionPayoff() {
 	}))
 	const cur = profit(price)
 	return (
-		<Frame note="Basispreis 100, Prämie 5 (das kostet die Option). Die Linie zeigt Deinen Gewinn oder Verlust bei Fälligkeit je Aktie.">
+		<Frame note={t("note")}>
 			<div className="mb-2 flex gap-2">
 				<Button
 					type="button"
@@ -379,12 +384,12 @@ export function OptionPayoff() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-3 flex gap-3">
-				<Stat label="Aktienkurs bei Fälligkeit" value={num(price, 0)} />
-				<Stat label="Gewinn / Verlust" value={num(cur, 0)} />
+				<Stat label={t("priceAtExpiry")} value={num(price, 0)} />
+				<Stat label={t("profitLoss")} value={num(cur, 0)} />
 			</div>
-			<Labeled label="Aktienkurs bei Fälligkeit">
+			<Labeled label={t("priceAtExpiry")}>
 				<Slider
-					aria-label="Aktienkurs bei Fälligkeit"
+					aria-label={t("priceAtExpiry")}
 					min={60}
 					max={140}
 					step={1}
@@ -398,6 +403,7 @@ export function OptionPayoff() {
 
 /** Lesson 6: call value today vs. intrinsic value, with Delta as slope. */
 export function DeltaCurve() {
+	const t = useTranslations("tutorial_portfolio.deltaCurve")
 	const { num } = useNum()
 	const [S, setS] = useState(100)
 	const K = 100
@@ -411,7 +417,7 @@ export function DeltaCurve() {
 	})
 	const cur = bsCall(S, K, 0.5, 0.25)
 	return (
-		<Frame note="Call mit Basispreis 100, 6 Monate Restlaufzeit, 25 % Volatilität (Black-Scholes, nur zur Illustration). Delta ist die Steigung der Kurve am Punkt.">
+		<Frame note={t("note")}>
 			<div className="h-52 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart
@@ -458,13 +464,13 @@ export function DeltaCurve() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-3 flex gap-3">
-				<Stat label="Aktienkurs" value={num(S, 0)} />
-				<Stat label="Optionswert" value={num(cur.value, 1)} />
-				<Stat label="Delta" value={num(cur.delta, 2)} />
+				<Stat label={t("stockPrice")} value={num(S, 0)} />
+				<Stat label={t("optionValue")} value={num(cur.value, 1)} />
+				<Stat label={t("delta")} value={num(cur.delta, 2)} />
 			</div>
-			<Labeled label="Aktienkurs heute (gestrichelt: Wert bei Fälligkeit)">
+			<Labeled label={t("sliderLabel")}>
 				<Slider
-					aria-label="Aktienkurs"
+					aria-label={t("sliderAria")}
 					min={60}
 					max={140}
 					step={1}
