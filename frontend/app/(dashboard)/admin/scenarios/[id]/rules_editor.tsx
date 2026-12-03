@@ -1,6 +1,7 @@
 "use client"
 
 import { Trash2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -9,6 +10,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import type { RuleKind } from "../../../scenarios/_lib/scenario_types"
 import { RULE_KINDS } from "../_lib/admin_constants"
+import { EnglishSection } from "./events_editor"
 
 /** Form state; percent values as typed by the admin. */
 export interface RuleDraft {
@@ -23,6 +25,9 @@ export interface RuleDraft {
 	weight: string
 	feedback_ok: string
 	feedback_fail: string
+	/** optional English translations of the feedback */
+	feedback_ok_en: string
+	feedback_fail_en: string
 }
 
 export function emptyRule(from: string, to: string): RuleDraft {
@@ -35,6 +40,8 @@ export function emptyRule(from: string, to: string): RuleDraft {
 		weight: "1",
 		feedback_ok: "",
 		feedback_fail: "",
+		feedback_ok_en: "",
+		feedback_fail_en: "",
 	}
 }
 
@@ -55,22 +62,23 @@ export function RulesEditor({
 	defaultFrom: string
 	defaultTo: string
 }) {
+	const t = useTranslations("scenarios.admin.rules")
+	const tk = useTranslations("scenarios.admin.ruleKinds")
 	const patch = (i: number, p: Partial<RuleDraft>) =>
 		onChange(rules.map((r, j) => (j === i ? { ...r, ...p } : r)))
 
 	return (
 		<div className="flex flex-col gap-3">
 			{rules.length === 0 && (
-				<p className="text-sm text-muted-foreground">Keine Regeln.</p>
+				<p className="text-sm text-muted-foreground">{t("none")}</p>
 			)}
 			{rules.map((r, i) => {
-				const kind = RULE_KINDS.find(k => k.value === r.kind)
 				return (
 					<Card key={r.id ?? `new-${i}`}>
 						<CardContent className="flex flex-col gap-3">
 							<div className="grid gap-3 sm:grid-cols-3">
 								<Field>
-									<FieldLabel>Art</FieldLabel>
+									<FieldLabel>{t("kind")}</FieldLabel>
 									<NativeSelect
 										value={r.kind}
 										disabled={locked}
@@ -79,15 +87,15 @@ export function RulesEditor({
 										}
 									>
 										{RULE_KINDS.map(k => (
-											<NativeSelectOption key={k.value} value={k.value}>
-												{k.label}
+											<NativeSelectOption key={k} value={k}>
+												{tk(`${k}.label`)}
 											</NativeSelectOption>
 										))}
 									</NativeSelect>
-									<FieldDescription>{kind?.hint}</FieldDescription>
+									<FieldDescription>{tk(`${r.kind}.hint`)}</FieldDescription>
 								</Field>
 								<Field>
-									<FieldLabel>Von</FieldLabel>
+									<FieldLabel>{t("from")}</FieldLabel>
 									<Input
 										type="date"
 										value={r.from_date}
@@ -96,7 +104,7 @@ export function RulesEditor({
 									/>
 								</Field>
 								<Field>
-									<FieldLabel>Bis</FieldLabel>
+									<FieldLabel>{t("to")}</FieldLabel>
 									<Input
 										type="date"
 										value={r.to_date}
@@ -110,8 +118,8 @@ export function RulesEditor({
 									<Field>
 										<FieldLabel>
 											{r.kind === "exposure_band"
-												? "Quote ab (%)"
-												: "Mindestens (%)"}
+												? t("bandFrom")
+												: t("atLeast")}
 										</FieldLabel>
 										<Input
 											type="number"
@@ -124,7 +132,7 @@ export function RulesEditor({
 								)}
 								{r.kind === "exposure_band" && (
 									<Field>
-										<FieldLabel>Quote bis (%)</FieldLabel>
+										<FieldLabel>{t("bandTo")}</FieldLabel>
 										<Input
 											type="number"
 											step="any"
@@ -135,7 +143,7 @@ export function RulesEditor({
 									</Field>
 								)}
 								<Field>
-									<FieldLabel>Gewicht</FieldLabel>
+									<FieldLabel>{t("weight")}</FieldLabel>
 									<Input
 										type="number"
 										step="any"
@@ -148,27 +156,49 @@ export function RulesEditor({
 							</div>
 							<div className="grid gap-3 sm:grid-cols-2">
 								<Field>
-									<FieldLabel>Feedback bei Erfolg</FieldLabel>
+									<FieldLabel>{t("feedbackOk")}</FieldLabel>
 									<Textarea
 										value={r.feedback_ok}
 										onChange={e => patch(i, { feedback_ok: e.target.value })}
 									/>
 								</Field>
 								<Field>
-									<FieldLabel>Feedback bei Verfehlen</FieldLabel>
+									<FieldLabel>{t("feedbackFail")}</FieldLabel>
 									<Textarea
 										value={r.feedback_fail}
 										onChange={e => patch(i, { feedback_fail: e.target.value })}
 									/>
 								</Field>
 							</div>
+							<EnglishSection>
+								<div className="grid gap-3 sm:grid-cols-2">
+									<Field>
+										<FieldLabel>{t("feedbackOk")}</FieldLabel>
+										<Textarea
+											value={r.feedback_ok_en}
+											onChange={e =>
+												patch(i, { feedback_ok_en: e.target.value })
+											}
+										/>
+									</Field>
+									<Field>
+										<FieldLabel>{t("feedbackFail")}</FieldLabel>
+										<Textarea
+											value={r.feedback_fail_en}
+											onChange={e =>
+												patch(i, { feedback_fail_en: e.target.value })
+											}
+										/>
+									</Field>
+								</div>
+							</EnglishSection>
 							{!locked && (
 								<Button
 									type="button"
 									variant="ghost"
 									size="icon"
 									className="self-end"
-									aria-label="Regel entfernen"
+									aria-label={t("remove")}
 									onClick={() => onChange(rules.filter((_, j) => j !== i))}
 								>
 									<Trash2 className="size-4" />
@@ -187,7 +217,7 @@ export function RulesEditor({
 						onChange([...rules, emptyRule(defaultFrom, defaultTo)])
 					}
 				>
-					Regel hinzufügen
+					{t("add")}
 				</Button>
 			)}
 		</div>

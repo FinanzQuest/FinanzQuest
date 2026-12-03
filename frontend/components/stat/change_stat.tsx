@@ -1,12 +1,7 @@
-import { currencyFormat } from "@/lib/cash_display_string"
+import { useLocale } from "next-intl"
+import type { Locale } from "@/i18n/locales"
+import { getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
-
-const signedPercent = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	minimumFractionDigits: 1,
-	maximumFractionDigits: 1,
-	signDisplay: "exceptZero",
-})
 
 export default function ChangeStat({
 	label,
@@ -21,6 +16,9 @@ export default function ChangeStat({
 	neutral?: boolean
 	className?: string
 }) {
+	const { currencyFormat, signedPercentFormat } = getFormatters(
+		useLocale() as Locale
+	)
 	const color = neutral
 		? "text-foreground"
 		: value > 0
@@ -49,7 +47,7 @@ export default function ChangeStat({
 					{currencyFormat.format(value)}
 					{ratio != null && (
 						<span className="ml-1 text-base">
-							({signedPercent.format(ratio)})
+							({signedPercentFormat.format(ratio)})
 						</span>
 					)}
 				</span>

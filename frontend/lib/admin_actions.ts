@@ -5,6 +5,7 @@
 // RLS-bound server client), never with the service-role client — and only
 // then uses the service-role client for the GoTrue admin API.
 
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import type { Client } from "@/database/custom_types"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
@@ -62,16 +63,18 @@ async function requireAdminFor(
 			hasSpecialRoles(["admin"], client),
 		])
 	if (rolesError || callerIsAdmin.error) {
+		const t = await getTranslations("admin")
 		return {
 			client: null,
-			error: { message: "Could not verify the account's roles" },
+			error: { message: t("actions.rolesUnverified") },
 		}
 	}
 	const targetIsAdmin = (targetRoles ?? []).some(r => r.user_role === "admin")
 	if (targetIsAdmin && !callerIsAdmin.hasPermission) {
+		const t = await getTranslations("admin")
 		return {
 			client: null,
-			error: { message: "Admin-Konten können nur von Admins geändert werden" },
+			error: { message: t("actions.adminOnly") },
 		}
 	}
 	return { client, error: null }
@@ -83,21 +86,22 @@ function result(error: { message: string } | null | undefined): ActionResult {
 }
 
 export async function deleteUser(id: string): Promise<ActionResult> {
+	const t = await getTranslations("admin")
 	const parsedId = uuidString.safeParse(id)
-	if (!parsedId.success) return { error: { message: "Ungültige Benutzer-ID" } }
+	if (!parsedId.success) {
+		return { error: { message: t("actions.invalidUserId") } }
+	}
 	const { client, error } = await requireAdminFor(parsedId.data)
 	if (error) return { error }
 	const { data: auth } = await client.auth.getUser()
 	if (auth.user?.id === parsedId.data) {
 		return {
-			error: { message: "Du kannst dein eigenes Konto hier nicht löschen" },
+			error: { message: t("actions.cannotDeleteSelf") },
 		}
 	}
 	if (await isLastPlatformAdmin(parsedId.data)) {
 		return {
-			error: {
-				message: "Der letzte Plattform-Admin kann nicht gelöscht werden",
-			},
+			error: { message: t("actions.cannotDeleteLastAdmin") },
 		}
 	}
 	const admin = await createAdminClient()
@@ -111,7 +115,8 @@ export async function banUser(
 	const parsedId = uuidString.safeParse(id)
 	const parsedDuration = banDurationSchema.safeParse(ban_duration)
 	if (!parsedId.success || !parsedDuration.success) {
-		return { error: { message: "Ungültige Eingabe" } }
+		const t = await getTranslations("admin")
+		return { error: { message: t("actions.invalidInput") } }
 	}
 	const { error } = await requireAdminFor(parsedId.data)
 	if (error) return { error }
@@ -138,15 +143,16 @@ export async function updateUser(
 ): Promise<ActionResult> {
 	const parsedId = uuidString.safeParse(id)
 	const parsed = updateUserSchema.safeParse(payload)
+	const t = await getTranslations("admin")
 	if (!parsedId.success || !parsed.success) {
-		return { error: { message: "Ungültige Eingabe" } }
+		return { error: { message: t("actions.invalidInput") } }
 	}
 	const { email, user_name } = parsed.data
 	if (!email && !user_name) {
 		return {}
 	}
 	if (user_name !== undefined && !user_name?.trim()) {
-		return { error: { message: "Der Name darf nicht leer sein" } }
+		return { error: { message: t("actions.nameEmpty") } }
 	}
 	const { error } = await requireAdminFor(parsedId.data)
 	if (error) return { error }
@@ -172,13 +178,16 @@ export async function changePassword(
 ): Promise<ActionResult> {
 	const parsedId = uuidString.safeParse(id)
 	const parsedPassword = passwordString.safeParse(password)
-	if (!parsedId.success) return { error: { message: "Ungültige Benutzer-ID" } }
+	const t = await getTranslations("admin")
+	if (!parsedId.success) {
+		return { error: { message: t("actions.invalidUserId") } }
+	}
 	if (!parsedPassword.success) {
 		return {
 			error: {
 				message: await firstZodError(
 					parsedPassword.error,
-					"Ungültiges Passwort"
+					t("actions.invalidPassword")
 				),
 			},
 		}
@@ -204,7 +213,10 @@ export async function newUser(input: {
 	if (!parsed.success) {
 		return {
 			error: {
-				message: await firstZodError(parsed.error, "Ungültige Eingabe"),
+				message: await firstZodError(
+					parsed.error,
+					(await getTranslations("admin"))("actions.invalidInput")
+				),
 			},
 		}
 	}
@@ -229,7 +241,8 @@ export async function changeBudget(
 	const parsedDepot = positiveId.safeParse(depot_id)
 	const parsedBudget = budgetSchema.safeParse(budget)
 	if (!parsedDepot.success || !parsedBudget.success) {
-		return { error: { message: "Ungültiges Budget oder Depot" } }
+		const t = await getTranslations("admin")
+		return { error: { message: t("actions.invalidBudgetOrDepot") } }
 	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
@@ -245,7 +258,10 @@ export async function changeBudget(
 
 export async function deleteDepot(depot_id: number): Promise<ActionResult> {
 	const parsedDepot = positiveId.safeParse(depot_id)
-	if (!parsedDepot.success) return { error: { message: "Ungültiges Depot" } }
+	if (!parsedDepot.success) {
+		const t = await getTranslations("admin")
+		return { error: { message: t("actions.invalidDepot") } }
+	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
 	return result(
@@ -266,7 +282,8 @@ export async function grantReward(
 	const parsedDepot = positiveId.safeParse(depot_id)
 	const parsedAmount = rewardAmountSchema.safeParse(amount)
 	if (!parsedDepot.success || !parsedAmount.success) {
-		return { error: { message: "Ungültiger Betrag oder Depot" } }
+		const t = await getTranslations("admin")
+		return { error: { message: t("actions.invalidAmountOrDepot") } }
 	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
@@ -292,7 +309,8 @@ export async function setAdminRole(
 	const parsedId = uuidString.safeParse(user_id)
 	const parsedAdmin = z.boolean().safeParse(admin)
 	if (!parsedId.success || !parsedAdmin.success) {
-		return { error: { message: "Ungültige Eingabe" } }
+		const t = await getTranslations("admin")
+		return { error: { message: t("actions.invalidInput") } }
 	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
@@ -317,7 +335,8 @@ export async function renameDepot(
 	const parsedDepot = positiveId.safeParse(depot_id)
 	const parsedName = depotNameSchema.safeParse(name)
 	if (!parsedDepot.success || !parsedName.success) {
-		return { error: { message: "Ungültiger Depotname (1–40 Zeichen)" } }
+		const t = await getTranslations("admin")
+		return { error: { message: t("actions.invalidDepotName") } }
 	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }

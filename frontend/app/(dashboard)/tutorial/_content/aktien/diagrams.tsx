@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useId, useMemo, useState } from "react"
 import {
 	CartesianGrid,
@@ -11,10 +12,32 @@ import {
 } from "recharts"
 import type { OverlayKey } from "@/lib/data/overlays"
 import { BENCHMARKS, MOVING_AVERAGES, OVERLAY_COLOR } from "@/lib/data/overlays"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 
-const nf = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 })
-const fmt = (n: number) => nf.format(n)
+/** At most one decimal in the active locale ("1,5" / "1.5"). */
+function useFmt() {
+	const { fmtDecimal } = useFormatters()
+	return (n: number) => fmtDecimal(n) ?? ""
+}
+
+/** Percent value (0-100) in the active locale ("12 %" / "12%"). */
+function usePct() {
+	const { fmtPercent } = useFormatters()
+	return (n: number) => fmtPercent(n / 100) ?? ""
+}
+
+/** Whole-euro amount, e.g. "100 €" / "€100". */
+function useEuro() {
+	const { compactMoneyString } = useFormatters()
+	return (n: number) => compactMoneyString(n, "EUR") ?? ""
+}
+
+/** Amount in millions of euros, e.g. "100 Mio. €" / "€100M". */
+function useMillions() {
+	const { compactMoneyString } = useFormatters()
+	return (n: number) => compactMoneyString(n * 1e6, "EUR") ?? ""
+}
 
 function Panel({ children }: { children: React.ReactNode }) {
 	return (
@@ -39,19 +62,17 @@ interface RangeProps {
 	min: number
 	max: number
 	step: number
-	unit: string
+	format: (v: number) => string
 	onChange: (v: number) => void
 }
 
-function Range({ label, value, min, max, step, unit, onChange }: RangeProps) {
+function Range({ label, value, min, max, step, format, onChange }: RangeProps) {
 	const id = useId()
 	return (
 		<div className="flex flex-col gap-1">
 			<label htmlFor={id} className="flex justify-between gap-2">
 				<span>{label}</span>
-				<span className="font-semibold tabular-nums">
-					{fmt(value)} {unit}
-				</span>
+				<span className="font-semibold tabular-nums">{format(value)}</span>
 			</label>
 			<input
 				id={id}
@@ -67,9 +88,12 @@ function Range({ label, value, min, max, step, unit, onChange }: RangeProps) {
 	)
 }
 
-/* ---------- Lektion 1: Gewinnmarge ---------- */
+/* ---------- Lesson 1: profit margin ---------- */
 
 export function MarginExplorer() {
+	const t = useTranslations("tutorial_aktien.margin")
+	const pct = usePct()
+	const mio = useMillions()
 	const [revenue, setRevenue] = useState(100)
 	const [profit, setProfit] = useState(12)
 	const p = Math.min(profit, revenue)
@@ -77,21 +101,21 @@ export function MarginExplorer() {
 	return (
 		<Panel>
 			<Range
-				label="Umsatz"
+				label={t("revenue")}
 				value={revenue}
 				min={20}
 				max={200}
 				step={5}
-				unit="Mio. €"
+				format={mio}
 				onChange={setRevenue}
 			/>
 			<Range
-				label="Gewinn"
+				label={t("profit")}
 				value={p}
 				min={0}
 				max={60}
 				step={1}
-				unit="Mio. €"
+				format={mio}
 				onChange={setProfit}
 			/>
 			<div className="h-6 w-full overflow-hidden rounded-full bg-muted">
@@ -101,57 +125,56 @@ export function MarginExplorer() {
 				/>
 			</div>
 			<div className="grid grid-cols-2 gap-2">
-				<Stat label="Gewinnmarge" value={`${fmt(margin)} %`} />
-				<Stat label="Kosten" value={`${fmt(revenue - p)} Mio. €`} />
+				<Stat label={t("margin")} value={pct(margin)} />
+				<Stat label={t("costs")} value={mio(revenue - p)} />
 			</div>
 		</Panel>
 	)
 }
 
-/* ---------- Lektion 2: KGV-Rechner ---------- */
+/* ---------- Lesson 2: P/E calculator ---------- */
 
 export function KgvCalculator() {
+	const t = useTranslations("tutorial_aktien.kgv")
+	const fmt = useFmt()
+	const pct = usePct()
+	const euro = useEuro()
 	const [price, setPrice] = useState(100)
 	const [eps, setEps] = useState(5)
 	const kgv = price / eps
-	const label =
-		kgv < 12
-			? "eher günstig bewertet"
-			: kgv < 25
-				? "durchschnittlich bewertet"
-				: "eher teuer bewertet"
+	const label = t(kgv < 12 ? "cheap" : kgv < 25 ? "average" : "expensive")
 	return (
 		<Panel>
 			<Range
-				label="Aktienkurs"
+				label={t("price")}
 				value={price}
 				min={20}
 				max={300}
 				step={5}
-				unit="€"
+				format={euro}
 				onChange={setPrice}
 			/>
 			<Range
-				label="Gewinn je Aktie"
+				label={t("eps")}
 				value={eps}
 				min={1}
 				max={15}
 				step={0.5}
-				unit="€"
+				format={euro}
 				onChange={setEps}
 			/>
 			<div className="grid grid-cols-2 gap-2">
-				<Stat label="KGV" value={fmt(kgv)} />
-				<Stat label="Gewinnrendite" value={`${fmt((eps / price) * 100)} %`} />
+				<Stat label={t("pe")} value={fmt(kgv)} />
+				<Stat label={t("earningsYield")} value={pct((eps / price) * 100)} />
 			</div>
 			<p className="text-muted-foreground">
-				Du zahlst {fmt(kgv)} Jahresgewinne für die Aktie: {label}.
+				{t("summary", { years: fmt(kgv), label })}
 			</p>
 		</Panel>
 	)
 }
 
-/* ---------- Beispielkurse (deterministisch) ---------- */
+/* ---------- Sample prices (deterministic) ---------- */
 
 function series(
 	n: number,
@@ -191,9 +214,12 @@ const AXIS = {
 	axisLine: false,
 } as const
 
-/* ---------- Lektion 3: Volatilität ---------- */
+/* ---------- Lesson 3: volatility ---------- */
 
 export function VolatilityCompare() {
+	const t = useTranslations("tutorial_aktien.volatility")
+	const fmt = useFmt()
+	const pct = usePct()
 	const data = useMemo(() => {
 		const calm = series(120, 100, 0.0005, 0.35, 1)
 		const wild = series(120, 100, 0.0005, 1.6, 2)
@@ -232,20 +258,19 @@ export function VolatilityCompare() {
 				</ResponsiveContainer>
 			</div>
 			<div className="grid grid-cols-2 gap-2">
-				<Stat label="Ruhige Aktie (blau)" value={`${fmt(data.calmVol)} %`} />
-				<Stat label="Wilde Aktie (rot)" value={`${fmt(data.wildVol)} %`} />
+				<Stat label={t("calm")} value={pct(data.calmVol)} />
+				<Stat label={t("wild")} value={pct(data.wildVol)} />
 			</div>
-			<p className="text-muted-foreground">
-				Beispieldaten, nicht echt. Beide Aktien starten bei 100 und haben
-				ähnlichen Trend, aber sehr verschiedene Volatilität.
-			</p>
+			<p className="text-muted-foreground">{t("note")}</p>
 		</Panel>
 	)
 }
 
-/* ---------- Lektion 3: Beta ---------- */
+/* ---------- Lesson 3: Beta ---------- */
 
 export function BetaExplorer() {
+	const t = useTranslations("tutorial_aktien.beta")
+	const fmt = useFmt()
 	const [beta, setBeta] = useState(1.5)
 	const rows = useMemo(() => {
 		const market = [0, 2, -1, 3, -2, 4, -3, 2, 1, -4, 3, 0]
@@ -260,12 +285,12 @@ export function BetaExplorer() {
 	return (
 		<Panel>
 			<Range
-				label="Beta der Aktie"
+				label={t("label")}
 				value={beta}
 				min={0.3}
 				max={2}
 				step={0.1}
-				unit=""
+				format={fmt}
 				onChange={setBeta}
 			/>
 			<div className="h-44 w-full">
@@ -295,17 +320,17 @@ export function BetaExplorer() {
 					</LineChart>
 				</ResponsiveContainer>
 			</div>
-			<p className="text-muted-foreground">
-				Gestrichelt: Gesamtmarkt. Orange: Aktie. Bei Beta {fmt(beta)} bewegt sie
-				sich etwa {fmt(beta)}-mal so stark wie der Markt.
-			</p>
+			<p className="text-muted-foreground">{t("note", { beta: fmt(beta) })}</p>
 		</Panel>
 	)
 }
 
-/* ---------- Lektion 3: 52-Wochen-Spanne ---------- */
+/* ---------- Lesson 3: 52-week range ---------- */
 
 export function RangeBar() {
+	const t = useTranslations("tutorial_aktien.rangeBar")
+	const pct = usePct()
+	const euro = useEuro()
 	const [pos, setPos] = useState(70)
 	const low = 80
 	const high = 140
@@ -313,12 +338,12 @@ export function RangeBar() {
 	return (
 		<Panel>
 			<Range
-				label="Aktueller Kurs"
+				label={t("price")}
 				value={price}
 				min={low}
 				max={high}
 				step={1}
-				unit="€"
+				format={euro}
 				onChange={v => setPos(((v - low) / (high - low)) * 100)}
 			/>
 			<div className="relative h-2 rounded-full bg-muted">
@@ -328,20 +353,23 @@ export function RangeBar() {
 				/>
 			</div>
 			<div className="flex justify-between text-xs text-muted-foreground">
-				<span>Tief {low} €</span>
-				<span>Hoch {high} €</span>
+				<span>{t("low", { value: euro(low) })}</span>
+				<span>{t("high", { value: euro(high) })}</span>
 			</div>
 			<p className="text-muted-foreground">
-				Der Kurs liegt {fmt(pos)} % der Spanne über dem Jahrestief und{" "}
-				{fmt(((high - price) / high) * 100)} % unter dem Jahreshoch.
+				{t("note", {
+					above: pct(pos),
+					below: pct(((high - price) / high) * 100),
+				})}
 			</p>
 		</Panel>
 	)
 }
 
-/* ---------- Lektion 4: Candlestick ---------- */
+/* ---------- Lesson 4: Candlestick ---------- */
 
 export function CandleAnatomy() {
+	const t = useTranslations("tutorial_aktien.candle")
 	const [bull, setBull] = useState(true)
 	const open = bull ? 40 : 80
 	const close = bull ? 80 : 40
@@ -349,12 +377,12 @@ export function CandleAnatomy() {
 	const low = 25
 	const y = (v: number) => 110 - v
 	const color = bull ? "var(--overlay-6)" : "var(--overlay-5)"
-	const labels: [number, string][] = [
-		[high, "Höchstkurs"],
-		[open, "Eröffnung"],
-		[close, "Schlusskurs"],
-		[low, "Tiefstkurs"],
-	]
+	const labels = [
+		[high, "high"],
+		[open, "open"],
+		[close, "close"],
+		[low, "low"],
+	] as const
 	return (
 		<Panel>
 			<div className="flex gap-2">
@@ -370,7 +398,7 @@ export function CandleAnatomy() {
 								: "border-border text-muted-foreground"
 						)}
 					>
-						{b ? "Kurs gestiegen" : "Kurs gefallen"}
+						{t(b ? "up" : "down")}
 					</button>
 				))}
 			</div>
@@ -378,7 +406,7 @@ export function CandleAnatomy() {
 				viewBox="0 0 300 120"
 				className="h-40 w-full"
 				role="img"
-				aria-label="Aufbau einer Kerze: Docht, Körper, Eröffnung, Schluss"
+				aria-label={t("aria")}
 			>
 				<line
 					x1="100"
@@ -396,8 +424,8 @@ export function CandleAnatomy() {
 					fill={color}
 					rx="2"
 				/>
-				{labels.map(([v, t]) => (
-					<g key={t}>
+				{labels.map(([v, k]) => (
+					<g key={k}>
 						<line
 							x1="120"
 							x2="160"
@@ -407,22 +435,19 @@ export function CandleAnatomy() {
 							strokeDasharray="3 3"
 						/>
 						<text x="166" y={y(v) + 4} fontSize="12" fill="var(--foreground)">
-							{t}
+							{t(k)}
 						</text>
 					</g>
 				))}
 			</svg>
 			<p className="text-muted-foreground">
-				{bull
-					? "Grün: Der Schlusskurs liegt über dem Eröffnungskurs."
-					: "Rot: Der Schlusskurs liegt unter dem Eröffnungskurs."}{" "}
-				Der Körper zeigt Eröffnung bis Schluss, die Dochte Hoch und Tief.
+				{t(bull ? "noteUp" : "noteDown")} {t("noteBody")}
 			</p>
 		</Panel>
 	)
 }
 
-/* ---------- Lektion 4: Overlays ---------- */
+/* ---------- Lesson 4: Overlays ---------- */
 
 const N = 320
 
@@ -433,6 +458,9 @@ function sma(xs: number[], w: number): (number | null)[] {
 }
 
 export function OverlayDemo() {
+	const t = useTranslations("tutorial_aktien.overlay")
+	const tOverlay = useTranslations("asset.chart.overlays")
+	const fmt = useFmt()
 	const [active, setActive] = useState<OverlayKey[]>(["ma100"])
 	const rows = useMemo(() => {
 		const asset = series(N, 100, 0.0006, 0.9, 4)
@@ -478,7 +506,7 @@ export function OverlayDemo() {
 							className="size-2 rounded-full"
 							style={{ background: OVERLAY_COLOR[c.key] }}
 						/>
-						{c.label}
+						{tOverlay(c.key)}
 					</button>
 				))}
 			</div>
@@ -514,10 +542,7 @@ export function OverlayDemo() {
 					</LineChart>
 				</ResponsiveContainer>
 			</div>
-			<p className="text-muted-foreground">
-				Schwarz/weiß: Beispielaktie. Alle Linien starten bei 100, so siehst du,
-				wer besser lief. Beispieldaten, nicht echt.
-			</p>
+			<p className="text-muted-foreground">{t("note")}</p>
 		</Panel>
 	)
 }

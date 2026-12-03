@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { DataTableCard } from "@/components/data_table_card"
@@ -26,13 +27,9 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table"
-import { dayFormat, numberFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import type { ScenarioStatus } from "../../scenarios/_lib/scenario_types"
-import {
-	SCENARIO_CONFIRM,
-	type ScenarioAction,
-	STATUS_LABEL,
-} from "./_lib/admin_constants"
+import { type ScenarioAction, STATUSES } from "./_lib/admin_constants"
 import {
 	archiveScenario,
 	deleteScenario,
@@ -52,14 +49,16 @@ export interface ScenarioTableRow {
 
 type Action = ScenarioAction
 
-const SUCCESS: Record<Action, string> = {
-	publish: "Veröffentlicht.",
-	archive: "Archiviert.",
-	unarchive: "Als Entwurf wiederhergestellt.",
-	delete: "Gelöscht.",
-}
+const SUCCESS_KEY = {
+	publish: "published",
+	archive: "archived",
+	unarchive: "unarchived",
+	delete: "deleted",
+} as const
 
 export function ScenariosTable({ data }: { data: ScenarioTableRow[] }) {
+	const t = useTranslations("scenarios.admin")
+	const { dayFormat, numberFormat } = useFormatters()
 	const router = useRouter()
 	const [query, setQuery] = useState("")
 	const [status, setStatus] = useState<ScenarioStatus | "all">("all")
@@ -93,7 +92,7 @@ export function ScenariosTable({ data }: { data: ScenarioTableRow[] }) {
 				toast.error(error)
 				return
 			}
-			toast.success(SUCCESS[action])
+			toast.success(t(`toast.${SUCCESS_KEY[action]}`))
 			router.refresh()
 		})
 	}
@@ -105,60 +104,64 @@ export function ScenariosTable({ data }: { data: ScenarioTableRow[] }) {
 				toast.error(error)
 				return
 			}
-			toast.success("Kopie als Entwurf angelegt.")
+			toast.success(t("toast.copied"))
 			router.push(`/admin/scenarios/${res.id}`)
 		})
 	}
 
 	return (
 		<DataTableCard
-			title="Szenarien"
+			title={t("table.title")}
 			action={
 				<Link href="/admin/scenarios/new" className={buttonVariants()}>
-					Neues Szenario
+					{t("table.new")}
 				</Link>
 			}
 			search={{
 				value: query,
 				onChange: setQuery,
-				placeholder: "Titel oder Symbol suchen",
-				label: "Szenarien suchen",
+				placeholder: t("table.searchPlaceholder"),
+				label: t("table.searchLabel"),
 			}}
 			toolbar={
 				<NativeSelect
-					aria-label="Status filtern"
+					aria-label={t("table.filterStatus")}
 					value={status}
 					onChange={e => setStatus(e.target.value as ScenarioStatus | "all")}
 				>
-					<NativeSelectOption value="all">Alle Status</NativeSelectOption>
-					{(Object.keys(STATUS_LABEL) as ScenarioStatus[]).map(k => (
+					<NativeSelectOption value="all">
+						{t("table.allStatus")}
+					</NativeSelectOption>
+					{STATUSES.map(k => (
 						<NativeSelectOption key={k} value={k}>
-							{STATUS_LABEL[k]}
+							{t(`status.${k}`)}
 						</NativeSelectOption>
 					))}
 				</NativeSelect>
 			}
 			isEmpty={rows.length === 0}
-			empty={
-				data.length === 0
-					? "Noch keine Szenarien."
-					: "Keine Szenarien gefunden."
-			}
+			empty={data.length === 0 ? t("table.none") : t("table.noMatch")}
 			overlays={
 				<SimpleAlertDialog
 					open={pending !== null}
 					onOpenChange={o => !o && setPending(null)}
-					title={pending ? SCENARIO_CONFIRM[pending.action].title : null}
+					title={pending ? t(`confirm.${pending.action}.title`) : null}
 					description={
 						pending
-							? `${pending.row.title}: ${SCENARIO_CONFIRM[pending.action].description(pending.row.runs)}`
+							? `${pending.row.title}: ${
+									pending.action === "delete" && pending.row.runs > 0
+										? t("confirm.delete.descriptionRuns", {
+												runs: pending.row.runs,
+											})
+										: t(`confirm.${pending.action}.description`)
+								}`
 							: null
 					}
-					cancel="Abbrechen"
+					cancel={t("table.cancel")}
 					destructive={
 						pending?.action === "delete" || pending?.action === "archive"
 					}
-					confirm={pending ? SCENARIO_CONFIRM[pending.action].confirm : ""}
+					confirm={pending ? t(`confirm.${pending.action}.confirm`) : ""}
 					onConfirm={() => {
 						if (pending) runAction(pending.action, pending.row)
 					}}
@@ -168,10 +171,10 @@ export function ScenariosTable({ data }: { data: ScenarioTableRow[] }) {
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Titel</TableHead>
-						<TableHead>Status</TableHead>
-						<TableHead className="text-right">Durchläufe</TableHead>
-						<TableHead>Aktualisiert</TableHead>
+						<TableHead>{t("table.colTitle")}</TableHead>
+						<TableHead>{t("table.colStatus")}</TableHead>
+						<TableHead className="text-right">{t("table.colRuns")}</TableHead>
+						<TableHead>{t("table.colUpdated")}</TableHead>
 						<TableHead className="w-10" />
 					</TableRow>
 				</TableHeader>
@@ -195,7 +198,7 @@ export function ScenariosTable({ data }: { data: ScenarioTableRow[] }) {
 								<Badge
 									variant={s.status === "published" ? "default" : "outline"}
 								>
-									{STATUS_LABEL[s.status]}
+									{t(`status.${s.status}`)}
 								</Badge>
 							</TableCell>
 							<TableCell className="text-right tabular-nums">
@@ -208,36 +211,36 @@ export function ScenariosTable({ data }: { data: ScenarioTableRow[] }) {
 								<RowActions
 									items={[
 										{
-											label: "Bearbeiten",
+											label: t("table.edit"),
 											icon: Pencil,
 											href: `/admin/scenarios/${s.id}`,
 										},
 										{
-											label: "Duplizieren",
+											label: t("table.duplicate"),
 											icon: Copy,
 											onSelect: () => duplicate(s),
 										},
 										{
-											label: "Veröffentlichen",
+											label: t("table.publish"),
 											icon: Rocket,
 											hidden: s.status !== "draft",
 											onSelect: () => setPending({ action: "publish", row: s }),
 										},
 										{
-											label: "Archivieren",
+											label: t("table.archive"),
 											icon: Archive,
 											hidden: s.status === "archived",
 											onSelect: () => setPending({ action: "archive", row: s }),
 										},
 										{
-											label: "Wiederherstellen als Entwurf",
+											label: t("table.restore"),
 											icon: ArchiveRestore,
 											hidden: s.status !== "archived" || s.runs > 0,
 											onSelect: () =>
 												setPending({ action: "unarchive", row: s }),
 										},
 										{
-											label: "Löschen",
+											label: t("table.delete"),
 											icon: Trash2,
 											destructive: true,
 											separatorBefore: true,

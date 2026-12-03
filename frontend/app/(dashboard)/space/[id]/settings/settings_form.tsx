@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
@@ -29,6 +30,7 @@ export function SettingsForm({
 	archived: boolean
 	initial: SpaceSettingsDraft
 }) {
+	const t = useTranslations("space.settings.form")
 	const [draft, setDraft] = useState(initial)
 	const [pending, startTransition] = useTransition()
 	const router = useRouter()
@@ -47,7 +49,7 @@ export function SettingsForm({
 			})
 			if (error) toast.error(error.message)
 			else {
-				toast.success("Einstellungen gespeichert")
+				toast.success(t("saved"))
 				router.refresh()
 			}
 		})
@@ -56,10 +58,9 @@ export function SettingsForm({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Einstellungen</CardTitle>
+				<CardTitle>{t("title")}</CardTitle>
 				<CardDescription>
-					Änderungen an den E-Mail-Domains entfernen keine bestehenden
-					Mitglieder.
+					{t("description")}
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
@@ -89,7 +90,7 @@ export function SettingsForm({
 			</CardContent>
 			<CardFooter className="justify-end">
 				<Button disabled={archived || pending || !valid} onClick={save}>
-					{pending ? "Wird gespeichert …" : "Speichern"}
+					{pending ? t("saving") : t("save")}
 				</Button>
 			</CardFooter>
 		</Card>

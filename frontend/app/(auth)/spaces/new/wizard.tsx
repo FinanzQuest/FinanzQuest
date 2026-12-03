@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -13,7 +14,6 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { asset_type_display } from "@/lib/util"
 import { AssetListSlide } from "./_components/asset_list_slide"
 import { AssetTypesSlide } from "./_components/asset_types_slide"
 import { DomainsSlide } from "./_components/domains_slide"
@@ -27,18 +27,19 @@ import { EMPTY_DRAFT, type SpaceSettingsDraft } from "./_components/types"
 import { createSpace, getSetupState, type SetupState } from "./actions"
 
 const NEXT = "/spaces/new"
-const TITLES = [
-	"Account",
-	"Name",
-	"E-Mail-Domains",
-	"Anlageklassen",
-	"Wertpapierliste",
-	"Zusammenfassung",
-	"Fertig",
-]
+const STEP_KEYS = [
+	"account",
+	"name",
+	"domains",
+	"assetTypes",
+	"assetList",
+	"summary",
+	"done",
+] as const
 const LAST_INPUT = 5
 
 export function Wizard() {
+	const t = useTranslations("auth.spaces.wizard")
 	const [token, setToken] = useState<string | null>(null)
 	const [loaded, setLoaded] = useState(false)
 	const [state, setState] = useState<SetupState | null>(null)
@@ -50,8 +51,8 @@ export function Wizard() {
 	} | null>(null)
 	const [pending, startTransition] = useTransition()
 
-	const refresh = useCallback((t: string) => {
-		getSetupState(t).then(setState)
+	const refresh = useCallback((key: string) => {
+		getSetupState(key).then(setState)
 	}, [])
 
 	useEffect(() => {
@@ -65,10 +66,10 @@ export function Wizard() {
 				window.location.pathname + window.location.search
 			)
 		}
-		const t = readPendingKey()
-		setToken(t)
+		const stored = readPendingKey()
+		setToken(stored)
 		setLoaded(true)
-		if (t) refresh(t)
+		if (stored) refresh(stored)
 	}, [refresh])
 
 	function patch(p: Partial<SpaceSettingsDraft>) {
@@ -115,9 +116,7 @@ export function Wizard() {
 		return (
 			<Shell step={6}>
 				<CardContent className="flex flex-col gap-3">
-					<p className="text-sm text-muted-foreground">
-						Teile diesen Link mit deinen Schülerinnen und Schülern.
-					</p>
+					<p className="text-sm text-muted-foreground">{t("shareLink")}</p>
 					<code className="rounded-md bg-muted p-2 text-sm break-all">
 						{link}
 					</code>
@@ -126,11 +125,11 @@ export function Wizard() {
 						onClick={() => {
 							navigator.clipboard
 								.writeText(link)
-								.then(() => toast.success("Link kopiert"))
-								.catch(() => toast.error("Kopieren nicht möglich"))
+								.then(() => toast.success(t("linkCopied")))
+								.catch(() => toast.error(t("copyFailed")))
 						}}
 					>
-						Link kopieren
+						{t("copyLink")}
 					</Button>
 				</CardContent>
 				<CardFooter>
@@ -138,7 +137,7 @@ export function Wizard() {
 						className="w-full"
 						render={<Link href={`/space/${created.spaceId}`} />}
 					>
-						Zum Space-Dashboard
+						{t("toDashboard")}
 					</Button>
 				</CardFooter>
 			</Shell>
@@ -151,13 +150,10 @@ export function Wizard() {
 				<CardContent className="flex flex-col gap-2">
 					<p className="font-medium text-destructive">
 						{!token
-							? "Kein Schlüssel gefunden."
-							: `Schlüssel ungültig/abgelaufen. ${state?.keyError ?? ""}`}
+							? t("noKey")
+							: t("keyInvalid", { detail: state?.keyError ?? "" })}
 					</p>
-					<p className="text-sm text-muted-foreground">
-						Öffne den Einrichtungslink, den du erhalten hast, erneut oder
-						fordere einen neuen Schlüssel an.
-					</p>
+					<p className="text-sm text-muted-foreground">{t("keyHint")}</p>
 				</CardContent>
 			</Shell>
 		)
@@ -200,15 +196,15 @@ export function Wizard() {
 					disabled={step === 0 || pending}
 					onClick={() => setStep(s => s - 1)}
 				>
-					Zurück
+					{t("back")}
 				</Button>
 				{step < LAST_INPUT ? (
 					<Button disabled={!canNext} onClick={() => setStep(s => s + 1)}>
-						Weiter
+						{t("next")}
 					</Button>
 				) : (
 					<Button disabled={pending || !accountOk} onClick={submit}>
-						{pending ? "Wird erstellt …" : "Space erstellen"}
+						{pending ? t("creating") : t("create")}
 					</Button>
 				)}
 			</CardFooter>
@@ -223,14 +219,15 @@ function Shell({
 	step: number
 	children: React.ReactNode
 }) {
+	const t = useTranslations("auth.spaces.wizard")
 	return (
 		<Card className="w-full max-w-lg shadow-2xl">
 			<CardHeader>
-				<Progress value={(step / (TITLES.length - 1)) * 100} />
+				<Progress value={(step / (STEP_KEYS.length - 1)) * 100} />
 				<CardTitle>
-					{step + 1}/{TITLES.length} · {TITLES[step]}
+					{step + 1}/{STEP_KEYS.length} · {t(`steps.${STEP_KEYS[step]}`)}
 				</CardTitle>
-				<CardDescription>Neuen Space einrichten</CardDescription>
+				<CardDescription>{t("subtitle")}</CardDescription>
 			</CardHeader>
 			{children}
 		</Card>
@@ -244,20 +241,22 @@ function AccountSlide({
 	state: SetupState | null
 	onRecheck: () => void
 }) {
-	if (!state) return <p className="text-sm text-muted-foreground">Lädt …</p>
+	const t = useTranslations("auth.spaces.wizard")
+	if (!state) {
+		return <p className="text-sm text-muted-foreground">{t("loading")}</p>
+	}
 	if (!state.loggedIn) {
 		return (
 			<>
-				<p className="text-sm text-muted-foreground">
-					Zum Erstellen eines Spaces brauchst du einen Account. Dein Schlüssel
-					bleibt in diesem Tab gespeichert.
-				</p>
-				<Button render={<Link href={`/login?next=${NEXT}`} />}>Anmelden</Button>
+				<p className="text-sm text-muted-foreground">{t("needAccount")}</p>
+				<Button render={<Link href={`/login?next=${NEXT}`} />}>
+					{t("login")}
+				</Button>
 				<Button
 					variant="outline"
 					render={<Link href={`/signup?next=${NEXT}`} />}
 				>
-					Registrieren
+					{t("signup")}
 				</Button>
 			</>
 		)
@@ -265,12 +264,9 @@ function AccountSlide({
 	if (state.guest) {
 		return (
 			<>
-				<p className="text-sm text-muted-foreground">
-					Du bist als Gast angemeldet. Registriere dich, um einen Space zu
-					erstellen. Dein Fortschritt bleibt erhalten.
-				</p>
+				<p className="text-sm text-muted-foreground">{t("guestBody")}</p>
 				<Button render={<Link href={`/signup?next=${NEXT}`} />}>
-					Account erstellen
+					{t("createAccount")}
 				</Button>
 			</>
 		)
@@ -279,37 +275,41 @@ function AccountSlide({
 		return (
 			<>
 				<p className="text-sm text-muted-foreground">
-					Bitte bestätige zuerst deine E-Mail-Adresse
-					{state.email ? ` (${state.email})` : ""}. Öffne danach diese Seite
-					erneut oder prüfe den Status.
+					{state.email
+						? t("confirmBodyWithEmail", { email: state.email })
+						: t("confirmBody")}
 				</p>
 				<Button variant="outline" onClick={onRecheck}>
-					Erneut prüfen
+					{t("recheck")}
 				</Button>
 			</>
 		)
 	}
 	return (
 		<p className="text-sm">
-			Angemeldet als <span className="font-medium">{state.email}</span>.
+			{t.rich("signedInAs", {
+				email: state.email ?? "",
+				b: chunks => <span className="font-medium">{chunks}</span>,
+			})}
 		</p>
 	)
 }
 
 function Review({ draft }: { draft: SpaceSettingsDraft }) {
+	const t = useTranslations("auth.spaces.wizard.review")
+	const tt = useTranslations("asset.types")
 	const rows: [string, string][] = [
-		["Name", draft.name.trim()],
+		[t("name"), draft.name.trim()],
 		[
-			"E-Mail-Domains",
-			draft.domains.length ? draft.domains.join(", ") : "alle erlaubt",
+			t("domains"),
+			draft.domains.length ? draft.domains.join(", ") : t("domainsAll"),
 		],
+		[t("assetTypes"), draft.assetTypes.map(type => tt(type)).join(", ")],
 		[
-			"Anlageklassen",
-			draft.assetTypes.map(t => asset_type_display(t) ?? t).join(", "),
-		],
-		[
-			draft.listMode === "allowlist" ? "Erlaubnisliste" : "Sperrliste",
-			draft.assets.length ? draft.assets.map(a => a.symbol).join(", ") : "leer",
+			draft.listMode === "allowlist" ? t("allowlist") : t("blocklist"),
+			draft.assets.length
+				? draft.assets.map(a => a.symbol).join(", ")
+				: t("listEmpty"),
 		],
 	]
 	return (

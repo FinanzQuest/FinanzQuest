@@ -1,8 +1,9 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { dayFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 import type { ScenarioDay, ScenarioEvent } from "../_lib/scenario_types"
 import { eventDayIndex } from "./replay_chart"
@@ -20,6 +21,14 @@ export function NewsFeed({
 	days: ScenarioDay[]
 	className?: string
 }) {
+	const t = useTranslations("scenarios.news")
+	const { dayFormat, relativeDayLabel } = useFormatters()
+	// the scenario's "today" is not the real today: label it relative to the
+	// last replayed day
+	const lastDay = days.at(-1)
+	const todayLabel = lastDay
+		? relativeDayLabel(new Date(lastDay.tstamp), new Date(lastDay.tstamp))
+		: ""
 	const today = days.at(-1)?.day_index
 	const sorted = [...events].sort(
 		(a, b) => b.event_date.localeCompare(a.event_date) || b.id - a.id
@@ -27,11 +36,9 @@ export function NewsFeed({
 	return (
 		<Card className={className}>
 			<CardContent className="flex min-h-0 flex-col gap-3">
-				<h2 className="font-semibold">Nachrichten</h2>
+				<h2 className="font-semibold">{t("title")}</h2>
 				{sorted.length === 0 ? (
-					<p className="text-sm text-muted-foreground">
-						Noch keine Nachrichten. Sie erscheinen, sobald sie passieren.
-					</p>
+					<p className="text-sm text-muted-foreground">{t("empty")}</p>
 				) : (
 					<ul className="flex min-h-0 flex-col gap-2 overflow-y-auto">
 						{sorted.map(ev => {
@@ -49,7 +56,7 @@ export function NewsFeed({
 								>
 									<div className="mb-1 flex items-center gap-2 text-xs">
 										<span>{dayFormat.format(new Date(ev.event_date))}</span>
-										{isToday && <Badge>Heute</Badge>}
+										{isToday && <Badge>{todayLabel}</Badge>}
 									</div>
 									<div
 										className={cn(

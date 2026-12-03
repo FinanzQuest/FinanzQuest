@@ -4,6 +4,7 @@ import {
 	CandlestickChart as CandleStickIcon,
 	LineChart as LinechartIcon,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { type ComponentPropsWithoutRef, useMemo, useState } from "react"
 
 import type { PlainPrice } from "@/database/custom_types"
@@ -52,6 +53,7 @@ export default function StockChartContainer({
 	previousClose,
 	trades = [],
 }: props) {
+	const t = useTranslations("asset.chart")
 	const [showTrades, setShowTrades] = useState(true)
 	const hasIntraday = pricesIntraday1d.length > 0
 	const [selectedIntervall, setSelectedIntervall] = useState<number>(7)
@@ -205,7 +207,7 @@ export default function StockChartContainer({
 						aria-pressed={showTrades}
 						onClick={() => setShowTrades(v => !v)}
 					>
-						Käufe/Verkäufe
+						{t("trades")}
 					</Button>
 				),
 			]}

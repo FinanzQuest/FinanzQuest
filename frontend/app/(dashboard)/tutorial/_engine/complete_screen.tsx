@@ -1,12 +1,12 @@
 "use client"
 
 import { Crown, Flame, Sparkles, Trophy, Wallet } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { playSound } from "@/lib/sounds"
-import { numberFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 import { completeLesson } from "./actions"
 import type { CompleteResult } from "./types"
@@ -28,6 +28,8 @@ export function CompleteScreen({
 	nextHref,
 	onRetry,
 }: Props) {
+	const t = useTranslations("tutorial.complete")
+	const { currencyFormat, numberFormat } = useFormatters()
 	const [result, setResult] = useState<CompleteResult | null>(null)
 	const [error, setError] = useState<string | null>(null)
 	const sent = useRef(false)
@@ -63,18 +65,19 @@ export function CompleteScreen({
 			</div>
 			<div className={pop("delay-150")}>
 				<h1 className="text-3xl font-bold">
-					{result && !result.passed ? "Fast geschafft" : "Lektion geschafft!"}
+					{result && !result.passed ? t("almostThere") : t("done")}
 				</h1>
 				<p className="mt-1 text-muted-foreground">
-					{numberFormat.format(Math.round(score * 100))} % beim ersten Versuch
-					richtig
+					{t("firstTryScore", {
+						percent: numberFormat.format(Math.round(score * 100)),
+					})}
 				</p>
 			</div>
 
 			{error && <p className="text-sm text-loss">{error}</p>}
 			{!result && !error && (
 				<p className="text-sm text-muted-foreground">
-					Ergebnis wird gespeichert …
+					{t("saving")}
 				</p>
 			)}
 
@@ -82,8 +85,7 @@ export function CompleteScreen({
 				<>
 					{!result.passed && (
 						<p className="rounded-2xl border bg-card p-4 text-sm">
-							Für diesen Checkpoint brauchst du mehr richtige Antworten. Versuch
-							es gleich noch einmal.
+							{t("needMore")}
 						</p>
 					)}
 					<div
@@ -91,13 +93,13 @@ export function CompleteScreen({
 					>
 						<Stat
 							icon={<Sparkles className="size-5" />}
-							label="XP"
+							label={t("xp")}
 							value={`+${numberFormat.format(result.xpAwarded)}`}
 						/>
 						<Stat
 							icon={<Flame className="size-5" />}
-							label="Serie"
-							value={`${result.streak} Tage`}
+							label={t("streak")}
+							value={t("streakDays", { count: result.streak })}
 						/>
 						<div className="flex flex-col items-center gap-1 rounded-2xl border bg-card p-3">
 							<div className="flex">
@@ -115,7 +117,7 @@ export function CompleteScreen({
 								))}
 							</div>
 							<span className="text-xs text-muted-foreground">
-								Meisterschaft
+								{t("mastery")}
 							</span>
 						</div>
 					</div>
@@ -129,8 +131,10 @@ export function CompleteScreen({
 						>
 							<Wallet className="size-5 shrink-0 text-win" />
 							<span>
-								<b>{currencyFormat.format(result.virtualCashAwarded)}</b>{" "}
-								virtuelles Guthaben wurden deinem Depot gutgeschrieben.
+								{t.rich("rewardCredited", {
+									amount: currencyFormat.format(result.virtualCashAwarded),
+									b: chunks => <b>{chunks}</b>,
+								})}
 							</span>
 						</div>
 					)}
@@ -142,10 +146,7 @@ export function CompleteScreen({
 							)}
 						>
 							<Wallet className="size-5 shrink-0 text-muted-foreground" />
-							<span>
-								Du hast kein Depot ausgewählt. Dein virtuelles Guthaben wird
-								später gutgeschrieben, sobald du ein Depot gewählt hast.
-							</span>
+							<span>{t("rewardPending")}</span>
 						</div>
 					)}
 				</>
@@ -159,7 +160,7 @@ export function CompleteScreen({
 						render={<Link href={nextHref} />}
 						nativeButton={false}
 					>
-						Nächste Lektion
+						{t("nextLesson")}
 					</Button>
 				) : null}
 				<Button
@@ -169,7 +170,7 @@ export function CompleteScreen({
 					render={<Link href="/tutorial" />}
 					nativeButton={false}
 				>
-					Zur Übersicht
+					{t("toOverview")}
 				</Button>
 				{(error || (result && !result.passed)) && (
 					<Button
@@ -178,7 +179,7 @@ export function CompleteScreen({
 						className="h-11 w-full text-base"
 						onClick={onRetry}
 					>
-						Nochmal versuchen
+						{t("retry")}
 					</Button>
 				)}
 			</div>

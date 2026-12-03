@@ -8,6 +8,7 @@ import {
 	X,
 } from "lucide-react"
 import { usePathname, useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useTransition } from "react"
 import { countryName, sectorName } from "@/components/asset_details/format"
 import { Button } from "@/components/ui/button"
@@ -22,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Facet } from "@/database/find_assets"
+import type { Locale } from "@/i18n/locales"
 import {
 	ASSET_TYPES,
 	isDescending,
@@ -30,36 +32,40 @@ import {
 	type Sort,
 	toQueryString,
 } from "@/lib/search_params"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
+
+type DisplayContext = {
+	locale: Locale
+	tAsset: ReturnType<typeof useTranslations<"asset">>
+}
 
 type ListKey = "sectors" | "countries" | "issuers" | "indexes"
 
 const LISTS: {
 	key: ListKey
 	facet: string
-	label: string
-	display: (v: string) => string
+	label: "sector" | "country" | "issuer" | "index"
+	display: (v: string, ctx: DisplayContext) => string
 }[] = [
 	{
 		key: "sectors",
 		facet: "sector",
-		label: "Sektor",
-		display: v => sectorName(v) ?? v,
+		label: "sector",
+		display: (v, { tAsset }) => sectorName(v, tAsset) ?? v,
 	},
 	{
 		key: "countries",
 		facet: "country",
-		label: "Land",
-		display: v => countryName(v) ?? v,
+		label: "country",
+		display: (v, { locale, tAsset }) =>
+			countryName(v, locale, tAsset("countries.other")) ?? v,
 	},
-	{ key: "issuers", facet: "issuer", label: "ETF-Anbieter", display: v => v },
-	{ key: "indexes", facet: "index", label: "Index", display: v => v },
+	{ key: "issuers", facet: "issuer", label: "issuer", display: v => v },
+	{ key: "indexes", facet: "index", label: "index", display: v => v },
 ]
 
-const DISTRIBUTION = {
-	accumulating: "Thesaurierend",
-	distributing: "Ausschüttend",
-} as const
+const DISTRIBUTION = ["accumulating", "distributing"] as const
 
 /** Search input, filters and sort order of the search page (in the URL). */
 export function SearchFilters({
@@ -69,6 +75,11 @@ export function SearchFilters({
 	filter: SearchFilter
 	facets: Record<string, Facet[]>
 }) {
+	const t = useTranslations("trade.search")
+	const tAsset = useTranslations("asset")
+	const tCommon = useTranslations("common")
+	const { locale } = useFormatters()
+	const ctx: DisplayContext = { locale, tAsset }
 	const router = useRouter()
 	const pathname = usePathname()
 	const [pending, startTransition] = useTransition()
@@ -101,7 +112,7 @@ export function SearchFilters({
 		...LISTS.flatMap(l =>
 			filter[l.key].map(v => ({
 				id: `${l.key}:${v}`,
-				label: l.display(v),
+				label: l.display(v, ctx),
 				remove: () => toggleInList(l.key, v, false),
 			}))
 		),
@@ -109,7 +120,7 @@ export function SearchFilters({
 			? [
 					{
 						id: "dist",
-						label: DISTRIBUTION[filter.distribution],
+						label: t(`distribution.${filter.distribution}`),
 						remove: () => apply({ distribution: null }),
 					},
 				]
@@ -134,8 +145,8 @@ export function SearchFilters({
 					onKeyDown={e => {
 						if (e.key === "Enter") apply({ q: query.trim() })
 					}}
-					placeholder="Symbol, Name oder Beschreibung"
-					aria-label="Suchbegriff"
+					placeholder={t("placeholder")}
+					aria-label={t("queryLabel")}
 					className="pl-9 h-11 rounded-full"
 				/>
 			</div>
@@ -148,11 +159,11 @@ export function SearchFilters({
 						apply({ types: types as SearchFilter["types"] })
 					}
 					variant="outline"
-					aria-label="Anlageklasse"
+					aria-label={t("assetClass")}
 				>
-					{ASSET_TYPES.map(t => (
-						<ToggleGroupItem key={t.value} value={t.value}>
-							{t.label}
+					{ASSET_TYPES.map(type => (
+						<ToggleGroupItem key={type} value={type}>
+							{tAsset(`typeGroups.${type}`)}
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
@@ -170,7 +181,7 @@ export function SearchFilters({
 										size="sm"
 										className="rounded-full gap-1"
 									>
-										{l.label}
+										{t(`lists.${l.label}`)}
 										{selected.length > 0 && (
 											<span className="tabular-nums">({selected.length})</span>
 										)}
@@ -185,7 +196,7 @@ export function SearchFilters({
 										checked={selected.includes(o.value)}
 										onCheckedChange={on => toggleInList(l.key, o.value, on)}
 									>
-										<span className="truncate">{l.display(o.value)}</span>
+										<span className="truncate">{l.display(o.value, ctx)}</span>
 										<span className="ml-auto text-xs text-muted-foreground tabular-nums">
 											{o.assets}
 										</span>
@@ -205,7 +216,7 @@ export function SearchFilters({
 									size="sm"
 									className="rounded-full gap-1"
 								>
-									Ertragsverwendung
+									{t("distribution.label")}
 									<ChevronDown className="size-3.5" />
 								</Button>
 							}
@@ -220,10 +231,12 @@ export function SearchFilters({
 									})
 								}
 							>
-								<DropdownMenuRadioItem value="all">Alle</DropdownMenuRadioItem>
-								{Object.entries(DISTRIBUTION).map(([value, label]) => (
+								<DropdownMenuRadioItem value="all">
+									{t("distribution.all")}
+								</DropdownMenuRadioItem>
+								{DISTRIBUTION.map(value => (
 									<DropdownMenuRadioItem key={value} value={value}>
-										{label}
+										{t(`distribution.${value}`)}
 									</DropdownMenuRadioItem>
 								))}
 							</DropdownMenuRadioGroup>
@@ -240,8 +253,10 @@ export function SearchFilters({
 									size="sm"
 									className="rounded-full gap-1"
 								>
-									<span className="text-muted-foreground">Sortieren:</span>
-									{SORTS[filter.sort]}
+									<span className="text-muted-foreground">
+										{t("sortLabel")}
+									</span>
+									{tCommon(`sorts.${filter.sort}`)}
 									<ChevronDown className="size-3.5" />
 								</Button>
 							}
@@ -253,9 +268,9 @@ export function SearchFilters({
 									apply({ sort: v as Sort, descending: null })
 								}
 							>
-								{Object.entries(SORTS).map(([value, label]) => (
+								{SORTS.map(value => (
 									<DropdownMenuRadioItem key={value} value={value}>
-										{label}
+										{tCommon(`sorts.${value}`)}
 									</DropdownMenuRadioItem>
 								))}
 							</DropdownMenuRadioGroup>
@@ -267,9 +282,9 @@ export function SearchFilters({
 						className="rounded-full"
 						onClick={() => apply({ descending: !descending })}
 						aria-label={
-							descending ? "Absteigend sortiert" : "Aufsteigend sortiert"
+							descending ? t("sortedDescending") : t("sortedAscending")
 						}
-						title={descending ? "Absteigend" : "Aufsteigend"}
+						title={descending ? t("descending") : t("ascending")}
 					>
 						{descending ? (
 							<ArrowDownWideNarrow className="size-4" />
@@ -289,7 +304,7 @@ export function SearchFilters({
 							size="xs"
 							className="rounded-full gap-1"
 							onClick={c.remove}
-							aria-label={`Filter ${c.label} entfernen`}
+							aria-label={t("removeFilter", { label: c.label })}
 						>
 							{c.label}
 							<X className="size-3" />
@@ -309,7 +324,7 @@ export function SearchFilters({
 							})
 						}
 					>
-						Alle Filter entfernen
+						{t("clearFilters")}
 					</Button>
 				</div>
 			)}

@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react"
 import {
 	AlertDialog,
@@ -57,6 +58,7 @@ interface LessonPlayerProps {
 }
 
 export function LessonPlayer(props: LessonPlayerProps) {
+	const t = useTranslations("tutorial.player")
 	const [lesson, setLesson] = useState<LessonDef | null>(null)
 	const [failed, setFailed] = useState(false)
 	const [attempt, setAttempt] = useState(0)
@@ -65,6 +67,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
 	const router = useRouter()
 	const startedFor = useRef<string | null>(null)
 	const { lessonId } = props
+	const locale = useLocale()
 
 	// one DB attempt per run (also per retry); the ref guards StrictMode's double effect
 	useEffect(() => {
@@ -81,35 +84,33 @@ export function LessonPlayer(props: LessonPlayerProps) {
 
 	useEffect(() => {
 		let cancelled = false
-		loadLesson(lessonId)
+		loadLesson(lessonId, locale)
 			.then(l => !cancelled && setLesson(l))
 			.catch(() => !cancelled && setFailed(true))
 		return () => {
 			cancelled = true
 		}
-	}, [lessonId])
+	}, [lessonId, locale])
 
 	if (startError) {
 		return (
 			<div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
 				<p className="text-muted-foreground">{startError}</p>
 				<Button render={<Link href="/tutorial" />} nativeButton={false}>
-					Zur Übersicht
+					{t("toOverview")}
 				</Button>
 			</div>
 		)
 	}
 	if (failed) {
 		return (
-			<p className="p-8 text-center text-muted-foreground">
-				Diese Lektion konnte nicht geladen werden.
-			</p>
+			<p className="p-8 text-center text-muted-foreground">{t("loadFailed")}</p>
 		)
 	}
 	if (!lesson || attemptId === null) {
 		return (
 			<div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-				Lektion wird geladen …
+				{t("loading")}
 			</div>
 		)
 	}
@@ -243,6 +244,7 @@ function PlayerInner({
 	attemptId: number
 	onRetry: () => void
 }) {
+	const t = useTranslations("tutorial.player")
 	const router = useRouter()
 	const [state, dispatch] = useReducer(
 		playerReducer,
@@ -324,7 +326,7 @@ function PlayerInner({
 				<Button
 					variant="ghost"
 					size="icon-lg"
-					aria-label="Lektion verlassen"
+					aria-label={t("exit")}
 					onClick={() => setExitOpen(true)}
 				>
 					<X />
@@ -332,7 +334,7 @@ function PlayerInner({
 				<Progress
 					value={Math.round(getProgressRatio(state) * 100)}
 					className="flex-1"
-					aria-label="Fortschritt"
+					aria-label={t("progress")}
 				/>
 			</header>
 
@@ -378,7 +380,7 @@ function PlayerInner({
 									onClick={() => dispatch({ type: "back" })}
 								>
 									<ArrowLeft />
-									Zurück
+									{t("back")}
 								</Button>
 							)}
 							<Button
@@ -387,7 +389,7 @@ function PlayerInner({
 								disabled={state.phase === "answering" && !ready}
 								onClick={act}
 							>
-								{state.phase === "answering" ? "Prüfen" : "Weiter"}
+								{state.phase === "answering" ? t("check") : t("next")}
 								{state.phase === "step" && <ArrowRight />}
 							</Button>
 						</div>
@@ -398,15 +400,15 @@ function PlayerInner({
 			<AlertDialog open={exitOpen} onOpenChange={setExitOpen}>
 				<AlertDialogContent size="sm">
 					<AlertDialogHeader>
-						<AlertDialogTitle>Lektion verlassen?</AlertDialogTitle>
+						<AlertDialogTitle>{t("exitTitle")}</AlertDialogTitle>
 						<AlertDialogDescription>
-							Dein Fortschritt in dieser Lektion geht verloren.
+							{t("exitDescription")}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Weiterlernen</AlertDialogCancel>
+						<AlertDialogCancel>{t("keepLearning")}</AlertDialogCancel>
 						<AlertDialogAction onClick={() => router.push("/tutorial")}>
-							Verlassen
+							{t("leave")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

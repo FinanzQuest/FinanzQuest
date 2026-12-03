@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { OrderExercise } from "../types"
 
@@ -29,6 +30,7 @@ interface Props {
 }
 
 export function OrderItems({ exercise, value, onChange, locked }: Props) {
+	const t = useTranslations("tutorial.exercises")
 	const pool = shuffledIndices(exercise.items.length, exercise.question).filter(
 		i => !value.includes(i)
 	)
@@ -36,8 +38,7 @@ export function OrderItems({ exercise, value, onChange, locked }: Props) {
 		<div className="flex flex-col gap-4">
 			<h2 className="text-xl font-bold leading-snug">{exercise.question}</h2>
 			<p className="text-sm text-muted-foreground">
-				Tippe die Karten in der richtigen Reihenfolge an. Tippe auf eine
-				gesetzte Karte, um sie zurückzulegen.
+				{t("orderHint")}
 			</p>
 			<ol className="flex flex-col gap-2">
 				{exercise.items.map((_, slot) => {

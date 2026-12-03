@@ -1,9 +1,9 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import type { AssetType } from "@/database/custom_types"
-import { asset_type_display } from "@/lib/util"
 import { ALL_ASSET_TYPES } from "./types"
 
 export function AssetTypesSlide({
@@ -13,19 +13,23 @@ export function AssetTypesSlide({
 	value: AssetType[]
 	onChange: (types: AssetType[]) => void
 }) {
+	const t = useTranslations("auth.spaces")
+	const tType = useTranslations("asset.types")
 	return (
 		<div className="flex flex-col gap-3">
 			<p className="text-sm text-muted-foreground">
-				Welche Anlageklassen dürfen im Space gehandelt werden?
+				{t("assetTypesSlide.question")}
 			</p>
-			{ALL_ASSET_TYPES.map(t => (
-				<div key={t} className="flex items-center justify-between gap-3">
-					<Label htmlFor={`type-${t}`}>{asset_type_display(t) ?? t}</Label>
+			{ALL_ASSET_TYPES.map(type => (
+				<div key={type} className="flex items-center justify-between gap-3">
+					<Label htmlFor={`type-${type}`}>{tType(type)}</Label>
 					<Switch
-						id={`type-${t}`}
-						checked={value.includes(t)}
+						id={`type-${type}`}
+						checked={value.includes(type)}
 						onCheckedChange={checked =>
-							onChange(checked ? [...value, t] : value.filter(x => x !== t))
+							onChange(
+								checked ? [...value, type] : value.filter(x => x !== type)
+							)
 						}
 					/>
 				</div>

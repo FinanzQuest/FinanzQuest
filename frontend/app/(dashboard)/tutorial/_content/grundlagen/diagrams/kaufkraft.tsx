@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import {
 	Area,
@@ -10,6 +11,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts"
+import { useFormatters } from "@/lib/use_formatters"
 import {
 	axisTick,
 	Controls,
@@ -26,6 +28,8 @@ function calcPurchasingPower(startAmount: number, rate: number, years: number) {
 }
 
 export function Kaufkraft() {
+	const t = useTranslations("tutorial_grundlagen.kaufkraft")
+	const { currencyFormat, fmtFixed } = useFormatters()
 	const [rate, setRate] = useState(2.3)
 	const [years, setYears] = useState(30)
 
@@ -36,14 +40,14 @@ export function Kaufkraft() {
 		<DiagramFrame>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<span className="text-sm font-semibold text-foreground">
-					Kaufkraft von 100 € über die Zeit
+					{t("title", { amount: currencyFormat.format(100) })}
 				</span>
 				<div className="flex items-center gap-2">
 					<span className="text-xs text-muted-foreground">
-						Wert nach {years} Jahren:
+						{t("valueAfter", { years })}
 					</span>
 					<span className="text-2xl font-bold text-amber-500">
-						{finalValue} €
+						{currencyFormat.format(finalValue)}
 					</span>
 				</div>
 			</div>
@@ -66,7 +70,7 @@ export function Kaufkraft() {
 						tick={axisTick}
 						tickLine={false}
 						label={{
-							value: "Jahre",
+							value: t("yearsAxis"),
 							position: "insideBottomRight",
 							fill: "var(--muted-foreground)",
 							fontSize: 11,
@@ -76,13 +80,16 @@ export function Kaufkraft() {
 					<YAxis
 						tick={axisTick}
 						tickLine={false}
-						tickFormatter={v => `${v} €`}
+						tickFormatter={v => currencyFormat.format(v)}
 						domain={[0, 100]}
 					/>
 					<Tooltip
 						contentStyle={tooltipStyle}
-						labelFormatter={v => `Jahr ${v}`}
-						formatter={v => [`${v} €`, "Kaufkraft"]}
+						labelFormatter={v => t("yearTooltip", { year: String(v) })}
+						formatter={v => [
+							currencyFormat.format(v as number),
+							t("purchasingPower"),
+						]}
 					/>
 					<Area
 						type="monotone"
@@ -96,8 +103,8 @@ export function Kaufkraft() {
 
 			<Controls>
 				<SliderField
-					label="Inflationsrate"
-					display={`${rate.toFixed(1)} %`}
+					label={t("inflationRate")}
+					display={fmtFixed(rate / 100, 1, "percent")}
 					min={1}
 					max={5}
 					step={0.1}
@@ -105,8 +112,8 @@ export function Kaufkraft() {
 					onChange={setRate}
 				/>
 				<SliderField
-					label="Zeitraum"
-					display={`${years} Jahre`}
+					label={t("period")}
+					display={t("yearsValue", { years })}
 					min={1}
 					max={50}
 					step={1}

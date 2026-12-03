@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import {
 	CartesianGrid,
@@ -11,8 +12,8 @@ import {
 	YAxis,
 } from "recharts"
 import { Button } from "@/components/ui/button"
-import { signedPercentFormat } from "@/lib/util"
-import { BLUE, eur, GREEN, interpolate, RED } from "./shared"
+import { useFormatters } from "@/lib/use_formatters"
+import { BLUE, GREEN, interpolate, RED, useEur } from "./shared"
 
 const MONTHS = 60
 const START = 10000
@@ -43,6 +44,9 @@ function prefersReducedMotion() {
 }
 
 export function PanicGame() {
+	const t = useTranslations("tutorial_psychologie.panic")
+	const eur = useEur()
+	const { signedPercentFormat } = useFormatters()
 	const [month, setMonth] = useState(0)
 	const [running, setRunning] = useState(false)
 	const [soldAt, setSoldAt] = useState<number | null>(null)
@@ -88,7 +92,7 @@ export function PanicGame() {
 			<div className="flex items-end justify-between gap-2">
 				<div>
 					<div className="text-xs text-muted-foreground">
-						Monat {month} von {MONTHS}
+						{t("month", { month, months: MONTHS })}
 					</div>
 					<div className="text-2xl font-semibold tabular-nums">
 						{eur(soldValue ?? heldValue)}
@@ -100,11 +104,7 @@ export function PanicGame() {
 					{signedPercentFormat.format((soldValue ?? heldValue) / START - 1)}
 				</div>
 			</div>
-			<div
-				className="h-44 w-full"
-				role="img"
-				aria-label="Kursverlauf der Crash-Simulation"
-			>
+			<div className="h-44 w-full" role="img" aria-label={t("chartLabel")}>
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart
 						data={data}
@@ -123,7 +123,7 @@ export function PanicGame() {
 							<ReferenceLine
 								x={soldAt}
 								stroke={RED}
-								label={{ value: "Verkauft", fontSize: 11, fill: RED }}
+								label={{ value: t("sold"), fontSize: 11, fill: RED }}
 							/>
 						)}
 						<Line
@@ -140,32 +140,31 @@ export function PanicGame() {
 			{!finished && (
 				<div className="flex flex-wrap gap-2">
 					{!started && !reduced && (
-						<Button onClick={() => setRunning(true)}>Start</Button>
+						<Button onClick={() => setRunning(true)}>{t("start")}</Button>
 					)}
 					{reduced && (
 						<>
 							<Button variant="outline" onClick={() => step(1)}>
-								Nächster Monat
+								{t("nextMonth")}
 							</Button>
 							<Button variant="outline" onClick={() => step(6)}>
-								+6 Monate
+								{t("plusSix")}
 							</Button>
 						</>
 					)}
 					{started && !reduced && (
 						<Button variant="outline" onClick={() => setRunning(r => !r)}>
-							{running ? "Pause" : "Weiter"}
+							{running ? t("pause") : t("resume")}
 						</Button>
 					)}
 					{soldAt === null && started && (
 						<Button variant="destructive" onClick={sell}>
-							Verkaufen
+							{t("sell")}
 						</Button>
 					)}
 					{!started && (
 						<p className="text-xs text-muted-foreground basis-full">
-							Du hast {eur(START)} (virtuell) in einen Welt-Index investiert.
-							Halte durch oder verkaufe, wann Du willst.
+							{t("intro", { amount: eur(START) })}
 						</p>
 					)}
 				</div>
@@ -175,32 +174,36 @@ export function PanicGame() {
 				<div className="space-y-2 text-sm">
 					<div className="grid grid-cols-2 gap-2">
 						<div className="rounded-lg bg-muted/50 p-3">
-							<div className="text-xs text-muted-foreground">Du</div>
+							<div className="text-xs text-muted-foreground">{t("you")}</div>
 							<div
 								className="font-semibold"
 								style={{ color: soldAt === null ? GREEN : RED }}
 							>
-								{soldAt === null ? "Gehalten" : `Verkauft in Monat ${soldAt}`}
+								{soldAt === null
+									? t("held")
+									: t("soldInMonth", { month: soldAt })}
 							</div>
 							<div className="tabular-nums">{eur(soldValue ?? finalHold)}</div>
 						</div>
 						<div className="rounded-lg bg-muted/50 p-3">
-							<div className="text-xs text-muted-foreground">Nur halten</div>
+							<div className="text-xs text-muted-foreground">
+								{t("justHold")}
+							</div>
 							<div className="font-semibold" style={{ color: GREEN }}>
-								Monat {MONTHS}
+								{t("monthEnd", { months: MONTHS })}
 							</div>
 							<div className="tabular-nums">{eur(finalHold)}</div>
 						</div>
 					</div>
 					<p className="text-foreground/75">
 						{soldAt === null
-							? "Du hast durchgehalten. Die Erholung hat den Absturz mehr als ausgeglichen. Das fühlt sich im Tief unmöglich an."
+							? t("resultHeld")
 							: soldValue !== null && soldValue > START
-								? "Du hast mit Gewinn verkauft, aber den späteren Anstieg verpasst."
-								: "Verlust realisiert: Du hast den Kurs-Rückgang endgültig gemacht und die Erholung verpasst. Verluste schmerzen etwa doppelt so stark wie gleich große Gewinne freuen (Verlustaversion)."}
+								? t("resultProfit")
+								: t("resultLoss")}
 					</p>
 					<Button variant="outline" onClick={reset}>
-						Nochmal spielen
+						{t("playAgain")}
 					</Button>
 				</div>
 			)}

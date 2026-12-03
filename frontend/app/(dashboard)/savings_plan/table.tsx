@@ -26,6 +26,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
 import { toast } from "sonner"
 import AssetPickerDialog from "@/components/asset_picker_dialog"
@@ -50,24 +51,18 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table"
-import {
-	type AssetType,
-	type Frequency,
-	frequenciesDisplay,
-	type SavingsPlanWithAsset,
+import type {
+	AssetType,
+	Frequency,
+	SavingsPlanWithAsset,
 } from "@/database/custom_types"
-import { currencyFormat } from "@/lib/cash_display_string"
+import type { Locale } from "@/i18n/locales"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
-import { relativeDateString, toAbsoluteTimeString } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 import { createClient } from "@/utils/supabase/client"
 import NewEntryDialog from "./new_dialog"
-
-const shareFormat = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	maximumFractionDigits: 1,
-})
 
 interface EditableTableProps {
 	/** depot shown on the page; new entries go there */
@@ -85,6 +80,17 @@ export function SavingsPlanTable({
 	readOnly = false,
 	className,
 }: EditableTableProps) {
+	const t = useTranslations("trade.savingsPlan")
+	const tFreq = useTranslations("common.frequencies")
+	const {
+		currencyFormat,
+		relativeDateString,
+		toAbsoluteTimeString,
+		percentFormat,
+		parseDecimalInput,
+		formatDecimalInput,
+	} = useFormatters()
+	const frequencies: Frequency[] = ["daily", "weekly", "monthly", "annually"]
 	const [sorting, setSorting] = React.useState<SortingState>([])
 	const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
 		[]
@@ -115,7 +121,10 @@ export function SavingsPlanTable({
 	) => {
 		const p_id = row.getValue("id") as number
 		const p_asset_id = edited.asset_id || row.getValue("asset_id")
-		const worth = edited.worth_string ? parseFloat(edited.worth_string) : null
+		const parsed = edited.worth_string
+			? parseDecimalInput(edited.worth_string)
+			: Number.NaN
+		const worth = Number.isFinite(parsed) ? parsed : null
 		const p_worth = worth || row.getValue("worth")
 		const p_frequency = edited.frequency || row.getValue("frequency")
 
@@ -219,14 +228,14 @@ export function SavingsPlanTable({
 						table.getIsSomePageRowsSelected()
 					}
 					onCheckedChange={value => table.toggleAllPageRowsSelected(!!value)}
-					aria-label="Alle auswählen"
+					aria-label={t("table.selectAll")}
 				/>
 			),
 			cell: ({ row }) => (
 				<Checkbox
 					checked={row.getIsSelected()}
 					onCheckedChange={value => row.toggleSelected(!!value)}
-					aria-label="Auswählen"
+					aria-label={t("table.select")}
 					disabled={editingRowId === row.id}
 				/>
 			),
@@ -256,7 +265,7 @@ export function SavingsPlanTable({
 		},
 		{
 			accessorKey: "symbol",
-			header: "Wertpapier",
+			header: t("table.asset"),
 			cell: ({ row }) => {
 				const isEditing = editingRowId === row.id
 				const symbol = row.getValue("symbol") as string
@@ -313,7 +322,7 @@ export function SavingsPlanTable({
 						className="px-0 hover:bg-transparent"
 						onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 					>
-						Betrag
+						{t("table.amount")}
 						<ArrowUpDown />
 					</Button>
 				)
@@ -326,9 +335,10 @@ export function SavingsPlanTable({
 					return (
 						<Input
 							key={`worth-${row.id}`}
-							type="number"
+							inputMode="decimal"
+							autoComplete="off"
 							autoFocus
-							value={editedData.worth_string ?? worth}
+							value={editedData.worth_string ?? formatDecimalInput(worth, 2)}
 							onChange={e => {
 								updateEditedData("worth_string", e.target.value)
 							}}
@@ -340,7 +350,7 @@ export function SavingsPlanTable({
 					<div className="flex flex-row gap-2">
 						<div className="number">{currencyFormat.format(worth)}</div>
 						<div className="number text-muted-foreground">
-							{percentage != null && shareFormat.format(percentage / 100)}
+							{percentage != null && percentFormat.format(percentage / 100)}
 						</div>
 					</div>
 				)
@@ -354,7 +364,7 @@ export function SavingsPlanTable({
 					variant="ghost"
 					className="px-0 hover:bg-transparent"
 				>
-					Frequenz
+					{t("table.frequency")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -373,9 +383,9 @@ export function SavingsPlanTable({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								{Object.entries(frequenciesDisplay).map(([key, value]) => (
+								{frequencies.map(key => (
 									<SelectItem key={key} value={key}>
-										{value}
+										{tFreq(key)}
 									</SelectItem>
 								))}
 							</SelectContent>
@@ -383,7 +393,7 @@ export function SavingsPlanTable({
 					)
 				}
 
-				return <div>{frequenciesDisplay[frequency]}</div>
+				return <div>{tFreq(frequency)}</div>
 			},
 		},
 		{
@@ -394,7 +404,7 @@ export function SavingsPlanTable({
 					variant="ghost"
 					className="px-0 hover:bg-transparent"
 				>
-					Erstellt
+					{t("table.created")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -532,7 +542,10 @@ export function SavingsPlanTable({
 			<div className="flex items-center justify-end space-x-2 py-4">
 				<div className="text-muted-foreground flex-1 text-sm">
 					{table.getFilteredSelectedRowModel().rows.length > 0 &&
-						`${table.getFilteredSelectedRowModel().rows.length} von ${table.getFilteredRowModel().rows.length} ausgewählt`}
+						t("table.selectedCount", {
+							selected: table.getFilteredSelectedRowModel().rows.length,
+							total: table.getFilteredRowModel().rows.length,
+						})}
 				</div>
 			</div>
 			<ButtonGroup className="flex flex-row flex-wrap justify-stretch *:grow w-full">
@@ -543,7 +556,7 @@ export function SavingsPlanTable({
 							trigger={
 								<Button>
 									<Plus data-icon="inline-start" />
-									Sparplan anlegen
+									{t("table.create")}
 								</Button>
 							}
 						/>
@@ -562,7 +575,7 @@ export function SavingsPlanTable({
 							}}
 						>
 							<Trash />
-							Lösche {selectedRows.length}
+							{t("table.deleteCount", { count: selectedRows.length })}
 						</Button>
 					)}
 				</ButtonGroup>
@@ -572,22 +585,22 @@ export function SavingsPlanTable({
 						table.getPageCount() <= 1 && "invisible"
 					)}
 				>
-					<Tooltip name="Vorherige Seite">
+					<Tooltip name={t("table.previousPage")}>
 						<Button
 							onClick={() => table.previousPage()}
 							variant="outline"
 							size="icon"
 						>
-							<ArrowLeft aria-label="Vorherige Seite" />
+							<ArrowLeft aria-label={t("table.previousPage")} />
 						</Button>
 					</Tooltip>
-					<Tooltip name="Nächste Seite">
+					<Tooltip name={t("table.nextPage")}>
 						<Button
 							onClick={() => table.nextPage()}
 							variant="outline"
 							size="icon"
 						>
-							<ArrowRight aria-label="Nächste Seite" />
+							<ArrowRight aria-label={t("table.nextPage")} />
 						</Button>
 					</Tooltip>
 				</ButtonGroup>

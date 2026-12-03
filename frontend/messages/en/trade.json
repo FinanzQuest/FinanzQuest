@@ -1,1 +1,157 @@
-{}
+{
+	"leaderboard": {
+		"guestNote": "As a guest you don't appear on the leaderboard.",
+		"createAccount": "Create account",
+		"yourPosition": "Your position",
+		"portfolioValue": "Portfolio value",
+		"change": "Change",
+		"new": "New",
+		"you": "you"
+	},
+	"savingsPlan": {
+		"monthlyBudget": "Monthly budget",
+		"remainingBudget": "Remaining budget",
+		"expenses": "Spending",
+		"emptyOwnTitle": "Your savings plan is empty.",
+		"emptyInspectTitle": "The savings plan is empty.",
+		"emptyOwnDescription": "Add a new entry to get started with your savings plan.",
+		"emptyInspectDescription": "The students haven't created any entries yet.",
+		"addEntry": "Add entry",
+		"table": {
+			"selectAll": "Select all",
+			"select": "Select",
+			"asset": "Asset",
+			"amount": "Amount",
+			"frequency": "Frequency",
+			"created": "Created",
+			"selectedCount": "{selected} of {total} selected",
+			"create": "Create savings plan",
+			"deleteCount": "Delete {count}",
+			"previousPage": "Previous page",
+			"nextPage": "Next page"
+		},
+		"form": {
+			"assetLabel": "Asset",
+			"assetHelp": "Choose the asset you want to invest in.",
+			"worthLabel": "Amount",
+			"worthHelp": "This much virtual money is invested in the asset on a regular basis.",
+			"frequencyLabel": "Frequency",
+			"frequencyHelp": "How often the asset is invested in.",
+			"save": "Save",
+			"created": "Savings plan created",
+			"createFailed": "Failed to create the savings plan: {message}",
+			"invalidAsset": "Please choose a valid asset",
+			"invalidNumber": "Please enter a number",
+			"negative": "The amount can't be negative",
+			"limitExceeded": "Only {limit} is available to you",
+			"invalidFrequency": "Please choose a valid frequency"
+		}
+	},
+	"search": {
+		"title": "Asset search",
+		"metaTitle": "Asset search · FinanzQuest",
+		"placeholder": "Symbol, name or description",
+		"queryLabel": "Search term",
+		"assetClass": "Asset class",
+		"lists": {
+			"sector": "Sector",
+			"country": "Country",
+			"issuer": "ETF provider",
+			"index": "Index"
+		},
+		"distribution": {
+			"label": "Distribution",
+			"all": "All",
+			"accumulating": "Accumulating",
+			"distributing": "Distributing"
+		},
+		"sortLabel": "Sort by:",
+		"sortedDescending": "Sorted descending",
+		"sortedAscending": "Sorted ascending",
+		"descending": "Descending",
+		"ascending": "Ascending",
+		"removeFilter": "Remove filter {label}",
+		"clearFilters": "Clear all filters",
+		"unavailable": "Search is currently unavailable ({error}).",
+		"empty": "No assets found. Try a different search term or remove filters.",
+		"resultsLabel": "Search results",
+		"range": "{from}–{to} of {total} assets",
+		"pagination": "Pages",
+		"previous": "Back",
+		"next": "Next",
+		"page": "Page {page} of {pages}"
+	},
+	"picker": {
+		"choose": "Choose an asset",
+		"placeholder": "Search by symbol, name, description",
+		"assetClass": "Asset class",
+		"noResults": "No assets found.",
+		"startSearch": "Start your search...",
+		"return3m": "3-month return",
+		"showAllFor": "All results for “{query}” with filters & sorting",
+		"showAdvanced": "Advanced search with filters & sorting"
+	},
+	"resultRow": {
+		"marketCap": "Market cap",
+		"priceHistory": "Price history, 3 months: {change}",
+		"unknown": "unknown",
+		"months3": "3 months",
+		"year1": "1 year"
+	},
+	"transactions": {
+		"title": "Transactions",
+		"empty": "No transactions yet. Buy your first asset via search.",
+		"savingsPlan": "Savings plan",
+		"buy": "Buy",
+		"sell": "Sell",
+		"noDate": "No date",
+		"fees": "(fees)"
+	},
+	"dialog": {
+		"buy": {
+			"title": "Buy",
+			"action": "Buy",
+			"success": "Bought {shares} × {name} for {amount}"
+		},
+		"sell": {
+			"title": "Sell",
+			"action": "Sell",
+			"success": "Sold {shares} × {name} for {amount}"
+		},
+		"failed": "Transaction failed",
+		"succeeded": "Transaction successful",
+		"gateTitle": "Lesson required",
+		"gateAction": "Go to tutorial"
+	},
+	"form": {
+		"modeShares": "Shares",
+		"modeAmount": "Amount in €",
+		"percentBuy": "Share of portfolio",
+		"percentSell": "Share of position",
+		"labelShares": "Number of shares",
+		"labelAmount": "Amount in euros",
+		"labelPercentBuy": "Share of portfolio in %",
+		"labelPercentSell": "Share of position in %",
+		"invalidNumber": "Not a valid number",
+		"insufficientCash": "Your cash only covers {amount} plus commission",
+		"insufficientShares": "You only hold {shares} shares",
+		"hintShares": "≈ {amount} · Price {price}",
+		"hintAmount": "≈ {shares} shares · Price {price}",
+		"hintPercent": "≈ {amount} · {shares} shares · Price {price}",
+		"max": "Max",
+		"percentNoteBuy": "Percentages refer to the total value of your portfolio.",
+		"percentNoteSell": "Percentages refer to your position in this asset.",
+		"sharesStep": "{shares}×",
+		"commission": "Commission",
+		"shareAfter": "Share of portfolio afterwards",
+		"cashAfter": "Cash afterwards",
+		"submitBuy": "Buy now",
+		"submitSell": "Sell now",
+		"virtualNote": "Virtual money, not a real transaction."
+	},
+	"depotActions": {
+		"invalidDepot": "Invalid portfolio",
+		"notSignedIn": "Not signed in",
+		"depotNotFound": "Portfolio not found"
+	}
+}

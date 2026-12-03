@@ -1,1 +1,30 @@
-{}
+{
+	"chart": {
+		"share": "Share",
+		"percent": "{value}%",
+		"eur": "€{value}",
+		"axisPercent": "%"
+	},
+	"indexBuilder": {
+		"capWeighted": "Market-cap-weighted",
+		"equalWeighted": "Equal-weighted",
+		"note": "Index weights in %. Market capitalization: €500 / €300 / €150 / €50 billion (fictional).",
+		"price": "{name} price",
+		"move": "{value}%",
+		"capIndex": "Market-cap index",
+		"equalIndex": "Equal-weighted"
+	},
+	"feeDrag": {
+		"note": "Assumption: 6% return per year before costs, €10,000 lump sum. Just a worked example, not a forecast.",
+		"yearUnit": " yrs",
+		"yearTooltip": "Year {year}",
+		"noCosts": "no costs",
+		"withTer": "with {ter}% TER",
+		"annualCost": "Annual costs (TER)",
+		"lost": "After 30 years, you're missing <strong>{amount}</strong> ({share}% of the final value)."
+	},
+	"worldMap": {
+		"caption": "Country weights of {name}, data from the FinanzQuest database.",
+		"unavailable": "The world map isn't available right now. Remember: the USA makes up about 70% of the MSCI World (as of early 2025)."
+	}
+}

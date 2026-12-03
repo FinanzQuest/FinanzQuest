@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -7,11 +8,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { deleteAccount } from "../actions"
 
-/** Guests confirm by typing LÖSCHEN, regular users with their password. */
+/** Guests confirm by typing the confirm word, regular users with their password. */
 export function DeleteAccountForm({ isGuest }: { isGuest: boolean }) {
+	const t = useTranslations("settings.account")
+	const word = t("confirmWord")
 	const [value, setValue] = useState("")
 	const [busy, setBusy] = useState(false)
-	const ready = isGuest ? value.trim() === "LÖSCHEN" : value.length > 0
+	const ready = isGuest ? value.trim() === word : value.length > 0
 
 	async function onSubmit(event: React.FormEvent) {
 		event.preventDefault()
@@ -20,7 +23,7 @@ export function DeleteAccountForm({ isGuest }: { isGuest: boolean }) {
 		// on success the action redirects and never returns here
 		setBusy(false)
 		if (res?.error) {
-			toast("Löschen fehlgeschlagen", { description: res.error.message })
+			toast(t("failed"), { description: res.error.message })
 		}
 	}
 
@@ -29,8 +32,8 @@ export function DeleteAccountForm({ isGuest }: { isGuest: boolean }) {
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="confirm">
 					{isGuest
-						? "Tippe LÖSCHEN, um zu bestätigen"
-						: "Aktuelles Passwort zur Bestätigung"}
+						? t("guestLabel", { word })
+						: t("passwordLabel")}
 				</Label>
 				<Input
 					id="confirm"
@@ -46,7 +49,7 @@ export function DeleteAccountForm({ isGuest }: { isGuest: boolean }) {
 				disabled={!ready || busy}
 				className="self-start"
 			>
-				Konto endgültig löschen
+				{t("submit")}
 			</Button>
 		</form>
 	)

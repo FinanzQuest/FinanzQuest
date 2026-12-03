@@ -2,5 +2,22 @@
 	"saveFailed": "Speichern fehlgeschlagen",
 	"errors": {
 		"generic": "Etwas ist schiefgelaufen"
+	},
+	"sorts": {
+		"relevance": "Relevanz",
+		"name": "Name",
+		"return_3m": "Rendite 3 Monate",
+		"return_1y": "Rendite 1 Jahr",
+		"cagr_5y": "Ø Rendite p. a. (5 J.)",
+		"market_cap": "Börsenwert",
+		"fund_size": "Fondsgröße",
+		"ter": "Kosten (TER)",
+		"dividend_yield": "Dividendenrendite"
+	},
+	"frequencies": {
+		"daily": "Täglich",
+		"weekly": "Wöchentlich",
+		"monthly": "Monatlich",
+		"annually": "Jährlich"
 	}
 }

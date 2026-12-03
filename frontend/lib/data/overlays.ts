@@ -16,6 +16,8 @@ export type BenchmarkKey = (typeof BENCHMARKS)[number]["key"]
 export type MovingAverageKey = "ma100" | "ma200"
 export type OverlayKey = MovingAverageKey | BenchmarkKey
 
+// `label` is German and only kept for the tutorial diagrams; the chart UI
+// uses the messages `asset.chart.overlays.<key>`.
 export const MOVING_AVERAGES: { key: MovingAverageKey; label: string }[] = [
 	{ key: "ma100", label: "100-Tage-Linie" },
 	{ key: "ma200", label: "200-Tage-Linie" },
@@ -29,11 +31,6 @@ export const OVERLAY_COLOR: Record<OverlayKey, string> = {
 	em: "var(--overlay-5)",
 	allworld: "var(--overlay-6)",
 }
-
-export const OVERLAY_LABEL: Record<OverlayKey, string> = Object.fromEntries([
-	...MOVING_AVERAGES.map(m => [m.key, m.label]),
-	...BENCHMARKS.map(b => [b.key, b.label]),
-]) as Record<OverlayKey, string>
 
 export const isBenchmark = (key: OverlayKey): key is BenchmarkKey =>
 	BENCHMARKS.some(b => b.key === key)

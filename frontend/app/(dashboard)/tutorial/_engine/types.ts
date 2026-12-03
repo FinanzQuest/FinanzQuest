@@ -32,8 +32,6 @@ export type AssetKind = "stock" | "fund" | "bond" | "crypto" | "commodity"
 
 export interface PathDef {
 	id: PathId
-	title: string
-	description: string
 	icon: PathIcon
 	/** paths that must be fully done before this one unlocks */
 	requires: PathId[]
@@ -52,7 +50,6 @@ export interface LessonMeta {
 	pathId: PathId
 	/** id without the path prefix; used in the route */
 	slug: string
-	title: string
 	xp: number
 	virtualCashReward: number
 	/** minimum score (0..1) to count as passed */

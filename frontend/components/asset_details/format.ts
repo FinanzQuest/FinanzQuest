@@ -1,114 +1,102 @@
-// Display helpers for the asset details (German labels, number formats).
+// Name lookups for the asset details. Number/date formats live in
+// getFormatters (lib/util.ts); labels in messages/<locale>/asset.json.
 
-const percent = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	minimumFractionDigits: 1,
-	maximumFractionDigits: 1,
-})
-const percentPrecise = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-})
-const signedPercent = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	minimumFractionDigits: 1,
-	maximumFractionDigits: 1,
-	signDisplay: "exceptZero",
-})
-const decimal = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 })
-const decimal2 = new Intl.NumberFormat("de-DE", {
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-})
-const integer = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 })
-const date = new Intl.DateTimeFormat("de-DE", {
-	day: "numeric",
-	month: "long",
-	year: "numeric",
-	timeZone: "UTC",
-})
-const regionNames = new Intl.DisplayNames("de", { type: "region" })
+import type { Locale } from "@/i18n/locales"
 
-type Num = number | null | undefined
-const ok = (v: Num): v is number => v != null && Number.isFinite(v)
-
-/** 0.071 -> "7,1 %" */
-export const fmtPercent = (v: Num) => (ok(v) ? percent.format(v) : null)
-/** TER: 0.0007 -> "0,07 %" */
-export const fmtPercentPrecise = (v: Num) =>
-	ok(v) ? percentPrecise.format(v) : null
-/** 0.071 -> "+7,1 %" */
-export const fmtSignedPercent = (v: Num) =>
-	ok(v) ? signedPercent.format(v) : null
-export const fmtDecimal = (v: Num) => (ok(v) ? decimal.format(v) : null)
-export const fmtDecimal2 = (v: Num) => (ok(v) ? decimal2.format(v) : null)
-export const fmtInteger = (v: Num) => (ok(v) ? integer.format(v) : null)
-
-/** "2009-09-25" -> "25. September 2009" */
-export function fmtDate(iso: string | null | undefined) {
-	if (!iso) return null
-	const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
-	return Number.isNaN(d.getTime()) ? null : date.format(d)
+const regionNamesByLocale = new Map<Locale, Intl.DisplayNames>()
+function regionNames(locale: Locale) {
+	let names = regionNamesByLocale.get(locale)
+	if (!names) {
+		names = new Intl.DisplayNames(locale, { type: "region" })
+		regionNamesByLocale.set(locale, names)
+	}
+	return names
 }
 
-/** "US" -> "Vereinigte Staaten"; "ZZ" -> "Sonstige" */
-export function countryName(code: string | null | undefined) {
+/**
+ * "US" -> "Vereinigte Staaten" / "United States" (Intl.DisplayNames);
+ * "ZZ" -> `other` (pass t("countries.other")).
+ */
+export function countryName(
+	code: string | null | undefined,
+	locale: Locale,
+	other: string
+) {
 	if (!code) return null
-	if (code === "ZZ") return "Sonstige"
+	if (code === "ZZ") return other
 	try {
-		return regionNames.of(code) ?? code
+		return regionNames(locale).of(code) ?? code
 	} catch {
 		return code
 	}
 }
 
-/** Sector names of iShares (GICS), Vanguard (ICB) and Yahoo in German. */
-const SECTORS: Record<string, string> = {
-	"information technology": "IT",
-	technology: "Technologie",
-	financials: "Finanzen",
-	"financial services": "Finanzen",
-	"health care": "Gesundheit",
-	healthcare: "Gesundheit",
-	"consumer discretionary": "Zyklischer Konsum",
-	"consumer cyclical": "Zyklischer Konsum",
-	"consumer staples": "Basiskonsum",
-	"consumer defensive": "Basiskonsum",
-	industrials: "Industrie",
-	"communication services": "Kommunikation",
-	communication: "Kommunikation",
-	telecommunications: "Telekommunikation",
-	energy: "Energie",
-	materials: "Rohstoffe",
-	"basic materials": "Rohstoffe",
-	utilities: "Versorger",
-	"real estate": "Immobilien",
-	treasury: "Staatsanleihen",
-	"cash and/or derivatives": "Cash / Derivate",
-}
+/** Sector names of iShares (GICS), Vanguard (ICB) and Yahoo -> message key. */
+const SECTORS = {
+	"information technology": "informationTechnology",
+	technology: "technology",
+	financials: "financials",
+	"financial services": "financials",
+	"health care": "healthCare",
+	healthcare: "healthCare",
+	"consumer discretionary": "consumerDiscretionary",
+	"consumer cyclical": "consumerDiscretionary",
+	"consumer staples": "consumerStaples",
+	"consumer defensive": "consumerStaples",
+	industrials: "industrials",
+	"communication services": "communication",
+	communication: "communication",
+	telecommunications: "telecommunications",
+	energy: "energy",
+	materials: "materials",
+	"basic materials": "materials",
+	utilities: "utilities",
+	"real estate": "realEstate",
+	treasury: "treasury",
+	"cash and/or derivatives": "cashDerivatives",
+} as const
 
-export function sectorName(sector: string | null | undefined) {
+export type SectorKey = (typeof SECTORS)[keyof typeof SECTORS]
+
+/** Message key (`asset.sectors.<key>`) of a provider's sector name, or null. */
+export function sectorKey(sector: string | null | undefined): SectorKey | null {
 	if (!sector) return null
-	return SECTORS[sector.trim().toLowerCase()] ?? sector
+	return (
+		(SECTORS as Record<string, SectorKey | undefined>)[
+			sector.trim().toLowerCase()
+		] ?? null
+	)
 }
 
-export const REPLICATION: Record<string, string> = {
-	full: "Physisch (vollständig)",
-	sampling: "Physisch (optimiert)",
-	physical: "Physisch",
-	synthetic: "Synthetisch",
+/**
+ * Translated sector name; unknown sectors stay as the provider wrote them.
+ * `t` is `useTranslations("asset")` / `getTranslations("asset")`.
+ */
+export function sectorName(
+	sector: string | null | undefined,
+	t: (key: `sectors.${SectorKey}`) => string
+) {
+	if (!sector) return null
+	const key = sectorKey(sector)
+	if (!key) return sector
+	return t(`sectors.${key}`)
 }
 
-export const DISTRIBUTION: Record<string, string> = {
-	accumulating: "Thesaurierend",
-	distributing: "Ausschüttend",
-}
+export const REPLICATION_KEYS = [
+	"full",
+	"sampling",
+	"physical",
+	"synthetic",
+] as const
+export const DISTRIBUTION_KEYS = ["accumulating", "distributing"] as const
+export const PROVIDER_KEYS = ["ishares", "vanguard", "yahoo"] as const
 
-export const PROVIDER_SOURCE: Record<string, string> = {
-	ishares: "iShares (Bestandsliste)",
-	vanguard: "Vanguard",
-	yahoo: "Yahoo Finance",
+/** `value` if it is one of `keys` (a message-key suffix), else null. */
+export function knownKey<K extends string>(
+	keys: readonly K[],
+	value: string
+): K | null {
+	return keys.find(k => k === value) ?? null
 }
 
 /** Short words that are words, not abbreviations, in holdings names. */

@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { createFirstDepot } from "../actions"
 
 export default function Inner() {
+	const t = useTranslations("auth.newDepot")
 	const [name, setName] = useState("")
 	const [pending, startTransition] = useTransition()
 
@@ -27,21 +29,18 @@ export default function Inner() {
 	return (
 		<form className="flex flex-col gap-4" onSubmit={onSubmit}>
 			<div className="flex flex-col gap-2">
-				<Label htmlFor="depot-name">Name (optional)</Label>
+				<Label htmlFor="depot-name">{t("nameLabel")}</Label>
 				<Input
 					id="depot-name"
 					value={name}
 					maxLength={40}
-					placeholder="z. B. Mein Sparschwein"
+					placeholder={t("namePlaceholder")}
 					onChange={event => setName(event.target.value)}
 				/>
-				<span className="text-xs text-muted-foreground">
-					Ohne Namen bekommt dein Depot einen zufälligen, z. B. „Sparsamer
-					Hamster“.
-				</span>
+				<span className="text-xs text-muted-foreground">{t("nameHint")}</span>
 			</div>
 			<Button type="submit" disabled={pending}>
-				{pending ? "Wird eröffnet …" : "Eröffnen"}
+				{pending ? t("submitting") : t("submit")}
 			</Button>
 		</form>
 	)

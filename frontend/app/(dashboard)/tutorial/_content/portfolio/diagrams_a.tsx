@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import {
 	Bar,
@@ -24,25 +25,26 @@ import {
 	GRID,
 	Labeled,
 	NEUTRAL,
-	num,
-	pct,
 	Stat,
 	tick,
+	useNum,
 } from "./shared"
 
 /** Lesson 1: +r % then -r %: the arithmetic mean is 0, the wealth is not. */
 export function WealthPaths() {
+	const t = useTranslations("tutorial_portfolio.wealthPaths")
+	const { num, pct } = useNum()
 	const [r, setR] = useState(30)
 	const up = 100 * (1 + r / 100)
 	const down = up * (1 - r / 100)
 	const geo = (Math.sqrt((1 + r / 100) * (1 - r / 100)) - 1) * 100
 	const data = [
-		{ s: "Start", v: 100 },
-		{ s: `+${r} %`, v: up },
-		{ s: `-${r} %`, v: down },
+		{ s: t("start"), v: 100 },
+		{ s: `+${pct(r, 0)}`, v: up },
+		{ s: `-${pct(r, 0)}`, v: down },
 	]
 	return (
-		<Frame note="Zwei Jahre: erst +r %, dann -r %. Der Durchschnitt der beiden Renditen ist immer 0 %.">
+		<Frame note={t("note")}>
 			<div className="h-44 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<BarChart
@@ -65,13 +67,13 @@ export function WealthPaths() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-3 flex gap-3">
-				<Stat label="Arithmetisch" value="0,0 %" />
-				<Stat label="Endwert" value={num(down, 1)} />
-				<Stat label="Geometrisch" value={pct(geo)} />
+				<Stat label={t("arithmetic")} value={pct(0)} />
+				<Stat label={t("finalValue")} value={num(down, 1)} />
+				<Stat label={t("geometric")} value={pct(geo)} />
 			</div>
-			<Labeled label={`Schwankung r = ${r} %`}>
+			<Labeled label={t("sliderLabel", { value: pct(r, 0) })}>
 				<Slider
-					aria-label="Rendite r in Prozent"
+					aria-label={t("sliderAria")}
 					min={0}
 					max={80}
 					step={5}
@@ -85,14 +87,16 @@ export function WealthPaths() {
 
 /** Lesson 1: sqrt(t) scaling of volatility from daily 1 %. */
 export function SqrtTime() {
+	const t = useTranslations("tutorial_portfolio.sqrtTime")
+	const { pct } = useNum()
 	const data = [
-		{ h: "1 Tag", d: 1, s: 1 },
-		{ h: "1 Woche", d: 5, s: Math.sqrt(5) },
-		{ h: "1 Monat", d: 21, s: Math.sqrt(21) },
-		{ h: "1 Jahr", d: 252, s: Math.sqrt(252) },
+		{ h: t("day"), d: 1, s: 1 },
+		{ h: t("week"), d: 5, s: Math.sqrt(5) },
+		{ h: t("month"), d: 21, s: Math.sqrt(21) },
+		{ h: t("year"), d: 252, s: Math.sqrt(252) },
 	]
 	return (
-		<Frame note="Tägliche Volatilität 1 %, 252 Handelstage pro Jahr. Der Zeitraum wächst um den Faktor 252, die Volatilität nur um √252 ≈ 15,9.">
+		<Frame note={t("note")}>
 			<div className="h-44 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<BarChart
@@ -101,7 +105,7 @@ export function SqrtTime() {
 					>
 						<CartesianGrid stroke={GRID} vertical={false} />
 						<XAxis dataKey="h" tick={tick} />
-						<YAxis tick={tick} width={32} tickFormatter={v => `${v} %`} />
+						<YAxis tick={tick} width={32} tickFormatter={v => pct(v, 0)} />
 						<Bar
 							dataKey="s"
 							fill={NEUTRAL}
@@ -141,6 +145,8 @@ const BASE = buildBase(60)
 
 /** Lesson 2: scatter of two returns for an adjustable correlation. */
 export function CorrelationScatter() {
+	const t = useTranslations("tutorial_portfolio.correlationScatter")
+	const { num } = useNum()
 	const [rho, setRho] = useState(0.6)
 	const k = Math.sqrt(1 - rho * rho)
 	const data = BASE.x.map((x, i) => ({
@@ -149,7 +155,7 @@ export function CorrelationScatter() {
 	}))
 	const color = rho > 0.05 ? GOOD : rho < -0.05 ? BAD : NEUTRAL
 	return (
-		<Frame note="Jeder Punkt ist ein Zeitraum: links/rechts die Rendite von A, oben/unten die von B (beide in %).">
+		<Frame note={t("note")}>
 			<div className="h-56 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<ScatterChart margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
@@ -178,12 +184,12 @@ export function CorrelationScatter() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-3 flex gap-3">
-				<Stat label="Korrelation ρ" value={num(rho, 2)} />
-				<Stat label="Kovarianz (σ = 10)" value={num(rho * 100, 0)} />
+				<Stat label={t("correlation")} value={num(rho, 2)} />
+				<Stat label={t("covariance")} value={num(rho * 100, 0)} />
 			</div>
-			<Labeled label="Korrelation einstellen">
+			<Labeled label={t("sliderLabel")}>
 				<Slider
-					aria-label="Korrelation"
+					aria-label={t("sliderAria")}
 					min={-1}
 					max={1}
 					step={0.05}
@@ -197,6 +203,8 @@ export function CorrelationScatter() {
 
 /** Lesson 3: Sharpe ratios of three funds. */
 export function SharpeBars() {
+	const t = useTranslations("tutorial_portfolio.sharpeBars")
+	const { num } = useNum()
 	const rf = 2
 	const funds = [
 		{ n: "A", r: 8, s: 12 },
@@ -204,7 +212,7 @@ export function SharpeBars() {
 		{ n: "C", r: 10, s: 10 },
 	].map(f => ({ ...f, sharpe: (f.r - rf) / f.s }))
 	return (
-		<Frame note="Risikofreier Zins 2 %. A: 8 % Rendite, 12 % Vol. B: 12 % / 20 %. C: 10 % / 10 %.">
+		<Frame note={t("note")}>
 			<div className="h-44 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<BarChart
@@ -212,7 +220,11 @@ export function SharpeBars() {
 						margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
 					>
 						<CartesianGrid stroke={GRID} vertical={false} />
-						<XAxis dataKey="n" tick={tick} tickFormatter={v => `Fonds ${v}`} />
+						<XAxis
+							dataKey="n"
+							tick={tick}
+							tickFormatter={v => t("fund", { name: String(v) })}
+						/>
 						<YAxis domain={[0, 1]} tick={tick} width={32} />
 						<Bar
 							dataKey="sharpe"
@@ -228,7 +240,11 @@ export function SharpeBars() {
 			</div>
 			<div className="mt-3 flex gap-3">
 				{funds.map(f => (
-					<Stat key={f.n} label={`Sharpe ${f.n}`} value={num(f.sharpe, 2)} />
+					<Stat
+						key={f.n}
+						label={t("sharpe", { name: f.n })}
+						value={num(f.sharpe, 2)}
+					/>
 				))}
 			</div>
 		</Frame>
@@ -237,10 +253,12 @@ export function SharpeBars() {
 
 /** Lesson 3: asset return vs market return for an adjustable beta. */
 export function BetaLine() {
+	const t = useTranslations("tutorial_portfolio.betaLine")
+	const { num, pct } = useNum()
 	const [beta, setBeta] = useState(1.5)
 	const data = [-10, -5, 0, 5, 10].map(m => ({ m, market: m, asset: beta * m }))
 	return (
-		<Frame note="Steigt der Markt um 1 %, steigt (oder fällt) die Aktie im Mittel um β %. Die Steigung der Linie ist Beta.">
+		<Frame note={t("note")}>
 			<div className="h-52 w-full">
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart
@@ -254,7 +272,7 @@ export function BetaLine() {
 							domain={[-10, 10]}
 							ticks={[-10, -5, 0, 5, 10]}
 							tick={tick}
-							tickFormatter={v => `${v} %`}
+							tickFormatter={v => pct(v, 0)}
 						/>
 						<YAxis
 							domain={[-20, 20]}
@@ -280,12 +298,15 @@ export function BetaLine() {
 				</ResponsiveContainer>
 			</div>
 			<div className="mt-3 flex gap-3">
-				<Stat label="Beta" value={num(beta, 2)} />
-				<Stat label="Markt +10 %" value={`Aktie ${pct(beta * 10)}`} />
+				<Stat label={t("beta")} value={num(beta, 2)} />
+				<Stat
+					label={t("market10")}
+					value={t("stockValue", { value: pct(beta * 10) })}
+				/>
 			</div>
-			<Labeled label="Beta einstellen (gestrichelt: Markt, Beta = 1)">
+			<Labeled label={t("sliderLabel")}>
 				<Slider
-					aria-label="Beta"
+					aria-label={t("sliderAria")}
 					min={-0.5}
 					max={2}
 					step={0.1}

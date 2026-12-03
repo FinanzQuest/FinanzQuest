@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import {
 	Area,
 	AreaChart,
@@ -10,7 +11,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts"
-import { currencyFormat } from "@/lib/cash_display_string"
+import { useFormatters } from "@/lib/use_formatters"
 import { axisTick, DiagramFrame, legendStyle, tooltipStyle } from "./shared"
 
 function calcGrowthWithTER(
@@ -35,10 +36,10 @@ const chartData = etfData.map((d, i) => ({
 	AktiverFonds: activeFundData[i].value,
 }))
 
-const label = (v: unknown) =>
-	v === "ETF" ? "ETF (0,2 % TER)" : "Aktiver Fonds (1,5 % TER)"
-
 export function TerVergleich() {
+	const t = useTranslations("tutorial_grundlagen.ter")
+	const { currencyFormat } = useFormatters()
+	const label = (v: unknown) => (v === "ETF" ? t("etfLegend") : t("fundLegend"))
 	const etfEnd = etfData[etfData.length - 1].value
 	const fundEnd = activeFundData[activeFundData.length - 1].value
 
@@ -46,17 +47,15 @@ export function TerVergleich() {
 		<DiagramFrame>
 			<div className="grid grid-cols-2 gap-3">
 				<div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
-					<span className="text-xs text-muted-foreground">ETF (TER 0,2 %)</span>
+					<span className="text-xs text-muted-foreground">{t("etfCard")}</span>
 					<span className="text-xl font-bold text-emerald-500">
-						{etfEnd.toLocaleString("de-DE")} €
+						{currencyFormat.format(etfEnd)}
 					</span>
 				</div>
 				<div className="flex flex-col gap-1 rounded-lg bg-muted p-3">
-					<span className="text-xs text-muted-foreground">
-						Aktiver Fonds (TER 1,5 %)
-					</span>
+					<span className="text-xs text-muted-foreground">{t("fundCard")}</span>
 					<span className="text-xl font-bold text-foreground/60">
-						{fundEnd.toLocaleString("de-DE")} €
+						{currencyFormat.format(fundEnd)}
 					</span>
 				</div>
 			</div>
@@ -81,7 +80,7 @@ export function TerVergleich() {
 						tick={axisTick}
 						tickLine={false}
 						label={{
-							value: "Jahre",
+							value: t("yearsAxis"),
 							position: "insideBottomRight",
 							fill: "var(--muted-foreground)",
 							fontSize: 11,
@@ -96,9 +95,9 @@ export function TerVergleich() {
 					/>
 					<Tooltip
 						contentStyle={tooltipStyle}
-						labelFormatter={v => `Jahr ${v}`}
+						labelFormatter={v => t("yearTooltip", { year: String(v) })}
 						formatter={(v, name) => [
-							`${(v as number).toLocaleString("de-DE")} €`,
+							currencyFormat.format(v as number),
 							label(name),
 						]}
 					/>
@@ -121,12 +120,12 @@ export function TerVergleich() {
 				</AreaChart>
 			</ResponsiveContainer>
 			<p className="text-xs text-muted-foreground">
-				Gleiche Rendite vor Kosten (7 %), Startkapital 10.000 €, Laufzeit 30
-				Jahre. Differenz:{" "}
-				<span className="font-medium text-foreground">
-					{(etfEnd - fundEnd).toLocaleString("de-DE")} €
-				</span>{" "}
-				- allein durch den Kostenunterschied.
+				{t.rich("note", {
+					difference: currencyFormat.format(etfEnd - fundEnd),
+					strong: chunks => (
+						<span className="font-medium text-foreground">{chunks}</span>
+					),
+				})}
 			</p>
 		</DiagramFrame>
 	)

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "check:lessons": "node scripts/check_lesson_parity.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import type { AssetType } from "@/database/custom_types"
 import { getUser } from "@/lib/auth"
@@ -25,12 +26,16 @@ export interface SetupState {
 	email: string | null
 }
 
-function keyMessage(message: string): string {
+type ActionsT = Awaited<
+	ReturnType<typeof getTranslations<"auth.spaces.actions">>
+>
+
+function keyMessage(message: string, t: ActionsT): string {
 	return message === "Key expired"
-		? "Der Schlüssel ist abgelaufen."
+		? t("keyExpired")
 		: message === "Space key secret not configured"
-			? "Spaces sind auf diesem Server nicht eingerichtet."
-			: "Der Schlüssel ist ungültig."
+			? t("notConfigured")
+			: t("keyInvalid")
 }
 
 /** Early check for the wizard: key validity plus the caller's account state. */
@@ -39,10 +44,13 @@ export async function getSetupState(token: string): Promise<SetupState> {
 	const key = parsedToken.success
 		? verifySpaceKey(parsedToken.data)
 		: ({ res: null, error: { message: "Invalid key" } } as const)
-	const { user } = await getUser()
+	const [{ user }, t] = await Promise.all([
+		getUser(),
+		getTranslations("auth.spaces.actions"),
+	])
 	return {
 		keyOk: key.error === null,
-		keyError: key.error ? keyMessage(key.error.message) : null,
+		keyError: key.error ? keyMessage(key.error.message, t) : null,
 		loggedIn: user != null,
 		guest: user?.is_anonymous === true,
 		confirmed: user?.email_confirmed_at != null,
@@ -62,32 +70,33 @@ export interface CreateSpaceInput {
 export async function createSpace(
 	input: CreateSpaceInput
 ): Promise<Result<{ inviteCode: string; spaceId: number }>> {
+	const t = await getTranslations("auth.spaces.actions")
 	const fail = (message: string) => ({ res: null, error: { message } }) as const
 
 	const key = verifySpaceKey(input.token)
-	if (key.error) return fail(keyMessage(key.error.message))
+	if (key.error) return fail(keyMessage(key.error.message, t))
 
 	// creator comes from the user's own session, never from the input
 	const { user } = await getUser()
-	if (!user) return fail("Bitte melde dich an.")
+	if (!user) return fail(t("loginRequired"))
 	if (user.is_anonymous) {
-		return fail("Gäste können keinen Space erstellen. Bitte registriere dich.")
+		return fail(t("guestsCannotCreate"))
 	}
 	if (!user.email_confirmed_at) {
-		return fail("Bitte bestätige zuerst deine E-Mail-Adresse.")
+		return fail(t("confirmEmail"))
 	}
 
 	const name = typeof input.name === "string" ? input.name.trim() : ""
 	if (name.length < 1 || name.length > 60) {
-		return fail("Der Name muss 1 bis 60 Zeichen lang sein.")
+		return fail(t("nameLength"))
 	}
 	if (!Array.isArray(input.domains) || input.domains.length > 20) {
-		return fail("Ungültige Domains.")
+		return fail(t("invalidDomains"))
 	}
 	const domains: string[] = []
 	for (const raw of input.domains) {
 		const d = typeof raw === "string" ? normalizeDomain(raw) : null
-		if (!d) return fail("Ungültige Domains.")
+		if (!d) return fail(t("invalidDomains"))
 		if (!domains.includes(d)) domains.push(d)
 	}
 	if (
@@ -95,17 +104,17 @@ export async function createSpace(
 		input.assetTypes.length === 0 ||
 		!input.assetTypes.every(t => (ALL_ASSET_TYPES as string[]).includes(t))
 	) {
-		return fail("Wähle mindestens eine Anlageklasse.")
+		return fail(t("pickAssetType"))
 	}
 	if (input.listMode !== "allowlist" && input.listMode !== "blocklist") {
-		return fail("Ungültiger Listenmodus.")
+		return fail(t("invalidListMode"))
 	}
 	if (
 		!Array.isArray(input.assetIds) ||
 		input.assetIds.length > 500 ||
 		!input.assetIds.every(id => Number.isSafeInteger(id) && id > 0)
 	) {
-		return fail("Ungültige Wertpapierliste.")
+		return fail(t("invalidAssetList"))
 	}
 
 	let data: CreateSpaceRow[] | null
@@ -125,14 +134,12 @@ export async function createSpace(
 		data = res.data
 		error = res.error
 	} catch {
-		return fail("Der Space konnte nicht erstellt werden.")
+		return fail(t("createFailed"))
 	}
 	const row = data?.[0]
 	if (error || !row) {
 		console.error("create_space failed", error?.message)
-		return fail(
-			"Der Space konnte nicht erstellt werden. Der Schlüssel wurde evtl. bereits verwendet."
-		)
+		return fail(t("createFailedKeyUsed"))
 	}
 
 	// depots moved into the new space: the cookie may point at an old one

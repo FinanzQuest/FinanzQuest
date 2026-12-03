@@ -1,6 +1,7 @@
 "use client"
 
 import { Crown, Flame, Sparkles } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,32 +20,37 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table"
-import { numberFormat, toAbsoluteTimeString } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 import {
-	getLessonMeta,
-	getPath,
+	lessonTitle,
 	paths,
+	pathTitle,
 } from "../../../tutorial/_engine/catalog"
 import { getStudentLessons } from "./actions"
 import type { ClassLessonRow, ClassOverviewRow } from "./types"
 
 type SortKey = "name" | "xp" | "streak" | "lessons" | "active"
 
-const sorts: { key: SortKey; label: string }[] = [
-	{ key: "name", label: "Name" },
-	{ key: "xp", label: "XP" },
-	{ key: "streak", label: "Serie" },
-	{ key: "lessons", label: "Lektionen" },
-	{ key: "active", label: "Zuletzt aktiv" },
-]
+const sorts = [
+	{ key: "name", label: "sortName" },
+	{ key: "xp", label: "sortXp" },
+	{ key: "streak", label: "sortStreak" },
+	{ key: "lessons", label: "sortLessons" },
+	{ key: "active", label: "sortActive" },
+] as const satisfies { key: SortKey; label: string }[]
 
 const displayName = (r: ClassOverviewRow) => r.user_name || r.email || "–"
 
-function compare(a: ClassOverviewRow, b: ClassOverviewRow, key: SortKey) {
+function compare(
+	a: ClassOverviewRow,
+	b: ClassOverviewRow,
+	key: SortKey,
+	locale: string
+) {
 	switch (key) {
 		case "name":
-			return displayName(a).localeCompare(displayName(b), "de")
+			return displayName(a).localeCompare(displayName(b), locale)
 		case "xp":
 			return b.xp_total - a.xp_total
 		case "streak":
@@ -56,13 +62,6 @@ function compare(a: ClassOverviewRow, b: ClassOverviewRow, key: SortKey) {
 	}
 }
 
-const lastActive = (r: ClassOverviewRow) =>
-	r.last_active_day ? toAbsoluteTimeString(new Date(r.last_active_day)) : "–"
-
-const currentLesson = (r: ClassOverviewRow) =>
-	(r.current_lesson_id && getLessonMeta(r.current_lesson_id)?.title) ||
-	(r.lessons_completed > 0 ? "Alles abgeschlossen" : "–")
-
 export function LearningTable({
 	spaceId,
 	data,
@@ -70,6 +69,15 @@ export function LearningTable({
 	spaceId: number
 	data: ClassOverviewRow[]
 }) {
+	const t = useTranslations("tutorial.learning")
+	const tc = useTranslations("tutorial")
+	const locale = useLocale()
+	const { numberFormat, toAbsoluteTimeString } = useFormatters()
+	const lastActive = (r: ClassOverviewRow) =>
+		r.last_active_day ? toAbsoluteTimeString(new Date(r.last_active_day)) : "–"
+	const currentLesson = (r: ClassOverviewRow) =>
+		(r.current_lesson_id && lessonTitle(tc, r.current_lesson_id)) ||
+		(r.lessons_completed > 0 ? t("allDone") : "–")
 	const [query, setQuery] = useState("")
 	const [sort, setSort] = useState<SortKey>("name")
 	const [selected, setSelected] = useState<ClassOverviewRow | null>(null)
@@ -83,8 +91,8 @@ export function LearningTable({
 					(r.email ?? "").toLowerCase().includes(q) ||
 					(r.user_name ?? "").toLowerCase().includes(q)
 			)
-			.sort((a, b) => compare(a, b, sort))
-	}, [data, query, sort])
+			.sort((a, b) => compare(a, b, sort, locale))
+	}, [data, query, sort, locale])
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -92,8 +100,8 @@ export function LearningTable({
 				<Input
 					value={query}
 					onChange={e => setQuery(e.target.value)}
-					placeholder="Name oder E-Mail suchen"
-					aria-label="Schüler suchen"
+					placeholder={t("searchPlaceholder")}
+					aria-label={t("searchLabel")}
 					className="sm:max-w-xs"
 				/>
 				<div className="flex flex-wrap gap-1">
@@ -105,7 +113,7 @@ export function LearningTable({
 							aria-pressed={sort === s.key}
 							onClick={() => setSort(s.key)}
 						>
-							{s.label}
+							{t(s.label)}
 						</Button>
 					))}
 				</div>
@@ -113,7 +121,7 @@ export function LearningTable({
 
 			{rows.length === 0 && (
 				<p className="py-8 text-center text-muted-foreground">
-					Keine Schüler gefunden.
+					{t("noStudents")}
 				</p>
 			)}
 
@@ -137,14 +145,15 @@ export function LearningTable({
 								)}
 							</span>
 							<span className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
-								<span>{numberFormat.format(r.xp_total)} XP</span>
-								<span>{numberFormat.format(r.streak)} Tage Serie</span>
-								<span>
-									{numberFormat.format(r.lessons_completed)} Lektionen
-								</span>
+								<span>{t("xp", { xp: numberFormat.format(r.xp_total) })}</span>
+								<span>{t("streakDays", { count: r.streak })}</span>
+								<span>{t("lessonsCount", { count: r.lessons_completed })}</span>
 							</span>
 							<span className="text-xs text-muted-foreground">
-								Aktuell: {currentLesson(r)} · Zuletzt aktiv: {lastActive(r)}
+								{t("currentAndActive", {
+									lesson: currentLesson(r),
+									active: lastActive(r),
+								})}
 							</span>
 						</button>
 					</li>
@@ -157,12 +166,12 @@ export function LearningTable({
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead>Schüler</TableHead>
-								<TableHead className="text-right">XP</TableHead>
-								<TableHead className="text-right">Serie</TableHead>
-								<TableHead className="text-right">Lektionen</TableHead>
-								<TableHead>Aktuelle Lektion</TableHead>
-								<TableHead>Zuletzt aktiv</TableHead>
+								<TableHead>{t("colStudent")}</TableHead>
+								<TableHead className="text-right">{t("sortXp")}</TableHead>
+								<TableHead className="text-right">{t("sortStreak")}</TableHead>
+								<TableHead className="text-right">{t("sortLessons")}</TableHead>
+								<TableHead>{t("colCurrentLesson")}</TableHead>
+								<TableHead>{t("colLastActive")}</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
@@ -244,6 +253,9 @@ function StudentDetail({
 	spaceId: number
 	student: ClassOverviewRow
 }) {
+	const t = useTranslations("tutorial.learning")
+	const tc = useTranslations("tutorial")
+	const { numberFormat } = useFormatters()
 	const [state, setState] = useState<{
 		rows: ClassLessonRow[]
 		error: string | null
@@ -269,12 +281,14 @@ function StudentDetail({
 					</span>
 					<span className="flex items-center gap-1">
 						<Flame className="size-4" />
-						{numberFormat.format(student.streak)} Tage (Best:{" "}
-						{numberFormat.format(student.streak_best)})
+						{t("streakBest", {
+							streak: student.streak,
+							best: numberFormat.format(student.streak_best),
+						})}
 					</span>
 				</div>
 				{!state && (
-					<p className="text-sm text-muted-foreground">Wird geladen …</p>
+					<p className="text-sm text-muted-foreground">{t("loading")}</p>
 				)}
 				{state?.error && <p className="text-sm text-loss">{state.error}</p>}
 				{state &&
@@ -283,7 +297,7 @@ function StudentDetail({
 						.filter(p => p.lessonIds.length > 0)
 						.map(p => (
 							<section key={p.id} className="flex flex-col gap-1">
-								<h3 className="font-semibold">{getPath(p.id)?.title}</h3>
+								<h3 className="font-semibold">{pathTitle(tc, p.id)}</h3>
 								<ul className="flex flex-col divide-y rounded-2xl border bg-card">
 									{p.lessonIds.map(id => {
 										const r = byLesson.get(id)
@@ -296,7 +310,7 @@ function StudentDetail({
 												)}
 											>
 												<span className="min-w-0 truncate">
-													{getLessonMeta(id)?.title ?? id}
+													{lessonTitle(tc, id)}
 												</span>
 												{r ? (
 													<span className="flex shrink-0 items-center gap-3 tabular-nums">
@@ -320,11 +334,11 @@ function StudentDetail({
 															%
 														</span>
 														<span className="text-xs text-muted-foreground">
-															{numberFormat.format(r.completions)}×
+															{t("completions", { count: r.completions })}
 														</span>
 													</span>
 												) : (
-													<span className="text-xs">offen</span>
+													<span className="text-xs">{t("open")}</span>
 												)}
 											</li>
 										)

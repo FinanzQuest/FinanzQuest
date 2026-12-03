@@ -1,1 +1,86 @@
-{}
+{
+	"guestBanner": {
+		"text": "You're trying this out as a guest. Create an account to keep your portfolio – inactive guest accounts are deleted after 30 days.",
+		"cta": "Create account"
+	},
+	"error": {
+		"title": "Something went wrong",
+		"message": "Please try again. If the error persists, contact your teacher."
+	},
+	"notFound": {
+		"title": "Page not found",
+		"message": "This page doesn't exist (anymore). Maybe the home page can help."
+	},
+	"depotPicker": {
+		"placeholder": "Choose portfolio"
+	},
+	"user": {
+		"guestName": "Guest",
+		"settings": "Settings",
+		"logout": "Log out",
+		"guestDialog": {
+			"title": "Log out as guest?",
+			"description": "Your guest portfolio will be lost if you log out. Create an account first to keep it.",
+			"confirm": "Log out",
+			"cancel": "Cancel"
+		}
+	},
+	"sidebar": {
+		"groups": {
+			"depot": "Portfolio",
+			"market": "Market",
+			"knowledge": "Learn",
+			"competition": "Competition",
+			"space": "Space",
+			"admin": "Administration"
+		},
+		"items": {
+			"myDepot": "My portfolio",
+			"transactions": "Transactions",
+			"savingsPlan": "Savings plan",
+			"securitySearch": "Security search",
+			"tutorial": "Tutorial",
+			"scenarios": "Scenarios",
+			"leaderboard": "Leaderboard",
+			"mySpace": "My space",
+			"mySpaces": "My spaces",
+			"adminDashboard": "Dashboard",
+			"adminSpaces": "Spaces",
+			"scenarioEditor": "Scenario editor"
+		},
+		"tabs": {
+			"depot": "Portfolio",
+			"search": "Search",
+			"transactions": "Transactions",
+			"savingsPlan": "Savings plan",
+			"more": "More"
+		},
+		"searchPlaceholder": "Security search...",
+		"searchTooltip": "Search",
+		"myDepotAria": "My portfolio",
+		"mainNavigation": "Main navigation",
+		"moreTitle": "More"
+	},
+	"tabView": {
+		"sort": {
+			"performance": "Performance",
+			"name": "Name",
+			"sortBy": "Sort by",
+			"placeholder": "Sort",
+			"descendingAria": "Sorted descending",
+			"ascendingAria": "Sorted ascending",
+			"descending": "Descending",
+			"ascending": "Ascending"
+		},
+		"all": "All {count}",
+		"tab": "{name} {count}",
+		"empty": {
+			"title": "Empty portfolio",
+			"description": "Invest in your first security",
+			"cta": "Find a security"
+		}
+	},
+	"statusPage": {
+		"home": "Go to home page"
+	}
+}

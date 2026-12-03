@@ -596,6 +596,16 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'depots.scenarios'::regclass
                  AND conname = 'scenarios_min_bonus_score_check' AND pg_get_constraintdef(oid) LIKE '%min_bonus_score > (0)::numeric%')
     THEN fails := fails || 'check min_bonus_score > 0'; END IF;
+  -- translations jsonb + CHECK (2026-12-24_scenario_translations.sql)
+  FOREACH _ IN ARRAY ARRAY['scenarios','scenario_rules','scenario_events'] LOOP
+    n := n + 1;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = ('depots.' || _)::regclass
+                   AND conname = _ || '_translations_check')
+       OR NOT EXISTS (SELECT 1 FROM information_schema.columns
+                      WHERE table_schema = 'depots' AND table_name = _ AND column_name = 'translations'
+                        AND data_type = 'jsonb' AND is_nullable = 'NO')
+      THEN fails := fails || ('depots.' || _ || '.translations'); END IF;
+  END LOOP;
   -- client RPCs: EXECUTE for authenticated only, SECURITY DEFINER
   FOREACH _ IN ARRAY ARRAY['depots.publish_scenario(bigint)','depots.save_scenario(jsonb,jsonb,jsonb)','depots.start_scenario_run(bigint)',
                            'depots.get_scenario_state(bigint,integer)','depots.set_scenario_paused(bigint,boolean)',

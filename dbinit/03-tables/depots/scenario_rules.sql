@@ -10,7 +10,9 @@
 --   no_sell:       no sells in the window
 -- score = sum(weight * compliance) / sum(weight). The window must lie within
 -- the scenario range (checked by publish_scenario). Frozen after publish
--- except feedback texts (scenario_rules_guard).
+-- except feedback texts and their translations (scenario_rules_guard).
+-- translations: {"en": {"feedback_ok", "feedback_fail"}}; German columns are
+-- the source and the fallback.
 -- =============================================================================
 
 CREATE TABLE IF NOT EXISTS depots.scenario_rules (
@@ -24,7 +26,10 @@ CREATE TABLE IF NOT EXISTS depots.scenario_rules (
   weight        numeric NOT NULL DEFAULT 1 CHECK (weight > 0),
   feedback_ok   text    NOT NULL DEFAULT '',
   feedback_fail text    NOT NULL DEFAULT '',
+  translations  jsonb   NOT NULL DEFAULT '{}',
   CONSTRAINT scenario_rules_window_check CHECK (from_date <= to_date),
+  CONSTRAINT scenario_rules_translations_check
+    CHECK (jsonb_typeof(translations) = 'object' AND translations - 'en' = '{}'::jsonb),
   CONSTRAINT scenario_rules_values_check CHECK (
        (kind = 'exposure_band' AND min_value IS NOT NULL AND max_value IS NOT NULL
                                AND min_value >= 0 AND max_value <= 1 AND min_value <= max_value)

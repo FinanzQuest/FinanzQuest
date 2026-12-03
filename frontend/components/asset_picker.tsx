@@ -1,6 +1,6 @@
 import { ArrowRight, Check } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
-import { fmtSignedPercent } from "@/components/asset_details/format"
 import URLIcon from "@/components/icon"
 import { Sparkline } from "@/components/search/sparkline"
 import {
@@ -16,8 +16,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Asset, AssetType } from "@/database/custom_types"
 import { findAssets, type SearchHit } from "@/database/find_assets"
 import { getIconURL } from "@/lib/icon_url"
+import { useFormatters } from "@/lib/use_formatters"
 import { ASSET_TYPES } from "@/lib/search_params"
-import { asset_type_display } from "@/lib/util"
 import { cn } from "@/lib/utils"
 import { createClient } from "@/utils/supabase/client"
 
@@ -26,7 +26,7 @@ type StockPickerProps = {
 	onSelect: (assetId: number, asset: Asset) => void
 	searchQuery: string
 	onSearchChange: (query: string) => void
-	/** shows "Alle Ergebnisse" (the search page) with the current query/types */
+	/** shows "All results" (the search page) with the current query/types */
 	onShowAll?: (query: string, types: AssetType[]) => void
 }
 
@@ -54,6 +54,9 @@ export default function StockPicker({
 	onSearchChange,
 	onShowAll,
 }: StockPickerProps) {
+	const t = useTranslations("trade.picker")
+	const tAsset = useTranslations("asset")
+	const { fmtSignedPercent } = useFormatters()
 	const [hits, setHits] = useState<SearchHit[]>([])
 	const [types, setTypes] = useState<AssetType[]>([])
 
@@ -88,7 +91,7 @@ export default function StockPicker({
 		<Command shouldFilter={false} className="border-none">
 			<CommandInput
 				value={searchQuery}
-				placeholder="Suche nach Symbol, Name, Beschreibung"
+				placeholder={t("placeholder")}
 				onValueChange={onSearchChange}
 			/>
 			<div className="px-2 pt-2">
@@ -98,20 +101,18 @@ export default function StockPicker({
 					variant="outline"
 					value={types}
 					onValueChange={(v: string[]) => setTypes(v as AssetType[])}
-					aria-label="Anlageklasse"
+					aria-label={t("assetClass")}
 				>
-					{ASSET_TYPES.map(t => (
-						<ToggleGroupItem key={t.value} value={t.value}>
-							{t.label}
+					{ASSET_TYPES.map(type => (
+						<ToggleGroupItem key={type} value={type}>
+							{tAsset(`typeGroups.${type}`)}
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
 			</div>
 			<CommandList>
 				<CommandEmpty>
-					{searchQuery
-						? "Keine Wertpapiere gefunden."
-						: "Starte deine Suche..."}
+					{searchQuery ? t("noResults") : t("startSearch")}
 				</CommandEmpty>
 				<CommandGroup>
 					{visible.map(hit => {
@@ -148,7 +149,7 @@ export default function StockPicker({
 												? "text-win"
 												: "text-loss"
 									)}
-									title="Rendite 3 Monate"
+									title={t("return3m")}
 								>
 									{fmtSignedPercent(hit.return_3m) ?? ""}
 								</span>
@@ -164,7 +165,7 @@ export default function StockPicker({
 										assetTypeStyles[hit.asset_type]
 									)}
 								>
-									{asset_type_display(hit.asset_type) ?? hit.asset_type}
+									{tAsset(`types.${hit.asset_type}`)}
 								</div>
 							</CommandItem>
 						)
@@ -181,8 +182,8 @@ export default function StockPicker({
 							>
 								<ArrowRight className="size-4" />
 								{searchQuery
-									? `Alle Ergebnisse für „${searchQuery}“ mit Filtern & Sortierung`
-									: "Erweiterte Suche mit Filtern & Sortierung"}
+									? t("showAllFor", { query: searchQuery })
+									: t("showAdvanced")}
 							</CommandItem>
 						</CommandGroup>
 					</>

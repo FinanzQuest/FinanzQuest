@@ -1,6 +1,7 @@
 "use client"
 
 import { Layers } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import {
 	DropdownMenu,
@@ -44,6 +45,7 @@ export function OverlayPicker({
 	benchmarksAvailable,
 	loading,
 }: Props) {
+	const t = useTranslations("asset.chart")
 	const toggle = (key: OverlayKey, on: boolean) =>
 		onValueChange(on ? [...value, key] : value.filter(k => k !== key))
 
@@ -57,7 +59,7 @@ export function OverlayPicker({
 						className={cn("gap-1.5 rounded-full", loading && "animate-pulse")}
 					>
 						<Layers className="size-4" />
-						<span className="hidden sm:inline">Vergleich</span>
+						<span className="hidden sm:inline">{t("picker.compare")}</span>
 						{value.length > 0 && (
 							<span className="tabular-nums text-xs rounded-full bg-primary text-primary-foreground px-1.5">
 								{value.length}
@@ -68,7 +70,7 @@ export function OverlayPicker({
 			/>
 			<DropdownMenuContent align="end" className="w-64">
 				<DropdownMenuGroup>
-					<DropdownMenuLabel>Gleitende Durchschnitte</DropdownMenuLabel>
+					<DropdownMenuLabel>{t("picker.movingAverages")}</DropdownMenuLabel>
 					{MOVING_AVERAGES.map(m => (
 						<DropdownMenuCheckboxItem
 							key={m.key}
@@ -76,17 +78,17 @@ export function OverlayPicker({
 							onCheckedChange={on => toggle(m.key, on)}
 						>
 							<Swatch overlay={m.key} />
-							{m.label}
+							{t(`overlays.${m.key}`)}
 						</DropdownMenuCheckboxItem>
 					))}
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					<DropdownMenuLabel>
-						Mit dem Markt vergleichen
+						{t("picker.compareWithMarket")}
 						{!benchmarksAvailable && (
 							<span className="block text-xs font-normal text-muted-foreground">
-								Ab 7 Tagen verfügbar (nicht für 1T und 5T)
+								{t("picker.benchmarksUnavailable")}
 							</span>
 						)}
 					</DropdownMenuLabel>
@@ -98,7 +100,7 @@ export function OverlayPicker({
 							onCheckedChange={on => toggle(b.key, on)}
 						>
 							<Swatch overlay={b.key} />
-							{b.label}
+							{t(`overlays.${b.key}`)}
 						</DropdownMenuCheckboxItem>
 					))}
 				</DropdownMenuGroup>
@@ -109,16 +111,14 @@ export function OverlayPicker({
 
 /** Legend below the chart for the active overlays. */
 export function OverlayLegend({ value }: { value: OverlayKey[] }) {
+	const t = useTranslations("asset.chart.overlays")
 	if (value.length === 0) return null
-	const label = (key: OverlayKey) =>
-		MOVING_AVERAGES.find(m => m.key === key)?.label ??
-		BENCHMARKS.find(b => b.key === key)?.label
 	return (
 		<ul className="flex flex-row flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground px-2">
 			{value.map(key => (
 				<li key={key} className="flex flex-row items-center gap-1.5">
 					<Swatch overlay={key} />
-					{label(key)}
+					{t(key)}
 				</li>
 			))}
 		</ul>

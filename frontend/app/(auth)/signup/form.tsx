@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -30,7 +31,7 @@ import {
 	upgradeGuestRedirect,
 } from "../actions"
 import GuestButton from "../guest_button"
-import { formSchema } from "./form_schema"
+import { formSchema, zodErrorMap } from "./form_schema"
 
 export default function SignUpForm({
 	mode = "signup",
@@ -40,9 +41,12 @@ export default function SignUpForm({
 	mode?: "signup" | "upgrade"
 	title: string
 }) {
+	const t = useTranslations("auth.signup")
+	const ta = useTranslations("auth")
+	const tv = useTranslations("validation")
 	const next = useSearchParams().get("next")
 	const form = useForm<z.infer<typeof formSchema>>({
-		resolver: zodResolver(formSchema),
+		resolver: zodResolver(formSchema, { error: zodErrorMap(tv, ta) }),
 		defaultValues: {
 			fullName: "",
 			email: "",
@@ -62,8 +66,8 @@ export default function SignUpForm({
 		setResending(true)
 		const res = await resendConfirmation(pending.email, pending.kind)
 		setResending(false)
-		toast(res.message ? "Senden fehlgeschlagen" : "E-Mail gesendet", {
-			description: res.message ?? "Prüfe dein Postfach.",
+		toast(res.message ? t("resendFailedTitle") : t("resendSentTitle"), {
+			description: res.message ?? t("resendSentDescription"),
 		})
 	}
 
@@ -91,7 +95,7 @@ export default function SignUpForm({
 			return
 		}
 		if (result && "message" in result) {
-			toast("Registrierung fehlgeschlagen", {
+			toast(t("failedTitle"), {
 				description: result.message,
 			})
 		}
@@ -101,12 +105,14 @@ export default function SignUpForm({
 		return (
 			<>
 				<CardHeader className="text-center">
-					<CardTitle>Prüfe dein Postfach</CardTitle>
+					<CardTitle>{t("checkInboxTitle")}</CardTitle>
 					<CardDescription>
-						Wir haben einen Bestätigungslink an{" "}
-						<span className="font-medium text-foreground">{pending.email}</span>{" "}
-						geschickt. Öffne ihn, um dein Konto zu aktivieren. Schau auch im
-						Spam-Ordner nach.
+						{t.rich("checkInboxBody", {
+							email: pending.email,
+							b: chunks => (
+								<span className="font-medium text-foreground">{chunks}</span>
+							),
+						})}
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-2">
@@ -116,7 +122,7 @@ export default function SignUpForm({
 						disabled={resending}
 						onClick={resend}
 					>
-						E-Mail erneut senden
+						{t("resend")}
 					</Button>
 				</CardContent>
 			</>
@@ -127,9 +133,7 @@ export default function SignUpForm({
 		<>
 			<CardHeader className="text-center">
 				<CardTitle>{title}</CardTitle>
-				<CardDescription>
-					Gib dazu deine Daten in das Formular ein
-				</CardDescription>
+				<CardDescription>{t("subtitle")}</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-2">
 				<Form {...form}>
@@ -142,11 +146,11 @@ export default function SignUpForm({
 							name="fullName"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Name</FormLabel>
+									<FormLabel>{t("nameLabel")}</FormLabel>
 									<FormControl>
 										<Input
 											type="text"
-											placeholder="Max Mustermann"
+											placeholder={t("namePlaceholder")}
 											{...field}
 										/>
 									</FormControl>
@@ -159,11 +163,11 @@ export default function SignUpForm({
 							name="email"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>E-Mail</FormLabel>
+									<FormLabel>{t("emailLabel")}</FormLabel>
 									<FormControl>
 										<Input
 											type="email"
-											placeholder="maxmustermann@beispiel.de"
+											placeholder={t("emailPlaceholder")}
 											{...field}
 										/>
 									</FormControl>
@@ -176,10 +180,14 @@ export default function SignUpForm({
 							name="password"
 							render={({ field }) => (
 								<FormItem className="mb-2">
-									<FormLabel>Passwort</FormLabel>
+									<FormLabel>{t("passwordLabel")}</FormLabel>
 									<FormMessage />
 									<FormControl>
-										<Input type="password" placeholder="Passwort" {...field} />
+										<Input
+											type="password"
+											placeholder={t("passwordPlaceholder")}
+											{...field}
+										/>
 									</FormControl>
 								</FormItem>
 							)}
@@ -192,7 +200,7 @@ export default function SignUpForm({
 									<FormControl>
 										<Input
 											type="password"
-											placeholder="Passwort bestätigen"
+											placeholder={t("confirmPasswordPlaceholder")}
 											{...field}
 										/>
 									</FormControl>
@@ -212,13 +220,16 @@ export default function SignUpForm({
 										/>
 									</FormControl>
 									<FormLabel>
-										Ich akzeptiere die{" "}
-										<Link
-											className="underline underline-offset-2"
-											href={"/terms"}
-										>
-											Nutzungsbedingungen
-										</Link>
+										{t.rich("termsAccept", {
+											link: chunks => (
+												<Link
+													className="underline underline-offset-2"
+													href={"/terms"}
+												>
+													{chunks}
+												</Link>
+											),
+										})}
 									</FormLabel>
 									<FormMessage />
 								</FormItem>
@@ -226,18 +237,18 @@ export default function SignUpForm({
 						/>
 
 						<Button className="w-full mx-auto" type="submit">
-							{mode === "upgrade" ? "Konto erstellen" : "Registrieren"}
+							{mode === "upgrade" ? t("submitUpgrade") : t("submitSignup")}
 						</Button>
 						{mode === "signup" && <GuestButton />}
 						<span className="text-muted-foreground text-sm text-center">
-							Schon registriert?{" "}
+							{t("alreadyRegistered")}{" "}
 							<Link
 								className="underline underline-offset-2"
 								href={
 									next ? `/login?next=${encodeURIComponent(next)}` : "/login"
 								}
 							>
-								Hier einloggen.
+								{t("loginLink")}
 							</Link>
 						</span>
 					</form>

@@ -11,7 +11,11 @@ GitHub Actions workflow `.github/workflows/ci-cd.yml` + NixOS module
 
 ## CI jobs
 
-- **frontend**: `yarn install --immutable` (Yarn 4 via corepack), Biome
+- **frontend**: `yarn install --immutable` (Yarn 4 via corepack),
+  `yarn check:lessons` (every path in `translatedPaths.en` of
+  `tutorial/_content/index.ts` is auto-discovered and compared with its German
+  lesson via `lessonParityDiff`; fails on any diff or load error; run it
+  locally from `frontend/`), Biome
   `ci` (lint + format, version pinned to `biome.json`'s schema), `next build`
   (includes the TypeScript check) with throwaway env values.
 - **updater**: `cargo fmt --check`, `clippy -D warnings`, `cargo test`, with

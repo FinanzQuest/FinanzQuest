@@ -2,6 +2,7 @@
 
 import { Ban, Copy, KeyRound, RefreshCw } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { DataTableCard } from "@/components/data_table_card"
@@ -27,27 +28,18 @@ import {
 	revokeSpaceKeyAction,
 } from "@/lib/space_admin_actions"
 import type { SpaceCreationKeyRow } from "@/lib/space_types"
-import { formatDateString } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 
-type KeyStatus = "Offen" | "Eingelöst" | "Widerrufen" | "Abgelaufen"
-const STATUSES: KeyStatus[] = ["Offen", "Eingelöst", "Widerrufen", "Abgelaufen"]
+type KeyStatus = "open" | "redeemed" | "revoked" | "expired"
+const STATUSES: KeyStatus[] = ["open", "redeemed", "revoked", "expired"]
 
 function keyStatus(k: SpaceCreationKeyRow): KeyStatus {
-	if (k.redeemed_at) return "Eingelöst"
-	if (k.revoked_at) return "Widerrufen"
+	if (k.redeemed_at) return "redeemed"
+	if (k.revoked_at) return "revoked"
 	if (k.expires_at && new Date(k.expires_at).getTime() <= Date.now()) {
-		return "Abgelaufen"
+		return "expired"
 	}
-	return "Offen"
-}
-
-const copyText = async (text: string) => {
-	try {
-		await navigator.clipboard.writeText(text)
-		toast.success("Link kopiert")
-	} catch {
-		toast.error("Kopieren fehlgeschlagen")
-	}
+	return "open"
 }
 
 /** Default expiry for a reissued key: 30 days from now, end of day. */
@@ -67,7 +59,17 @@ export function KeyManager({
 	spaceNames: Record<string, string>
 	userNames: Record<string, string>
 }) {
+	const t = useTranslations("admin.spaces.keys")
+	const { formatDateString } = useFormatters()
 	const router = useRouter()
+	const copyText = async (text: string) => {
+		try {
+			await navigator.clipboard.writeText(text)
+			toast.success(t("linkCopied"))
+		} catch {
+			toast.error(t("copyFailed"))
+		}
+	}
 	const [query, setQuery] = useState("")
 	const [status, setStatus] = useState<KeyStatus | "all">("all")
 	const [mintOpen, setMintOpen] = useState(false)
@@ -135,7 +137,7 @@ export function KeyManager({
 				toast.error(error.message)
 				return
 			}
-			toast.success("Schlüssel widerrufen")
+			toast.success(t("revokedToast"))
 			router.refresh()
 		})
 
@@ -154,50 +156,46 @@ export function KeyManager({
 			setMintOpen(true)
 			const revoked = await revokeSpaceKeyAction(k.key_id)
 			if (revoked.error) {
-				toast.error(
-					`Der neue Link ist gültig, aber der alte ist noch aktiv: ${revoked.error.message}`
-				)
+				toast.error(t("oldStillActive", { message: revoked.error.message }))
 			} else {
-				toast.success("Neuer Schlüssel ausgestellt")
+				toast.success(t("reissued"))
 			}
 			router.refresh()
 		})
 
 	return (
 		<DataTableCard
-			title="Schlüssel"
-			description="Einrichtungslinks, mit denen einmalig ein Space angelegt werden kann. Das Protokoll bleibt dauerhaft erhalten."
+			title={t("title")}
+			description={t("description")}
 			action={
 				<Button onClick={() => setMintOpen(true)}>
-					<KeyRound /> Link erstellen
+					<KeyRound /> {t("createLink")}
 				</Button>
 			}
 			search={{
 				value: query,
 				onChange: setQuery,
-				placeholder: "Notiz suchen",
-				label: "Schlüssel suchen",
+				placeholder: t("search.placeholder"),
+				label: t("search.label"),
 			}}
 			toolbar={
 				<NativeSelect
-					aria-label="Status filtern"
+					aria-label={t("filterStatus")}
 					value={status}
 					onChange={e => setStatus(e.target.value as KeyStatus | "all")}
 				>
-					<NativeSelectOption value="all">Alle Status</NativeSelectOption>
+					<NativeSelectOption value="all">
+						{t("allStatuses")}
+					</NativeSelectOption>
 					{STATUSES.map(s => (
 						<NativeSelectOption key={s} value={s}>
-							{s}
+							{t(`status.${s}`)}
 						</NativeSelectOption>
 					))}
 				</NativeSelect>
 			}
 			isEmpty={rows.length === 0}
-			empty={
-				keys.length === 0
-					? "Noch keine Schlüssel erstellt."
-					: "Keine Schlüssel gefunden."
-			}
+			empty={keys.length === 0 ? t("emptyNone") : t("emptyFiltered")}
 			overlays={
 				<>
 					<SimpleAlertDialog
@@ -205,18 +203,20 @@ export function KeyManager({
 						onOpenChange={o => !o && setConfirm(null)}
 						title={
 							confirm?.action === "reissue"
-								? "Schlüssel neu ausstellen?"
-								: "Schlüssel widerrufen?"
+								? t("reissueConfirm.title")
+								: t("revokeConfirm.title")
 						}
 						description={
 							confirm?.action === "reissue"
-								? "Der Schlüssel wird widerrufen und ein neuer mit derselben Notiz und neuem Ablaufdatum (30 Tage) erstellt."
-								: "Der Link kann danach nicht mehr verwendet werden."
+								? t("reissueConfirm.description")
+								: t("revokeConfirm.description")
 						}
-						cancel="Abbrechen"
+						cancel={t("cancel")}
 						destructive={confirm?.action !== "reissue"}
 						confirm={
-							confirm?.action === "reissue" ? "Neu ausstellen" : "Widerrufen"
+							confirm?.action === "reissue"
+								? t("reissueConfirm.confirm")
+								: t("revokeConfirm.confirm")
 						}
 						onConfirm={() => {
 							if (!confirm) return
@@ -228,29 +228,26 @@ export function KeyManager({
 					<SimpleDialog
 						open={mintOpen}
 						onOpenChange={closeMint}
-						title="Einrichtungslink erstellen"
-						description="Wer den Link hat, kann einmalig einen Space anlegen."
+						title={t("mintDialog.title")}
+						description={t("mintDialog.description")}
 					>
 						{link ? (
 							<Alert>
-								<AlertTitle>Einrichtungslink</AlertTitle>
+								<AlertTitle>{t("linkAlert.title")}</AlertTitle>
 								<AlertDescription className="flex flex-col gap-2">
-									<p>
-										Dieser Link wird nur jetzt angezeigt und kann nach dem
-										Neuladen der Seite nicht erneut abgerufen werden.
-									</p>
+									<p>{t("linkAlert.body")}</p>
 									<div className="flex gap-2">
 										<Input
 											readOnly
 											value={link}
-											aria-label="Einrichtungslink"
+											aria-label={t("linkAlert.title")}
 										/>
 										<Button
 											type="button"
 											variant="outline"
 											onClick={() => copyText(link)}
 										>
-											<Copy /> Kopieren
+											<Copy /> {t("linkAlert.copy")}
 										</Button>
 									</div>
 								</AlertDescription>
@@ -264,17 +261,17 @@ export function KeyManager({
 								}}
 							>
 								<div className="flex flex-col gap-1.5">
-									<Label htmlFor="key-note">Notiz</Label>
+									<Label htmlFor="key-note">{t("note")}</Label>
 									<Input
 										id="key-note"
 										value={note}
 										maxLength={200}
-										placeholder="z. B. Klasse 10b, Frau Beispiel"
+										placeholder={t("notePlaceholder")}
 										onChange={e => setNote(e.target.value)}
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label htmlFor="key-exp">Gültig bis (optional)</Label>
+									<Label htmlFor="key-exp">{t("validUntilOptional")}</Label>
 									<Input
 										id="key-exp"
 										type="date"
@@ -283,7 +280,7 @@ export function KeyManager({
 									/>
 								</div>
 								<Button type="submit" disabled={pending}>
-									Link erstellen
+									{t("createLink")}
 								</Button>
 							</form>
 						)}
@@ -294,11 +291,11 @@ export function KeyManager({
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Notiz</TableHead>
-						<TableHead>Erstellt</TableHead>
-						<TableHead>Gültig bis</TableHead>
-						<TableHead>Status</TableHead>
-						<TableHead>Eingelöst von</TableHead>
+						<TableHead>{t("columns.note")}</TableHead>
+						<TableHead>{t("columns.created")}</TableHead>
+						<TableHead>{t("columns.validUntil")}</TableHead>
+						<TableHead>{t("columns.status")}</TableHead>
+						<TableHead>{t("columns.redeemedBy")}</TableHead>
 						<TableHead className="w-10" />
 					</TableRow>
 				</TableHeader>
@@ -306,10 +303,10 @@ export function KeyManager({
 					{rows.map(k => {
 						const st = keyStatus(k)
 						const who = k.redeemed_by
-							? (userNames[k.redeemed_by] ?? "Unbekannt")
-							: "Unbekannt"
+							? (userNames[k.redeemed_by] ?? t("unknown"))
+							: t("unknown")
 						const target = k.space_id
-							? ` → ${spaceNames[k.space_id] ?? "Space"}`
+							? ` → ${spaceNames[k.space_id] ?? t("spaceFallback")}`
 							: ""
 						const saved = links[k.key_id]
 						return (
@@ -322,35 +319,39 @@ export function KeyManager({
 									{k.expires_at ? formatDateString(k.expires_at) : "–"}
 								</TableCell>
 								<TableCell>
-									<Badge variant={st === "Offen" ? "default" : "outline"}>
-										{st}
+									<Badge variant={st === "open" ? "default" : "outline"}>
+										{t(`status.${st}`)}
 									</Badge>
 								</TableCell>
 								<TableCell>
 									{k.redeemed_at
-										? `${who} am ${formatDateString(k.redeemed_at)}${target}`
+										? t("redeemedBy", {
+												who,
+												date: formatDateString(k.redeemed_at),
+												target,
+											})
 										: "–"}
 								</TableCell>
 								<TableCell>
 									<RowActions
 										items={[
 											{
-												label: "Kopieren",
+												label: t("actions.copy"),
 												icon: Copy,
-												hidden: st !== "Offen" || !saved,
+												hidden: st !== "open" || !saved,
 												onSelect: () => copyText(saved),
 											},
 											{
-												label: "Widerrufen",
+												label: t("actions.revoke"),
 												icon: Ban,
-												hidden: st !== "Offen",
+												hidden: st !== "open",
 												onSelect: () =>
 													setConfirm({ action: "revoke", key: k }),
 											},
 											{
-												label: "Neu ausstellen",
+												label: t("actions.reissue"),
 												icon: RefreshCw,
-												hidden: st === "Eingelöst",
+												hidden: st === "redeemed",
 												onSelect: () =>
 													setConfirm({ action: "reissue", key: k }),
 											},
