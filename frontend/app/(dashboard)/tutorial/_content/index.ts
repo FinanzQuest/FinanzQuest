@@ -37,6 +37,7 @@ const translatedPaths: Record<Exclude<Locale, "de">, PathLoaders> = {
 		portfolio: () => import("./portfolio/en"),
 		psychologie: () => import("./psychologie/en"),
 		rohstoffe: () => import("./rohstoffe/en"),
+		"rohstoffe-vertiefung": () => import("./rohstoffe_vertiefung/en"),
 	},
 }
 
