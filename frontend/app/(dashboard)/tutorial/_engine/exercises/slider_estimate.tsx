@@ -1,7 +1,8 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { Slider } from "@/components/ui/slider"
-import { numberFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import type { SliderExercise } from "../types"
 
 export const isCorrect = (e: SliderExercise, value: number | null) =>
@@ -14,10 +15,11 @@ interface Props {
 	locked: boolean
 }
 
-const fmt = (e: SliderExercise, v: number) =>
-	`${numberFormat.format(v)}${e.unit ? ` ${e.unit}` : ""}`
-
 export function SliderEstimate({ exercise, value, onChange, locked }: Props) {
+	const t = useTranslations("tutorial.exercises")
+	const { numberFormat } = useFormatters()
+	const fmt = (e: SliderExercise, v: number) =>
+		`${numberFormat.format(v)}${e.unit ? ` ${e.unit}` : ""}`
 	return (
 		<div className="flex flex-col gap-6">
 			<h2 className="text-xl font-bold leading-snug">{exercise.question}</h2>
@@ -39,7 +41,7 @@ export function SliderEstimate({ exercise, value, onChange, locked }: Props) {
 				</div>
 				{locked && (
 					<p className="text-center text-sm text-muted-foreground">
-						Richtig:{" "}
+						{t("sliderCorrect")}{" "}
 						<b className="text-foreground">{fmt(exercise, exercise.correct)}</b>
 					</p>
 				)}
