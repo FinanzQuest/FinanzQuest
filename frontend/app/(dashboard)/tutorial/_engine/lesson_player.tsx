@@ -1,6 +1,7 @@
 "use client"
 
 import { ArrowLeft, ArrowRight, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react"
@@ -57,6 +58,7 @@ interface LessonPlayerProps {
 }
 
 export function LessonPlayer(props: LessonPlayerProps) {
+	const t = useTranslations("tutorial.player")
 	const [lesson, setLesson] = useState<LessonDef | null>(null)
 	const [failed, setFailed] = useState(false)
 	const [attempt, setAttempt] = useState(0)
@@ -94,7 +96,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
 			<div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
 				<p className="text-muted-foreground">{startError}</p>
 				<Button render={<Link href="/tutorial" />} nativeButton={false}>
-					Zur Übersicht
+					{t("toOverview")}
 				</Button>
 			</div>
 		)
@@ -102,14 +104,14 @@ export function LessonPlayer(props: LessonPlayerProps) {
 	if (failed) {
 		return (
 			<p className="p-8 text-center text-muted-foreground">
-				Diese Lektion konnte nicht geladen werden.
+				{t("loadFailed")}
 			</p>
 		)
 	}
 	if (!lesson || attemptId === null) {
 		return (
 			<div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-				Lektion wird geladen …
+				{t("loading")}
 			</div>
 		)
 	}
@@ -243,6 +245,7 @@ function PlayerInner({
 	attemptId: number
 	onRetry: () => void
 }) {
+	const t = useTranslations("tutorial.player")
 	const router = useRouter()
 	const [state, dispatch] = useReducer(
 		playerReducer,
@@ -324,7 +327,7 @@ function PlayerInner({
 				<Button
 					variant="ghost"
 					size="icon-lg"
-					aria-label="Lektion verlassen"
+					aria-label={t("exit")}
 					onClick={() => setExitOpen(true)}
 				>
 					<X />
@@ -332,7 +335,7 @@ function PlayerInner({
 				<Progress
 					value={Math.round(getProgressRatio(state) * 100)}
 					className="flex-1"
-					aria-label="Fortschritt"
+					aria-label={t("progress")}
 				/>
 			</header>
 
@@ -378,7 +381,7 @@ function PlayerInner({
 									onClick={() => dispatch({ type: "back" })}
 								>
 									<ArrowLeft />
-									Zurück
+									{t("back")}
 								</Button>
 							)}
 							<Button
@@ -387,7 +390,7 @@ function PlayerInner({
 								disabled={state.phase === "answering" && !ready}
 								onClick={act}
 							>
-								{state.phase === "answering" ? "Prüfen" : "Weiter"}
+								{state.phase === "answering" ? t("check") : t("next")}
 								{state.phase === "step" && <ArrowRight />}
 							</Button>
 						</div>
@@ -398,15 +401,15 @@ function PlayerInner({
 			<AlertDialog open={exitOpen} onOpenChange={setExitOpen}>
 				<AlertDialogContent size="sm">
 					<AlertDialogHeader>
-						<AlertDialogTitle>Lektion verlassen?</AlertDialogTitle>
+						<AlertDialogTitle>{t("exitTitle")}</AlertDialogTitle>
 						<AlertDialogDescription>
-							Dein Fortschritt in dieser Lektion geht verloren.
+							{t("exitDescription")}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Weiterlernen</AlertDialogCancel>
+						<AlertDialogCancel>{t("keepLearning")}</AlertDialogCancel>
 						<AlertDialogAction onClick={() => router.push("/tutorial")}>
-							Verlassen
+							{t("leave")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

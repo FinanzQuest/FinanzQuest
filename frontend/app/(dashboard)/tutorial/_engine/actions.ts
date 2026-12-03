@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import { getServerClient } from "@/lib/auth"
 import { positiveId } from "@/lib/validation"
@@ -36,9 +37,10 @@ export type StartLessonResult =
 export async function startLesson(
 	lessonId: string
 ): Promise<StartLessonResult> {
+	const t = await getTranslations("tutorial.actions")
 	const parsedId = lessonIdSchema.safeParse(lessonId)
 	if (!parsedId.success || !getLessonMeta(parsedId.data)) {
-		return { attemptId: null, error: "Unbekannte Lektion", locked: false }
+		return { attemptId: null, error: t("unknownLesson"), locked: false }
 	}
 	const { data, error } = await (await db()).rpc("start_lesson", {
 		p_lesson_id: parsedId.data,
@@ -46,18 +48,17 @@ export async function startLesson(
 	if (error || data === null) {
 		switch (error?.code) {
 			case "42501":
-				return { attemptId: null, error: "Lektion gesperrt", locked: true }
+				return { attemptId: null, error: t("locked"), locked: true }
 			case "54000":
 				return {
 					attemptId: null,
-					error:
-						"Du hast heute schon viele Lektionen gestartet. Mach eine Pause und probiere es morgen wieder.",
+					error: t("rateLimited"),
 					locked: false,
 				}
 			default:
 				return {
 					attemptId: null,
-					error: "Die Lektion konnte nicht gestartet werden.",
+					error: t("startFailed"),
 					locked: false,
 				}
 		}
@@ -68,9 +69,10 @@ export async function startLesson(
 export async function completeLesson(
 	input: CompleteLessonInput
 ): Promise<{ res: CompleteResult | null; error: string | null }> {
+	const t = await getTranslations("tutorial.actions")
 	const parsed = completeLessonSchema.safeParse(input)
 	if (!parsed.success || !getLessonMeta(parsed.data.lessonId)) {
-		return { res: null, error: "Ungültige Eingabe" }
+		return { res: null, error: t("invalidInput") }
 	}
 	const { lessonId, attemptId, score, depotId } = parsed.data
 	const { data, error } = await (await db()).rpc("complete_lesson", {
@@ -84,15 +86,15 @@ export async function completeLesson(
 		if (error?.code === "22023" && /too fast/i.test(error.message)) {
 			return {
 				res: null,
-				error: "Zu schnell – nimm dir etwas mehr Zeit für die Lektion",
+				error: t("tooFast"),
 			}
 		}
 		if (error?.code === "42501") {
-			return { res: null, error: "Keine Berechtigung für diese Aktion." }
+			return { res: null, error: t("noPermission") }
 		}
 		return {
 			res: null,
-			error: "Das Ergebnis konnte nicht gespeichert werden.",
+			error: t("saveFailed"),
 		}
 	}
 	revalidatePath("/tutorial", "layout")

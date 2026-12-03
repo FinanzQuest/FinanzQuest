@@ -1,5 +1,6 @@
 "use server"
 
+import { getTranslations } from "next-intl/server"
 import { getServerClient } from "@/lib/auth"
 import { positiveId, uuidString } from "@/lib/validation"
 import type { ClassLessonRow } from "./types"
@@ -9,10 +10,11 @@ export async function getStudentLessons(
 	spaceId: number,
 	userId: string
 ): Promise<{ rows: ClassLessonRow[]; error: string | null }> {
+	const t = await getTranslations("tutorial.learning")
 	const parsedSpace = positiveId.safeParse(spaceId)
 	const parsedUser = uuidString.safeParse(userId)
 	if (!parsedSpace.success || !parsedUser.success) {
-		return { rows: [], error: "Ungültige Eingabe." }
+		return { rows: [], error: t("invalidInput") }
 	}
 	const users = (await getServerClient()).schema("users")
 	const { data, error } = await users.rpc("tutorial_class_lessons", {
@@ -23,9 +25,7 @@ export async function getStudentLessons(
 		return {
 			rows: [],
 			error:
-				error?.code === "42501"
-					? "Keine Berechtigung."
-					: "Fortschritt konnte nicht geladen werden.",
+				error?.code === "42501" ? t("noPermission") : t("loadFailed"),
 		}
 	}
 	return { rows: data, error: null }
