@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
@@ -14,10 +15,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { ManagedSpace } from "@/lib/space_types"
 
 const TABS = [
-	{ value: "", label: "Übersicht" },
-	{ value: "/learning", label: "Lernen" },
-	{ value: "/settings", label: "Einstellungen" },
-]
+	{ value: "", key: "overview" },
+	{ value: "/learning", key: "learning" },
+	{ value: "/settings", key: "settings" },
+] as const
 
 export function SpaceHeader({
 	space,
@@ -26,10 +27,11 @@ export function SpaceHeader({
 	space: ManagedSpace
 	spaces: ManagedSpace[]
 }) {
+	const t = useTranslations("space.header")
 	const pathname = usePathname()
 	const router = useRouter()
 	const base = `/space/${space.id}`
-	const active = TABS.find(t => t.value && pathname.startsWith(base + t.value))
+	const active = TABS.find(tab => tab.value && pathname.startsWith(base + tab.value))
 	// the current space also shows up for platform admins without an admin row
 	const options = spaces.some(s => s.id === space.id)
 		? spaces
@@ -41,21 +43,21 @@ export function SpaceHeader({
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<h1 className="truncate text-2xl font-bold">{space.name}</h1>
-					{space.archived && <Badge variant="secondary">Archiviert</Badge>}
+					{space.archived && <Badge variant="secondary">{t("archived")}</Badge>}
 				</div>
 				{options.length > 1 && (
 					<Select
 						value={String(space.id)}
 						onValueChange={v => router.push(`/space/${v}${tail}`)}
 					>
-						<SelectTrigger className="w-56" aria-label="Space wechseln">
+						<SelectTrigger className="w-56" aria-label={t("switchSpace")}>
 							<SelectValue>{space.name}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
 							{options.map(s => (
 								<SelectItem key={s.id} value={String(s.id)}>
 									{s.name}
-									{s.archived ? " (archiviert)" : ""}
+									{s.archived ? t("archivedSuffix") : ""}
 								</SelectItem>
 							))}
 						</SelectContent>
@@ -64,14 +66,14 @@ export function SpaceHeader({
 			</div>
 			<Tabs value={active?.value ?? ""}>
 				<TabsList>
-					{TABS.map(t => (
+					{TABS.map(tab => (
 						<TabsTrigger
-							key={t.value}
-							value={t.value}
+							key={tab.value}
+							value={tab.value}
 							nativeButton={false}
-							render={<Link href={base + t.value} />}
+							render={<Link href={base + tab.value} />}
 						>
-							{t.label}
+							{t(`tabs.${tab.key}`)}
 						</TabsTrigger>
 					))}
 				</TabsList>
