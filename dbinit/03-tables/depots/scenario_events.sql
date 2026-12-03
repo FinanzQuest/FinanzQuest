@@ -4,6 +4,8 @@
 -- -----------------------------------------------------------------------------
 -- News/context events shown during the replay once event_date is reached
 -- (player UI comes later). Texts stay editable after publish; admin only.
+-- translations: {"en": {"title", "body"}}; German columns are the source and
+-- the fallback.
 -- =============================================================================
 
 CREATE TABLE IF NOT EXISTS depots.scenario_events (
@@ -13,7 +15,10 @@ CREATE TABLE IF NOT EXISTS depots.scenario_events (
   title       text   NOT NULL,
   body        text   NOT NULL DEFAULT '',
   source_url  text,
-  kind        text   NOT NULL DEFAULT 'news'
+  kind        text   NOT NULL DEFAULT 'news',
+  translations jsonb NOT NULL DEFAULT '{}',
+  CONSTRAINT scenario_events_translations_check
+    CHECK (jsonb_typeof(translations) = 'object' AND translations - 'en' = '{}'::jsonb)
 );
 
 CREATE INDEX IF NOT EXISTS idx_scenario_events_scenario ON depots.scenario_events (scenario_id, event_date);

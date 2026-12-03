@@ -1,6 +1,6 @@
 // Narrowed row types on top of the generated depots tables, plus typed
 // payloads of the jsonb-returning RPCs (the generated types only say Json).
-import type { Database } from "@/database/types"
+import type { Database, Json } from "@/database/types"
 
 type Depots = Database["depots"]["Tables"]
 
@@ -85,6 +85,8 @@ export interface ScenarioRuleFeedback {
 	compliance: number
 	passed: boolean
 	feedback: string
+	/** {"en": {"feedback"}}: translation of the feedback chosen by `passed` */
+	translations: Json
 }
 
 export interface ScenarioResult {

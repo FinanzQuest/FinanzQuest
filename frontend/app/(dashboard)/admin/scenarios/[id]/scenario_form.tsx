@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useTransition } from "react"
 import {
 	CartesianGrid,
@@ -28,18 +29,14 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { Asset } from "@/database/custom_types"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
-import { dayFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import { createClient } from "@/utils/supabase/client"
 import type {
 	ScenarioAdminRow,
 	ScenarioEventRow,
 	ScenarioRuleRow,
 } from "../../../scenarios/_lib/scenario_types"
-import {
-	SCENARIO_CONFIRM,
-	type ScenarioAction,
-	STATUS_LABEL,
-} from "../_lib/admin_constants"
+import { enPayload, enText, type ScenarioAction } from "../_lib/admin_constants"
 import {
 	archiveScenario,
 	deleteScenario,
@@ -48,7 +45,7 @@ import {
 	saveScenario,
 	unarchiveScenario,
 } from "../actions"
-import { type EventDraft, EventsEditor } from "./events_editor"
+import { EnglishSection, type EventDraft, EventsEditor } from "./events_editor"
 import { type RuleDraft, RulesEditor } from "./rules_editor"
 
 export type FormAsset = Pick<Asset, "id" | "symbol" | "name" | "asset_type">
@@ -68,6 +65,8 @@ function ruleFromRow(r: ScenarioRuleRow): RuleDraft {
 		weight: String(r.weight),
 		feedback_ok: r.feedback_ok,
 		feedback_fail: r.feedback_fail,
+		feedback_ok_en: enText(r.translations, "feedback_ok"),
+		feedback_fail_en: enText(r.translations, "feedback_fail"),
 	}
 }
 
@@ -81,6 +80,8 @@ function PricePreview({
 	from: string
 	to: string
 }) {
+	const t = useTranslations("scenarios.admin.form")
+	const { dayFormat } = useFormatters()
 	const [prices, setPrices] = useState<{ tstamp: string; close: number }[]>([])
 	const [state, setState] = useState<"idle" | "loading" | "error">("idle")
 
@@ -117,26 +118,16 @@ function PricePreview({
 	}, [assetId, from, to])
 
 	if (state === "error")
-		return (
-			<p className="text-sm text-muted-foreground">
-				Die Kurse konnten nicht geladen werden.
-			</p>
-		)
+		return <p className="text-sm text-muted-foreground">{t("pricesError")}</p>
 	if (!assetId || prices.length === 0)
 		return (
 			<p className="text-sm text-muted-foreground">
-				{state === "loading"
-					? "Lade Kurse …"
-					: "Wähle Wertpapier und Zeitraum für die Kursvorschau."}
+				{state === "loading" ? t("pricesLoading") : t("pricesEmpty")}
 			</p>
 		)
 	return (
 		<div className="flex flex-col gap-1">
-			<div
-				className="h-56 w-full"
-				role="img"
-				aria-label="Kursvorschau des gewählten Zeitraums"
-			>
+			<div className="h-56 w-full" role="img" aria-label={t("previewAria")}>
 				<ResponsiveContainer width="100%" height="100%">
 					<LineChart data={prices} margin={{ top: 8, right: 8, left: 0 }}>
 						<CartesianGrid strokeDasharray="3 3" opacity={0.3} />
@@ -169,10 +160,9 @@ function PricePreview({
 						: "text-sm text-muted-foreground"
 				}
 			>
-				{prices.length} Handelstage
 				{prices.length < 20
-					? " (zum Veröffentlichen sind mindestens 20 nötig)"
-					: ""}
+					? t("tradingDaysShort", { count: prices.length })
+					: t("tradingDays", { count: prices.length })}
 			</p>
 		</div>
 	)
@@ -192,6 +182,8 @@ export function ScenarioForm({
 	/** runs that a delete would take with it */
 	runs?: number
 }) {
+	const t = useTranslations("scenarios.admin")
+	const tf = useTranslations("scenarios.admin.form")
 	const router = useRouter()
 	const [pending, startTransition] = useTransition()
 	const status = scenario?.status ?? "draft"
@@ -200,6 +192,15 @@ export function ScenarioForm({
 	const [title, setTitle] = useState(scenario?.title ?? "")
 	const [summary, setSummary] = useState(scenario?.summary ?? "")
 	const [description, setDescription] = useState(scenario?.description_md ?? "")
+	const [titleEn, setTitleEn] = useState(
+		enText(scenario?.translations, "title")
+	)
+	const [summaryEn, setSummaryEn] = useState(
+		enText(scenario?.translations, "summary")
+	)
+	const [descriptionEn, setDescriptionEn] = useState(
+		enText(scenario?.translations, "description_md")
+	)
 	const [asset, setAsset] = useState<FormAsset | null>(initialAsset)
 	const [start, setStart] = useState(scenario?.start_date ?? "")
 	const [end, setEnd] = useState(scenario?.end_date ?? "")
@@ -226,6 +227,8 @@ export function ScenarioForm({
 			event_date: e.event_date,
 			title: e.title,
 			body: e.body,
+			title_en: enText(e.translations, "title"),
+			body_en: enText(e.translations, "body"),
 			source_url: e.source_url ?? "",
 			kind: e.kind,
 		}))
@@ -249,8 +252,8 @@ export function ScenarioForm({
 		})
 
 	const save = (after?: (id: number) => void) => {
-		if (!asset) return toast.error("Bitte wähle ein Wertpapier.")
-		if (!start || !end) return toast.error("Bitte gib Start- und Enddatum an.")
+		if (!asset) return toast.error(t("toast.pickAsset"))
+		if (!start || !end) return toast.error(t("toast.pickDates"))
 		startTransition(async () => {
 			const { res, error } = await saveScenario({
 				id: scenario?.id ?? null,
@@ -268,6 +271,11 @@ export function ScenarioForm({
 					min_bonus_score: frac(minBonus),
 					reward_virtual_cash: Number(reward),
 					bonus_virtual_cash: Number(bonus),
+					translations: enPayload({
+						title: titleEn,
+						summary: summaryEn,
+						description_md: descriptionEn,
+					}),
 				},
 				rules: rules.map(r => ({
 					id: r.id,
@@ -279,6 +287,10 @@ export function ScenarioForm({
 					weight: Number(r.weight),
 					feedback_ok: r.feedback_ok,
 					feedback_fail: r.feedback_fail,
+					translations: enPayload({
+						feedback_ok: r.feedback_ok_en,
+						feedback_fail: r.feedback_fail_en,
+					}),
 				})),
 				events: events.map(e => ({
 					event_date: e.event_date,
@@ -286,13 +298,14 @@ export function ScenarioForm({
 					body: e.body,
 					source_url: e.source_url || null,
 					kind: e.kind,
+					translations: enPayload({ title: e.title_en, body: e.body_en }),
 				})),
 			})
 			if (error || !res) {
 				toast.error(error)
 				return
 			}
-			toast.success("Gespeichert.")
+			toast.success(t("toast.saved"))
 			if (after) after(res.id)
 			else if (!scenario) router.replace(`/admin/scenarios/${res.id}`)
 			else router.refresh()
@@ -328,23 +341,22 @@ export function ScenarioForm({
 		>
 			<div className="flex flex-wrap items-center gap-2">
 				<Badge variant={status === "published" ? "default" : "outline"}>
-					{STATUS_LABEL[status]}
+					{t(`status.${status}`)}
 				</Badge>
 				{locked && (
 					<span className="text-sm text-muted-foreground">
-						Nach der Veröffentlichung sind nur Texte, Belohnungen und
-						Regel-Feedback änderbar.
+						{tf("lockedNote")}
 					</span>
 				)}
 			</div>
 
 			<Card>
 				<CardHeader>
-					<CardTitle>Texte</CardTitle>
+					<CardTitle>{tf("textsTitle")}</CardTitle>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-3">
 					<Field>
-						<FieldLabel>Titel</FieldLabel>
+						<FieldLabel>{tf("fieldTitle")}</FieldLabel>
 						<Input
 							value={title}
 							required
@@ -352,31 +364,52 @@ export function ScenarioForm({
 						/>
 					</Field>
 					<Field>
-						<FieldLabel>Kurzbeschreibung</FieldLabel>
+						<FieldLabel>{tf("fieldSummary")}</FieldLabel>
 						<Input value={summary} onChange={e => setSummary(e.target.value)} />
 					</Field>
 					<Field>
-						<FieldLabel>Beschreibung (Markdown)</FieldLabel>
+						<FieldLabel>{tf("fieldDescription")}</FieldLabel>
 						<Textarea
 							className="min-h-40"
 							value={description}
 							onChange={e => setDescription(e.target.value)}
 						/>
 					</Field>
+					<EnglishSection>
+						<Field>
+							<FieldLabel>{tf("fieldTitle")}</FieldLabel>
+							<Input
+								value={titleEn}
+								onChange={e => setTitleEn(e.target.value)}
+							/>
+						</Field>
+						<Field>
+							<FieldLabel>{tf("fieldSummary")}</FieldLabel>
+							<Input
+								value={summaryEn}
+								onChange={e => setSummaryEn(e.target.value)}
+							/>
+						</Field>
+						<Field>
+							<FieldLabel>{tf("fieldDescription")}</FieldLabel>
+							<Textarea
+								className="min-h-40"
+								value={descriptionEn}
+								onChange={e => setDescriptionEn(e.target.value)}
+							/>
+						</Field>
+					</EnglishSection>
 				</CardContent>
 			</Card>
 
 			<Card>
 				<CardHeader>
-					<CardTitle>Zeitraum und Spielregeln</CardTitle>
-					<CardDescription>
-						Die Kurse werden beim Veröffentlichen aus den Tageskursen
-						übernommen.
-					</CardDescription>
+					<CardTitle>{tf("periodTitle")}</CardTitle>
+					<CardDescription>{tf("periodDesc")}</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-4">
 					<Field>
-						<FieldLabel>Wertpapier</FieldLabel>
+						<FieldLabel>{tf("security")}</FieldLabel>
 						<AssetPickerDialog
 							value={asset?.id}
 							defaultValue={asset}
@@ -386,7 +419,7 @@ export function ScenarioForm({
 					</Field>
 					<div className="grid gap-3 sm:grid-cols-2">
 						<Field>
-							<FieldLabel>Start</FieldLabel>
+							<FieldLabel>{tf("start")}</FieldLabel>
 							<Input
 								type="date"
 								value={start}
@@ -395,7 +428,7 @@ export function ScenarioForm({
 							/>
 						</Field>
 						<Field>
-							<FieldLabel>Ende</FieldLabel>
+							<FieldLabel>{tf("end")}</FieldLabel>
 							<Input
 								type="date"
 								value={end}
@@ -406,50 +439,43 @@ export function ScenarioForm({
 					</div>
 					<PricePreview assetId={asset?.id ?? null} from={start} to={end} />
 					<div className="grid gap-3 sm:grid-cols-3">
-						{num("Sekunden pro Tag", secondsPerDay, setSecondsPerDay, {
+						{num(tf("secondsPerDay"), secondsPerDay, setSecondsPerDay, {
 							disabled: locked,
-							hint: "mindestens 0,25",
+							hint: tf("secondsHint"),
 							step: "0.25",
 						})}
-						{num("Startkapital (virtuell)", startCash, setStartCash, {
+						{num(tf("startCash"), startCash, setStartCash, {
 							disabled: locked,
 						})}
-						{num(
-							"Start-Investitionsquote (%)",
-							startExposure,
-							setStartExposure,
-							{
-								disabled: locked,
-								hint: "0 bis 100",
-							}
-						)}
+						{num(tf("startExposure"), startExposure, setStartExposure, {
+							disabled: locked,
+							hint: tf("zeroToHundred"),
+						})}
 					</div>
 				</CardContent>
 			</Card>
 
 			<Card>
 				<CardHeader>
-					<CardTitle>Belohnungen</CardTitle>
-					<CardDescription>
-						Virtuelles Geld, einmalig pro Schüler und Szenario.
-					</CardDescription>
+					<CardTitle>{tf("rewardsTitle")}</CardTitle>
+					<CardDescription>{tf("rewardsDesc")}</CardDescription>
 				</CardHeader>
 				<CardContent className="grid gap-3 sm:grid-cols-2">
-					{num("Mindestrendite (%)", minReturn, setMinReturn, {
+					{num(tf("minReturn"), minReturn, setMinReturn, {
 						disabled: locked,
-						hint: "ab dieser Rendite gibt es die Belohnung, z. B. -15",
+						hint: tf("minReturnHint"),
 					})}
-					{num("Belohnung (virtuell)", reward, setReward)}
-					{num("Mindest-Strategiescore (%)", minBonus, setMinBonus, {
+					{num(tf("reward"), reward, setReward)}
+					{num(tf("minScore"), minBonus, setMinBonus, {
 						disabled: locked,
-						hint: "0 bis 100",
+						hint: tf("zeroToHundred"),
 					})}
-					{num("Bonus (virtuell)", bonus, setBonus)}
+					{num(tf("bonus"), bonus, setBonus)}
 				</CardContent>
 			</Card>
 
 			<section className="flex flex-col gap-3">
-				<h2 className="text-lg font-semibold">Strategie-Regeln</h2>
+				<h2 className="text-lg font-semibold">{tf("rulesTitle")}</h2>
 				<RulesEditor
 					rules={rules}
 					onChange={setRules}
@@ -460,7 +486,7 @@ export function ScenarioForm({
 			</section>
 
 			<section className="flex flex-col gap-3">
-				<h2 className="text-lg font-semibold">Ereignisse</h2>
+				<h2 className="text-lg font-semibold">{tf("eventsTitle")}</h2>
 				<EventsEditor
 					events={events}
 					onChange={setEvents}
@@ -470,7 +496,7 @@ export function ScenarioForm({
 
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit" disabled={pending}>
-					Speichern
+					{tf("save")}
 				</Button>
 				{scenario && status === "draft" && (
 					<Button
@@ -481,7 +507,7 @@ export function ScenarioForm({
 							setConfirming("publish")
 						}}
 					>
-						Speichern und veröffentlichen
+						{tf("saveAndPublish")}
 					</Button>
 				)}
 				{scenario && status !== "archived" && (
@@ -493,7 +519,7 @@ export function ScenarioForm({
 							setConfirming("archive")
 						}}
 					>
-						Archivieren
+						{tf("archive")}
 					</Button>
 				)}
 				{scenario && status === "archived" && runs === 0 && (
@@ -503,7 +529,7 @@ export function ScenarioForm({
 						disabled={pending}
 						onClick={() => setConfirming("unarchive")}
 					>
-						Wiederherstellen als Entwurf
+						{tf("restore")}
 					</Button>
 				)}
 				{scenario && (
@@ -518,12 +544,12 @@ export function ScenarioForm({
 									toast.error(error)
 									return
 								}
-								toast.success("Kopie als Entwurf angelegt.")
+								toast.success(t("toast.copied"))
 								router.push(`/admin/scenarios/${res.id}`)
 							})
 						}
 					>
-						Duplizieren
+						{tf("duplicate")}
 					</Button>
 				)}
 				{scenario && (
@@ -534,7 +560,7 @@ export function ScenarioForm({
 						onClick={() => setConfirming("delete")}
 					>
 						<Trash2 className="size-4" />
-						Löschen
+						{tf("delete")}
 					</Button>
 				)}
 			</div>
@@ -543,39 +569,41 @@ export function ScenarioForm({
 				onOpenChange={open => {
 					if (!open) setConfirming(null)
 				}}
-				cancel="Abbrechen"
+				cancel={tf("cancel")}
 				destructive={confirming === "delete" || confirming === "archive"}
-				confirm={SCENARIO_CONFIRM[confirming ?? "publish"].confirm}
-				title={SCENARIO_CONFIRM[confirming ?? "publish"].title}
-				description={SCENARIO_CONFIRM[confirming ?? "publish"].description(
-					runs
-				)}
+				confirm={t(`confirm.${confirming ?? "publish"}.confirm`)}
+				title={t(`confirm.${confirming ?? "publish"}.title`)}
+				description={
+					confirming === "delete" && runs > 0
+						? t("confirm.delete.descriptionRuns", { runs })
+						: t(`confirm.${confirming ?? "publish"}.description`)
+				}
 				onConfirm={() => {
 					if (!scenario) return
 					if (confirming === "publish")
 						save(id =>
 							run(
 								() => publishScenario(id),
-								"Veröffentlicht.",
+								t("toast.published"),
 								() => router.refresh()
 							)
 						)
 					else if (confirming === "archive")
 						run(
 							() => archiveScenario(scenario.id),
-							"Archiviert.",
+							t("toast.archived"),
 							() => router.refresh()
 						)
 					else if (confirming === "unarchive")
 						run(
 							() => unarchiveScenario(scenario.id),
-							"Als Entwurf wiederhergestellt.",
+							t("toast.unarchived"),
 							() => router.refresh()
 						)
 					else if (confirming === "delete")
 						run(
 							() => deleteScenario(scenario.id),
-							"Gelöscht.",
+							t("toast.deleted"),
 							() => router.replace("/admin/scenarios")
 						)
 				}}
