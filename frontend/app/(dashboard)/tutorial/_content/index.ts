@@ -28,6 +28,7 @@ const dePaths: PathLoaders = {
 const translatedPaths: Record<Exclude<Locale, "de">, PathLoaders> = {
 	en: {
 		grundlagen: () => import("./grundlagen/en"),
+		"rohstoffe-vertiefung": () => import("./rohstoffe_vertiefung/en"),
 	},
 }
 
