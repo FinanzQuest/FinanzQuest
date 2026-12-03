@@ -1,14 +1,15 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { type ReactNode, useState } from "react"
 import SimpleDialog from "@/components/simple_dialog"
 import { Button } from "@/components/ui/button"
 
-/** "Ändern" button that opens a dialog; children get a close callback. */
+/** "Change" button that opens a dialog; children get a close callback. */
 export function EditDialog({
 	title,
 	description,
-	label = "Ändern",
+	label,
 	children,
 }: {
 	title: string
@@ -16,11 +17,12 @@ export function EditDialog({
 	label?: string
 	children: (close: () => void) => ReactNode
 }) {
+	const t = useTranslations("settings.edit")
 	const [open, setOpen] = useState(false)
 	return (
 		<>
 			<Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-				{label}
+				{label ?? t("change")}
 			</Button>
 			<SimpleDialog
 				open={open}

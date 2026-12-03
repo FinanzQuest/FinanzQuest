@@ -3,23 +3,25 @@
 import { Landmark, School, Shield, Trash2, User } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Suspense } from "react"
 import { cn } from "@/lib/utils"
 
 const items = [
-	{ href: "/settings", label: "Profil", icon: User },
-	{ href: "/settings/security", label: "Sicherheit", icon: Shield },
-	{ href: "/settings/depots", label: "Depots", icon: Landmark },
-	{ href: "/settings/space", label: "Space", icon: School },
-	{ href: "/settings/account", label: "Konto löschen", icon: Trash2 },
-]
+	{ href: "/settings", key: "profile", icon: User },
+	{ href: "/settings/security", key: "security", icon: Shield },
+	{ href: "/settings/depots", key: "depots", icon: Landmark },
+	{ href: "/settings/space", key: "space", icon: School },
+	{ href: "/settings/account", key: "account", icon: Trash2 },
+] as const
 
 function Items() {
+	const t = useTranslations("settings.nav")
 	const pathname = usePathname()
 	return (
 		<>
 			<span className="hidden px-2 pb-1 text-xs font-medium text-muted-foreground md:block">
-				Einstellungen
+				{t("title")}
 			</span>
 			<nav className="flex flex-row gap-1 overflow-x-auto md:flex-col md:overflow-visible">
 				{items.map(item => (
@@ -33,7 +35,7 @@ function Items() {
 						)}
 					>
 						<item.icon className="size-4" />
-						{item.label}
+						{t(item.key)}
 					</Link>
 				))}
 			</nav>
