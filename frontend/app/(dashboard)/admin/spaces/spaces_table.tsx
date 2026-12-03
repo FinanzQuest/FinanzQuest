@@ -8,6 +8,7 @@ import {
 	Trash2,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { DataTableCard } from "@/components/data_table_card"
@@ -32,7 +33,7 @@ import {
 	deleteSpaceAction,
 	unarchiveSpaceAction,
 } from "@/lib/space_admin_actions"
-import { formatDateString } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 
 export interface SpaceTableRow {
 	id: number
@@ -49,6 +50,8 @@ type Filter = "active" | "trash"
 type Action = "archive" | "unarchive" | "delete"
 
 export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
+	const t = useTranslations("admin.spaces.table")
+	const { formatDateString } = useFormatters()
 	const router = useRouter()
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState<Filter>("active")
@@ -86,9 +89,9 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 			}
 			toast.success(
 				{
-					archive: "In den Papierkorb verschoben.",
-					unarchive: "Space wiederhergestellt.",
-					delete: "Space endgültig gelöscht.",
+					archive: t("toast.archive"),
+					unarchive: t("toast.unarchive"),
+					delete: t("toast.delete"),
 				}[action]
 			)
 			setPending(null)
@@ -98,29 +101,25 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 
 	return (
 		<DataTableCard
-			title="Alle Spaces"
+			title={t("title")}
 			search={{
 				value: query,
 				onChange: setQuery,
-				placeholder: "Name oder Admin suchen",
-				label: "Spaces suchen",
+				placeholder: t("search.placeholder"),
+				label: t("search.label"),
 			}}
 			toolbar={
 				<NativeSelect
-					aria-label="Spaces filtern"
+					aria-label={t("filterLabel")}
 					value={filter}
 					onChange={e => setFilter(e.target.value as Filter)}
 				>
-					<NativeSelectOption value="active">Aktiv</NativeSelectOption>
-					<NativeSelectOption value="trash">Papierkorb</NativeSelectOption>
+					<NativeSelectOption value="active">{t("active")}</NativeSelectOption>
+					<NativeSelectOption value="trash">{t("trash")}</NativeSelectOption>
 				</NativeSelect>
 			}
 			isEmpty={rows.length === 0}
-			empty={
-				filter === "trash"
-					? "Der Papierkorb ist leer."
-					: "Keine Spaces gefunden."
-			}
+			empty={filter === "trash" ? t("emptyTrash") : t("empty")}
 			overlays={
 				<>
 					<SimpleAlertDialog
@@ -128,22 +127,22 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 						onOpenChange={o => !o && setPending(null)}
 						title={
 							pending?.action === "unarchive"
-								? "Space wiederherstellen?"
-								: "In den Papierkorb verschieben?"
+								? t("restoreConfirm.title")
+								: t("archiveConfirm.title")
 						}
 						description={
 							pending
 								? pending.action === "unarchive"
-									? `${pending.row.name} wird wieder aktiv.`
-									: `${pending.row.name} wird archiviert und kann aus dem Papierkorb wiederhergestellt werden.`
+									? t("restoreConfirm.description", { name: pending.row.name })
+									: t("archiveConfirm.description", { name: pending.row.name })
 								: null
 						}
-						cancel="Abbrechen"
+						cancel={t("cancel")}
 						destructive={pending?.action !== "unarchive"}
 						confirm={
 							pending?.action === "unarchive"
-								? "Wiederherstellen"
-								: "Verschieben"
+								? t("restoreConfirm.confirm")
+								: t("archiveConfirm.confirm")
 						}
 						onConfirm={() => {
 							if (pending) run(pending.action, pending.row)
@@ -152,10 +151,10 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 					<SimpleDialog
 						open={pending?.action === "delete"}
 						onOpenChange={o => !o && setPending(null)}
-						title="Space endgültig löschen?"
+						title={t("deleteDialog.title")}
 						description={
 							pending
-								? `${pending.row.name} und alle zugehörigen Daten werden unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden.`
+								? t("deleteDialog.description", { name: pending.row.name })
 								: null
 						}
 					>
@@ -170,7 +169,9 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 						>
 							<div className="flex flex-col gap-1.5">
 								<Label htmlFor="delete-space-name">
-									Zur Bestätigung den Namen eingeben: {pending?.row.name}
+									{t("deleteDialog.typeToConfirm", {
+										name: pending?.row.name ?? "",
+									})}
 								</Label>
 								<Input
 									id="delete-space-name"
@@ -184,7 +185,7 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 								variant="destructive"
 								disabled={!pending || typed !== pending.row.name}
 							>
-								Endgültig löschen
+								{t("deleteDialog.submit")}
 							</Button>
 						</form>
 					</SimpleDialog>
@@ -194,11 +195,11 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Name</TableHead>
-						<TableHead className="text-right">Mitglieder</TableHead>
-						<TableHead>Admins</TableHead>
-						<TableHead>Erstellt</TableHead>
-						<TableHead>Status</TableHead>
+						<TableHead>{t("columns.name")}</TableHead>
+						<TableHead className="text-right">{t("columns.members")}</TableHead>
+						<TableHead>{t("columns.admins")}</TableHead>
+						<TableHead>{t("columns.created")}</TableHead>
+						<TableHead>{t("columns.status")}</TableHead>
 						<TableHead className="w-10" />
 					</TableRow>
 				</TableHeader>
@@ -209,12 +210,12 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 								{s.name}
 								{s.is_public && (
 									<Badge variant="secondary" className="ml-2">
-										Öffentlich
+										{t("public")}
 									</Badge>
 								)}
 							</TableCell>
 							<TableCell className="text-right tabular-nums">
-								{s.is_public ? "alle ohne Space" : s.members}
+								{s.is_public ? t("everyoneWithoutSpace") : s.members}
 							</TableCell>
 							<TableCell>{s.admins || "–"}</TableCell>
 							<TableCell className="whitespace-nowrap">
@@ -223,10 +224,10 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 							<TableCell>
 								{s.archived_at ? (
 									<Badge variant="outline">
-										Papierkorb seit {formatDateString(s.archived_at)}
+										{t("trashSince", { date: formatDateString(s.archived_at) })}
 									</Badge>
 								) : (
-									"Aktiv"
+									t("statusActive")
 								)}
 							</TableCell>
 							<TableCell>
@@ -234,17 +235,17 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 									<RowActions
 										items={[
 											{
-												label: "Dashboard",
+												label: t("actions.dashboard"),
 												icon: LayoutDashboard,
 												href: `/space/${s.id}`,
 											},
 											{
-												label: "Einstellungen",
+												label: t("actions.settings"),
 												icon: Settings,
 												href: `/space/${s.id}/settings`,
 											},
 											{
-												label: "In den Papierkorb",
+												label: t("actions.archive"),
 												icon: Archive,
 												hidden: s.archived_at !== null,
 												separatorBefore: true,
@@ -252,7 +253,7 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 													setPending({ action: "archive", row: s }),
 											},
 											{
-												label: "Wiederherstellen",
+												label: t("actions.restore"),
 												icon: ArchiveRestore,
 												hidden: s.archived_at === null,
 												separatorBefore: true,
@@ -260,7 +261,7 @@ export function SpacesTable({ data }: { data: SpaceTableRow[] }) {
 													setPending({ action: "unarchive", row: s }),
 											},
 											{
-												label: "Endgültig löschen",
+												label: t("actions.delete"),
 												icon: Trash2,
 												destructive: true,
 												hidden: s.archived_at === null,

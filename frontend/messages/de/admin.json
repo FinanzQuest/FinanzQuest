@@ -1,1 +1,306 @@
-{}
+{
+	"actions": {
+		"rolesUnverified": "Die Rollen des Kontos konnten nicht überprüft werden",
+		"adminOnly": "Admin-Konten können nur von Admins geändert werden",
+		"invalidUserId": "Ungültige Benutzer-ID",
+		"cannotDeleteSelf": "Du kannst dein eigenes Konto hier nicht löschen",
+		"cannotDeleteLastAdmin": "Der letzte Plattform-Admin kann nicht gelöscht werden",
+		"invalidInput": "Ungültige Eingabe",
+		"nameEmpty": "Der Name darf nicht leer sein",
+		"invalidPassword": "Ungültiges Passwort",
+		"invalidBudgetOrDepot": "Ungültiges Budget oder Depot",
+		"invalidDepot": "Ungültiges Depot",
+		"invalidAmountOrDepot": "Ungültiger Betrag oder Depot",
+		"invalidDepotName": "Ungültiger Depotname (1–40 Zeichen)",
+		"permissionUnverified": "Berechtigungen konnten nicht überprüft werden"
+	},
+	"errors": {
+		"invalidUserId": "Ungültige Benutzer-ID",
+		"permissionDenied": "Keine Berechtigung",
+		"detail": "Fehlerdetails: {message}"
+	},
+	"forms": {
+		"invalidNumber": "Bitte gib eine gültige Zahl ein",
+		"budgetNegative": "Das Budget darf nicht negativ sein",
+		"nameRequired": "Bitte gib einen Namen ein",
+		"nameTooLong": "Höchstens {max} Zeichen",
+		"amount": "Betrag",
+		"grant": "Erteilen",
+		"monthlyBudget": "Monatliches Budget",
+		"save": "Speichern",
+		"name": "Name",
+		"rename": "Umbenennen",
+		"password": "Passwort",
+		"changePassword": "Passwort ändern",
+		"banDuration": "Sperrdauer (in Tagen)",
+		"banUser": "Nutzer sperren",
+		"email": "E-Mail",
+		"createUser": "Nutzer erstellen"
+	},
+	"newUserDialog": {
+		"trigger": "Neuer Benutzer",
+		"title": "Neuer Benutzer",
+		"description": "Fülle die folgenden Felder aus, um einen neuen Benutzer anzulegen."
+	},
+	"page": {
+		"userCount": "Nutzerzahl",
+		"students": "Schüler",
+		"teachers": "Lehrer"
+	},
+	"depots": {
+		"page": {
+			"depotsOf": "Depots von",
+			"allDepots": "Alle Depots"
+		},
+		"table": {
+			"title": "Depots",
+			"columns": {
+				"depot": "Depot",
+				"cash": "Bargeld",
+				"cashStart": "Startkapital",
+				"monthlyBudget": "Monatliches Budget",
+				"positions": "Positionen",
+				"transactions": "Transaktionen",
+				"users": "Benutzer"
+			},
+			"actionsFor": "Aktionen für {name}",
+			"actions": {
+				"view": "Depot anzeigen",
+				"transactions": "Transaktionen anzeigen",
+				"savingsPlan": "Sparplan anzeigen",
+				"rename": "Umbenennen",
+				"budget": "Budget ändern",
+				"reward": "Belohnung erteilen",
+				"delete": "Löschen"
+			},
+			"search": {
+				"placeholder": "Depot oder Benutzer suchen",
+				"label": "Depots suchen"
+			},
+			"empty": "Keine Depots gefunden.",
+			"previousPage": "Vorherige Seite",
+			"nextPage": "Nächste Seite",
+			"rename": {
+				"title": "Depot umbenennen",
+				"description": "Neuer Name für {name} (1 bis 40 Zeichen).",
+				"success": "Depot umbenannt"
+			},
+			"budget": {
+				"title": "Budget ändern",
+				"description": "Monatliches Budget von {name} festlegen.",
+				"success": "Budget geändert"
+			},
+			"reward": {
+				"title": "Belohnung erteilen",
+				"description": "Bitte gib die Höhe der Belohnung für {name} ein.",
+				"success": "Belohnung erteilt"
+			},
+			"delete": {
+				"title": "Depot löschen",
+				"description": "{name} wird unwiderruflich gelöscht.",
+				"cancel": "Abbrechen",
+				"confirm": "Löschen",
+				"success": "{name} wurde gelöscht"
+			}
+		}
+	},
+	"users": {
+		"title": "Nutzer",
+		"roles": {
+			"admin": "Administrator",
+			"teacher": "Lehrer"
+		},
+		"columns": {
+			"name": "Name",
+			"email": "E-Mail",
+			"created": "Erstellt",
+			"banned": "Gesperrt",
+			"depots": "Depots",
+			"positions": "Positionen",
+			"transactions": "Transaktionen",
+			"roles": "Rollen"
+		},
+		"banned": "Gesperrt",
+		"days": "{count, plural, one {# Tag} other {# Tage}}",
+		"grantedAt": "Erteilt: {when}",
+		"actionsFor": "Aktionen für {name}",
+		"actions": {
+			"edit": "Bearbeiten",
+			"viewDepots": "Depots anzeigen",
+			"changePassword": "Passwort ändern",
+			"unban": "Entsperren",
+			"ban": "Sperren",
+			"revokeAdmin": "Admin-Rechte entziehen",
+			"grantAdmin": "Admin-Rechte vergeben",
+			"delete": "Löschen"
+		},
+		"search": {
+			"placeholder": "Name oder E-Mail suchen",
+			"label": "Nutzer suchen"
+		},
+		"create": "Nutzer anlegen",
+		"created": "{name} wurde angelegt",
+		"empty": "Keine Benutzer gefunden.",
+		"previousPage": "Vorherige Seite",
+		"nextPage": "Nächste Seite",
+		"edit": {
+			"title": "Bearbeiten",
+			"description": "Name und E-Mail von {name} ändern.",
+			"success": "Änderungen gespeichert"
+		},
+		"password": {
+			"title": "Passwort ändern",
+			"description": "Neues Passwort für {name} festlegen.",
+			"success": "Passwort geändert"
+		},
+		"ban": {
+			"title": "Sperren",
+			"description": "{name} für eine bestimmte Zeit von der Plattform sperren.",
+			"success": "{name} wurde gesperrt"
+		},
+		"unban": {
+			"title": "Nutzer entsperren",
+			"description": "{name} kann sich danach wieder anmelden.",
+			"cancel": "Abbrechen",
+			"confirm": "Entsperren",
+			"success": "{name} wurde entsperrt"
+		},
+		"grantAdmin": {
+			"title": "Admin-Rechte vergeben",
+			"description": "{name} erhält vollen Zugriff auf den Admin-Bereich.",
+			"cancel": "Abbrechen",
+			"confirm": "Vergeben",
+			"success": "{name} ist jetzt Admin"
+		},
+		"revokeAdmin": {
+			"title": "Admin-Rechte entziehen",
+			"description": "{name} verliert den Zugriff auf den Admin-Bereich.",
+			"cancel": "Abbrechen",
+			"confirm": "Entziehen",
+			"success": "{name} ist kein Admin mehr"
+		},
+		"delete": {
+			"title": "Nutzer löschen",
+			"description": "{name} und alle zugehörigen Daten werden unwiderruflich gelöscht.",
+			"cancel": "Abbrechen",
+			"confirm": "Löschen",
+			"success": "{name} wurde gelöscht"
+		}
+	},
+	"spaces": {
+		"keys": {
+			"status": {
+				"open": "Offen",
+				"redeemed": "Eingelöst",
+				"revoked": "Widerrufen",
+				"expired": "Abgelaufen"
+			},
+			"linkCopied": "Link kopiert",
+			"copyFailed": "Kopieren fehlgeschlagen",
+			"revokedToast": "Schlüssel widerrufen",
+			"oldStillActive": "Der neue Link ist gültig, aber der alte ist noch aktiv: {message}",
+			"reissued": "Neuer Schlüssel ausgestellt",
+			"title": "Schlüssel",
+			"description": "Einrichtungslinks, mit denen einmalig ein Space angelegt werden kann. Das Protokoll bleibt dauerhaft erhalten.",
+			"createLink": "Link erstellen",
+			"search": {
+				"placeholder": "Notiz suchen",
+				"label": "Schlüssel suchen"
+			},
+			"filterStatus": "Status filtern",
+			"allStatuses": "Alle Status",
+			"emptyNone": "Noch keine Schlüssel erstellt.",
+			"emptyFiltered": "Keine Schlüssel gefunden.",
+			"reissueConfirm": {
+				"title": "Schlüssel neu ausstellen?",
+				"description": "Der Schlüssel wird widerrufen und ein neuer mit derselben Notiz und neuem Ablaufdatum (30 Tage) erstellt.",
+				"confirm": "Neu ausstellen"
+			},
+			"revokeConfirm": {
+				"title": "Schlüssel widerrufen?",
+				"description": "Der Link kann danach nicht mehr verwendet werden.",
+				"confirm": "Widerrufen"
+			},
+			"cancel": "Abbrechen",
+			"mintDialog": {
+				"title": "Einrichtungslink erstellen",
+				"description": "Wer den Link hat, kann einmalig einen Space anlegen."
+			},
+			"linkAlert": {
+				"title": "Einrichtungslink",
+				"body": "Dieser Link wird nur jetzt angezeigt und kann nach dem Neuladen der Seite nicht erneut abgerufen werden.",
+				"copy": "Kopieren"
+			},
+			"note": "Notiz",
+			"notePlaceholder": "z. B. Klasse 10b, Frau Beispiel",
+			"validUntilOptional": "Gültig bis (optional)",
+			"columns": {
+				"note": "Notiz",
+				"created": "Erstellt",
+				"validUntil": "Gültig bis",
+				"status": "Status",
+				"redeemedBy": "Eingelöst von"
+			},
+			"unknown": "Unbekannt",
+			"spaceFallback": "Space",
+			"redeemedBy": "{who} am {date}{target}",
+			"actions": {
+				"copy": "Kopieren",
+				"revoke": "Widerrufen",
+				"reissue": "Neu ausstellen"
+			}
+		},
+		"table": {
+			"title": "Alle Spaces",
+			"search": {
+				"placeholder": "Name oder Admin suchen",
+				"label": "Spaces suchen"
+			},
+			"filterLabel": "Spaces filtern",
+			"active": "Aktiv",
+			"trash": "Papierkorb",
+			"emptyTrash": "Der Papierkorb ist leer.",
+			"empty": "Keine Spaces gefunden.",
+			"cancel": "Abbrechen",
+			"restoreConfirm": {
+				"title": "Space wiederherstellen?",
+				"description": "{name} wird wieder aktiv.",
+				"confirm": "Wiederherstellen"
+			},
+			"archiveConfirm": {
+				"title": "In den Papierkorb verschieben?",
+				"description": "{name} wird archiviert und kann aus dem Papierkorb wiederhergestellt werden.",
+				"confirm": "Verschieben"
+			},
+			"deleteDialog": {
+				"title": "Space endgültig löschen?",
+				"description": "{name} und alle zugehörigen Daten werden unwiderruflich gelöscht. Das kann nicht rückgängig gemacht werden.",
+				"typeToConfirm": "Zur Bestätigung den Namen eingeben: {name}",
+				"submit": "Endgültig löschen"
+			},
+			"toast": {
+				"archive": "In den Papierkorb verschoben.",
+				"unarchive": "Space wiederhergestellt.",
+				"delete": "Space endgültig gelöscht."
+			},
+			"columns": {
+				"name": "Name",
+				"members": "Mitglieder",
+				"admins": "Admins",
+				"created": "Erstellt",
+				"status": "Status"
+			},
+			"public": "Öffentlich",
+			"everyoneWithoutSpace": "alle ohne Space",
+			"trashSince": "Papierkorb seit {date}",
+			"statusActive": "Aktiv",
+			"actions": {
+				"dashboard": "Dashboard",
+				"settings": "Einstellungen",
+				"archive": "In den Papierkorb",
+				"restore": "Wiederherstellen",
+				"delete": "Endgültig löschen"
+			}
+		}
+	}
+}
