@@ -1,1 +1,30 @@
-{}
+{
+	"chart": {
+		"share": "Anteil",
+		"percent": "{value} %",
+		"eur": "{value} €",
+		"axisPercent": "%"
+	},
+	"indexBuilder": {
+		"capWeighted": "Marktkap.-gewichtet",
+		"equalWeighted": "Gleichgewichtet",
+		"note": "Gewichte im Index in %. Marktkapitalisierung: 500 / 300 / 150 / 50 Mrd. € (erfunden).",
+		"price": "{name} Kurs",
+		"move": "{value} %",
+		"capIndex": "Marktkap.-Index",
+		"equalIndex": "Gleichgewichtet"
+	},
+	"feeDrag": {
+		"note": "Annahme: 6 % Rendite pro Jahr vor Kosten, 10.000 € Einmalanlage. Nur ein Rechenbeispiel, keine Prognose.",
+		"yearUnit": " J.",
+		"yearTooltip": "Jahr {year}",
+		"noCosts": "ohne Kosten",
+		"withTer": "mit {ter} % TER",
+		"annualCost": "Jährliche Kosten (TER)",
+		"lost": "Nach 30 Jahren fehlen dir <strong>{amount}</strong> ({share} % des Endwerts)."
+	},
+	"worldMap": {
+		"caption": "Länderanteile von {name}, Daten aus der FinanzQuest-Datenbank.",
+		"unavailable": "Die Weltkarte ist gerade nicht verfügbar. Merke Dir: Die USA machen im MSCI World etwa 70 % aus (Stand: Anfang 2025)."
+	}
+}
