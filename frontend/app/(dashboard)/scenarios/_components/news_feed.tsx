@@ -22,13 +22,13 @@ export function NewsFeed({
 	className?: string
 }) {
 	const t = useTranslations("scenarios.news")
-	const { dayFormat, locale } = useFormatters()
-	// the scenario's "today" is not the real today: "Today" comes from Intl
-	const todayLabel = new Intl.RelativeTimeFormat(locale, {
-		numeric: "auto",
-	})
-		.format(0, "day")
-		.replace(/^./u, ch => ch.toLocaleUpperCase(locale))
+	const { dayFormat, relativeDayLabel } = useFormatters()
+	// the scenario's "today" is not the real today: label it relative to the
+	// last replayed day
+	const lastDay = days.at(-1)
+	const todayLabel = lastDay
+		? relativeDayLabel(new Date(lastDay.tstamp), new Date(lastDay.tstamp))
+		: ""
 	const today = days.at(-1)?.day_index
 	const sorted = [...events].sort(
 		(a, b) => b.event_date.localeCompare(a.event_date) || b.id - a.id

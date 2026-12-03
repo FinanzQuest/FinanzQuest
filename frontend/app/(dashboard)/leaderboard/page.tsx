@@ -1,15 +1,15 @@
 import { Minus, TriangleIcon } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { getLocale, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import ChangeStat from "@/components/stat/change_stat"
 import type { LeaderboardRow, SearchParams } from "@/database/custom_types"
 import type { Locale } from "@/i18n/locales"
 import { getServerClient, getUser } from "@/lib/auth"
-import { getCurrencyFormats } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
+import { getServerFormatters } from "@/lib/server_formatters"
 import { cn } from "@/lib/utils"
 import { Sparkline } from "./sparkline"
 
@@ -18,9 +18,7 @@ export default async function Page(props: {
 }) {
 	const searchParams = await props.searchParams
 	const t = await getTranslations("trade.leaderboard")
-	const { currencyFormatFixedLength } = getCurrencyFormats(
-		(await getLocale()) as Locale
-	)
+	const { currencyFormatFixedLength } = await getServerFormatters()
 	const { depotId, error: depotIdError } =
 		await getDepotIdWithInspect(searchParams)
 	if (depotIdError) {

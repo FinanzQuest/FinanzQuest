@@ -15,7 +15,6 @@ import {
 import type { SearchParams } from "@/database/custom_types"
 import type { Locale } from "@/i18n/locales"
 import { getServerClient } from "@/lib/auth"
-import { getCurrencyFormats } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
 import { getServerFormatters } from "@/lib/server_formatters"
 import NewEntryDialog from "./new_dialog"
@@ -25,8 +24,7 @@ export default async function Page(props: {
 }) {
 	const searchParams = await props.searchParams
 	const t = await getTranslations("trade.savingsPlan")
-	const { formatDateString } = await getServerFormatters()
-	const { currencyFormat } = getCurrencyFormats((await getLocale()) as Locale)
+	const { currencyFormat, formatDateString } = await getServerFormatters()
 	const {
 		depotId,
 		error: depotIdError,

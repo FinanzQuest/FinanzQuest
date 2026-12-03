@@ -297,7 +297,7 @@ function AccountSlide({
 
 function Review({ draft }: { draft: SpaceSettingsDraft }) {
 	const t = useTranslations("auth.spaces.wizard.review")
-	const tt = useTranslations("auth.spaces.assetTypes")
+	const tt = useTranslations("asset.types")
 	const rows: [string, string][] = [
 		[t("name"), draft.name.trim()],
 		[

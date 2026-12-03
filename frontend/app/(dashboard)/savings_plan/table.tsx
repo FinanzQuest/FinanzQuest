@@ -57,7 +57,6 @@ import type {
 	SavingsPlanWithAsset,
 } from "@/database/custom_types"
 import type { Locale } from "@/i18n/locales"
-import { getCurrencyFormats } from "@/lib/cash_display_string"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
 import { useFormatters } from "@/lib/use_formatters"
@@ -82,14 +81,15 @@ export function SavingsPlanTable({
 	className,
 }: EditableTableProps) {
 	const t = useTranslations("trade.savingsPlan")
+	const tFreq = useTranslations("common.frequencies")
 	const {
+		currencyFormat,
 		relativeDateString,
 		toAbsoluteTimeString,
 		percentFormat,
 		parseDecimalInput,
 		formatDecimalInput,
 	} = useFormatters()
-	const { currencyFormat } = getCurrencyFormats(useLocale() as Locale)
 	const frequencies: Frequency[] = ["daily", "weekly", "monthly", "annually"]
 	const [sorting, setSorting] = React.useState<SortingState>([])
 	const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -385,7 +385,7 @@ export function SavingsPlanTable({
 							<SelectContent>
 								{frequencies.map(key => (
 									<SelectItem key={key} value={key}>
-										{t(`frequencies.${key}`)}
+										{tFreq(key)}
 									</SelectItem>
 								))}
 							</SelectContent>
@@ -393,7 +393,7 @@ export function SavingsPlanTable({
 					)
 				}
 
-				return <div>{t(`frequencies.${frequency}`)}</div>
+				return <div>{tFreq(frequency)}</div>
 			},
 		},
 		{

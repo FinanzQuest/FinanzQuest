@@ -18,7 +18,6 @@ import type {
 } from "@/database/custom_types"
 import type { Locale } from "@/i18n/locales"
 import { getServerClient, getUser } from "@/lib/auth"
-import { getCurrencyFormats } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
@@ -133,10 +132,8 @@ async function Description({
 	transaction: TransactionWithAssetPosition
 }) {
 	const t = await getTranslations("trade.transactions")
-	const { sharesFormat } = await getServerFormatters()
-	const { currencyFormatFixedLength } = getCurrencyFormats(
-		(await getLocale()) as Locale
-	)
+	const { currencyFormatFixedLength, sharesFormat } =
+		await getServerFormatters()
 	const buy = transaction.amount > 0
 	const worth =
 		Math.abs(transaction.amount * (transaction.price ?? 0)) +

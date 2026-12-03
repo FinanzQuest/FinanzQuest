@@ -1,1 +1,41 @@
-{}
+{
+	"bondCashflow": {
+		"note": "Beispiel: Nennwert {face}, Kupon 3 %, Laufzeit 5 Jahre. Der Kurs wird in % vom Nennwert angegeben.",
+		"purchase": "Kauf",
+		"yearShort": "J{year}",
+		"purchasePrice": "Kaufkurs",
+		"totalProfit": "Gewinn gesamt",
+		"yieldPa": "Rendite p. a.",
+		"sliderLabel": "Kaufkurs in Prozent vom Nennwert"
+	},
+	"ratePriceCurve": {
+		"note": "10-jährige Anleihe, Kupon 3 %, Nennwert 100. Der Marktzins ist die Rendite, die neue Anleihen gerade bieten.",
+		"marketRate": "Marktzins",
+		"price": "Kurs",
+		"priceChange": "Kursänderung",
+		"sliderLabel": "Marktzins in Prozent"
+	},
+	"durationBars": {
+		"note": "Kursänderung bei Zinsanstieg von 3 % auf 4 %, Kupon 3 %. Je länger die Laufzeit, desto stärker der Hebel.",
+		"years": "{n} J."
+	},
+	"crash2022": {
+		"note": "Ca.-Werte für das Kalenderjahr 2022, gerundet; je nach Index leicht abweichend. Stand: Rückblick, keine Prognose.",
+		"govLong": "Euro-Staatsanl. (lang)",
+		"bondsAll": "Euro-Anleihen gesamt",
+		"stocksWorld": "Aktien Welt (EUR)",
+		"savings": "Tagesgeld"
+	},
+	"spreadBars": {
+		"note": "Illustrativer Risikoaufschlag gegenüber sicheren Staatsanleihen in Prozentpunkten, ca.-Werte; schwankt stark mit der Marktlage.",
+		"legend": "Grün = Investment Grade (ab BBB), rot = High Yield."
+	},
+	"mixSlider": {
+		"note": "Stark vereinfachte Annahmen: Aktien ca. 7 % p. a., Anleihen ca. 3 % p. a.; schlechtestes Jahr Aktien ca. -35 %, Anleihen ca. -15 %, einfach gewichtet. Kein Versprechen, nur Intuition.",
+		"stocksBonds": "Aktien / Anleihen",
+		"expected": "Erwartung p. a.",
+		"worstYear": "Schlechtestes Jahr",
+		"sliderLabel": "Aktienanteil in Prozent",
+		"legend": "Grün = erwartete Rendite, rot = schlechtestes Jahr."
+	}
+}

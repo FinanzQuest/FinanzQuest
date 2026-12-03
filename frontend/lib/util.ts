@@ -32,20 +32,6 @@ export const getTimeBetweenDates = (
 	return Math.round(diffTime / msPerDay)
 }
 
-const asset_type_displays = new Map(
-	Object.entries({
-		bond: "Anleihe",
-		commodity: "Rohstoff",
-		crypto: "Krypto",
-		fund: "ETF",
-		stock: "Aktie",
-	})
-)
-
-export function asset_type_display(asset_type: string): string | null {
-	return asset_type_displays.get(asset_type) ?? null
-}
-
 const asset_type_colors = new Map(
 	Object.entries({
 		bond: "var(--color-bond)",
@@ -128,6 +114,125 @@ function createFormatters(locale: Locale) {
 		maximumFractionDigits: 1,
 	})
 
+	/** Whole euros when possible: "1.234 €" / "€1,234". */
+	const currencyFormat = Intl.NumberFormat(tag, {
+		style: "currency",
+		minimumFractionDigits: 0,
+		currency: "EUR",
+		currencyDisplay: "symbol",
+	})
+
+	/** Always two decimals: "1.234,00 €". */
+	const currencyFormatFixedLength = Intl.NumberFormat(tag, {
+		style: "currency",
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+		currency: "EUR",
+		currencyDisplay: "symbol",
+	})
+
+	const compactOptions = {
+		notation: "compact",
+		maximumFractionDigits: 1,
+	} as const
+	const compactNumberFormat = Intl.NumberFormat(tag, compactOptions)
+
+	/**
+	 * 1.37e11, "USD" -> "137 Mrd. $" (de) / "$137B" (en); without (or with an
+	 * unknown) currency only the number. null for missing values.
+	 */
+	function compactMoneyString(
+		amount: number | null | undefined,
+		currency?: string | null
+	): string | null {
+		if (amount == null || !Number.isFinite(amount)) return null
+		const code = currency?.trim()
+		if (code) {
+			try {
+				return Intl.NumberFormat(tag, {
+					...compactOptions,
+					style: "currency",
+					currency: code,
+				}).format(amount)
+			} catch {
+				// not an ISO currency code: number only
+			}
+		}
+		return compactNumberFormat.format(amount)
+	}
+
+	const percentOneFormat = Intl.NumberFormat(tag, {
+		style: "percent",
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+	})
+	const percentPreciseFormat = Intl.NumberFormat(tag, {
+		style: "percent",
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+	})
+	const decimalFormat = Intl.NumberFormat(tag, { maximumFractionDigits: 1 })
+	const decimal2Format = Intl.NumberFormat(tag, {
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+	})
+	const integerFormat = Intl.NumberFormat(tag, { maximumFractionDigits: 0 })
+	const longDateFormat = Intl.DateTimeFormat(tag, {
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	})
+
+	const finite = (v: number | null | undefined): v is number =>
+		v != null && Number.isFinite(v)
+
+	/** 0.071 -> "7,1 %"; null for missing values. */
+	const fmtPercent = (v: number | null | undefined) =>
+		finite(v) ? percentOneFormat.format(v) : null
+	/** TER: 0.0007 -> "0,07 %" */
+	const fmtPercentPrecise = (v: number | null | undefined) =>
+		finite(v) ? percentPreciseFormat.format(v) : null
+	/** 0.071 -> "+7,1 %" */
+	const fmtSignedPercent = (v: number | null | undefined) =>
+		finite(v) ? signedPercentFormat.format(v) : null
+	const fmtDecimal = (v: number | null | undefined) =>
+		finite(v) ? decimalFormat.format(v) : null
+	const fmtDecimal2 = (v: number | null | undefined) =>
+		finite(v) ? decimal2Format.format(v) : null
+	const fmtInteger = (v: number | null | undefined) =>
+		finite(v) ? integerFormat.format(v) : null
+
+	const fixedFormats = new Map<string, Intl.NumberFormat>()
+	/**
+	 * Exactly `digits` fraction digits: (1.5, 2) -> "1,50"; "percent" takes a
+	 * ratio: (0.071, 1, "percent") -> "7,1 %".
+	 */
+	function fmtFixed(
+		v: number,
+		digits: number,
+		style: "decimal" | "percent" = "decimal"
+	): string {
+		const key = `${style}:${digits}`
+		let format = fixedFormats.get(key)
+		if (!format) {
+			format = Intl.NumberFormat(tag, {
+				style,
+				minimumFractionDigits: digits,
+				maximumFractionDigits: digits,
+			})
+			fixedFormats.set(key, format)
+		}
+		return format.format(v)
+	}
+
+	/** "2009-09-25" -> "25. September 2009" */
+	function fmtDate(iso: string | null | undefined) {
+		if (!iso) return null
+		const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+		return Number.isNaN(d.getTime()) ? null : longDateFormat.format(d)
+	}
+
 	const monthYearFormat = Intl.DateTimeFormat(tag, {
 		month: "short",
 		year: "2-digit",
@@ -192,6 +297,17 @@ function createFormatters(locale: Locale) {
 		}
 
 		return relativeFormat.format(-(diff - 1), "day")
+	}
+
+	/**
+	 * Capitalized "Heute" / "Gestern" / "Vor 9 Tagen" for `date` relative to
+	 * `reference` (e.g. a scenario's date) instead of now, by calendar day (UTC).
+	 */
+	function relativeDayLabel(date: Date, reference: Date): string {
+		const day = (d: Date) =>
+			Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+		const days = Math.round((day(date) - day(reference)) / msPerDay)
+		return capitalize(relativeFormat.format(days, "day"), tag)
 	}
 
 	/**
@@ -296,6 +412,18 @@ function createFormatters(locale: Locale) {
 		signedCurrencyFormat,
 		sharesFormat,
 		percentFormat,
+		currencyFormat,
+		currencyFormatFixedLength,
+		compactMoneyString,
+		fmtPercent,
+		fmtPercentPrecise,
+		fmtSignedPercent,
+		fmtDecimal,
+		fmtDecimal2,
+		fmtInteger,
+		fmtFixed,
+		fmtDate,
+		relativeDayLabel,
 		formatDate,
 		formatDateString,
 		toAbsoluteTimeString,
@@ -344,6 +472,8 @@ export const signedCurrencyFormat = de.signedCurrencyFormat
 export const sharesFormat = de.sharesFormat
 /** @deprecated use getFormatters */
 export const percentFormat = de.percentFormat
+/** @deprecated use getFormatters */
+export const currencyFormat = de.currencyFormat
 /** @deprecated use getFormatters */
 export const formatDate = de.formatDate
 /** @deprecated use getFormatters */
@@ -394,4 +524,60 @@ export const floorTo = (value: number, digits: number) => {
 export const ceilTo = (value: number, digits: number) => {
 	const f = 10 ** digits
 	return Math.ceil(value * f - 1e-9) / f
+}
+
+/** Abbreviated plain number (1.2k, 3M); not locale-aware. "-" for 0/missing. */
+export function to_display_string(
+	amount: number | null,
+	absolute?: boolean,
+	dec_places = 3,
+	abbreviate = true
+): string {
+	if (
+		amount === 0 ||
+		amount === null ||
+		amount === undefined ||
+		Number.isNaN(amount)
+	) {
+		return "-"
+	}
+
+	if (!abbreviate) {
+		return (absolute ? Math.abs(amount) : amount).toFixed(dec_places)
+	}
+
+	const sign = absolute ? 1 : Math.sign(amount)
+	const money_amount: number = Math.abs(amount)
+
+	if (money_amount < 1) {
+		return (money_amount * sign).toFixed(dec_places)
+	}
+
+	const abbreviations: Map<number, string> = new Map([
+		[1, ""],
+		[1000, "k"],
+		[1000 * 1000, "M"],
+		[1000 * 1000 * 1000, "B"],
+	])
+
+	let display_string = ""
+	let biggest_divisor = 0
+	let biggest_short = ""
+
+	const pre_round_fac = 10 ** dec_places
+
+	for (const [divisor, short] of abbreviations) {
+		if (biggest_divisor < divisor && money_amount >= divisor) {
+			biggest_divisor = divisor
+			biggest_short = short
+		}
+	}
+
+	display_string = `${
+		(Math.round((money_amount / biggest_divisor) * pre_round_fac) /
+			pre_round_fac) *
+		sign
+	}${biggest_short}`
+
+	return display_string
 }

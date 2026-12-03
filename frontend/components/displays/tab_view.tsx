@@ -135,6 +135,7 @@ export default function PositionTabView({
 	positions_raw: PositionSummary[]
 }) {
 	const t = useTranslations("nav.tabView")
+	const tAsset = useTranslations("asset")
 	const [modes, setModes] = useState<returnT>({
 		descending: true,
 		interval: 1,
@@ -146,12 +147,12 @@ export default function PositionTabView({
 		[positions_raw, modes.order, modes.descending]
 	)
 	const displays: Map<AssetType | "other", string> = new Map([
-		["stock", t("types.stock")],
-		["fund", t("types.fund")],
-		["bond", t("types.bond")],
-		["crypto", t("types.crypto")],
-		["commodity", t("types.commodity")],
-		["other", t("types.other")],
+		["stock", tAsset("typeGroups.stock")],
+		["fund", tAsset("typeGroups.fund")],
+		["bond", tAsset("typeGroups.bond")],
+		["crypto", tAsset("typeGroups.crypto")],
+		["commodity", tAsset("typeGroups.commodity")],
+		["other", tAsset("typeGroups.other")],
 	])
 
 	const { sortedStocks, counts } = useMemo(

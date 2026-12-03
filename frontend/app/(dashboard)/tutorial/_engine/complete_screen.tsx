@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { playSound } from "@/lib/sounds"
 import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
@@ -30,7 +29,7 @@ export function CompleteScreen({
 	onRetry,
 }: Props) {
 	const t = useTranslations("tutorial.complete")
-	const { numberFormat } = useFormatters()
+	const { currencyFormat, numberFormat } = useFormatters()
 	const [result, setResult] = useState<CompleteResult | null>(null)
 	const [error, setError] = useState<string | null>(null)
 	const sent = useRef(false)

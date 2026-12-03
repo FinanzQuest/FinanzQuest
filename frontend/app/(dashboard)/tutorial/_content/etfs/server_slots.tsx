@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { WorldMap } from "@/components/asset_details/world_map"
 import { fetchAssetDetails } from "@/database/fetch_asset_details"
 import { createPublicClient } from "@/utils/supabase/public"
@@ -25,6 +26,7 @@ async function findFund(): Promise<{ id: number; name: string } | null> {
 }
 
 const worldMapSlot: ServerSlot = async () => {
+	const t = await getTranslations("tutorial_etfs.worldMap")
 	try {
 		const asset = await findFund()
 		if (!asset) throw new Error("no fund")
@@ -36,15 +38,14 @@ const worldMapSlot: ServerSlot = async () => {
 			<div className="fq-country-scope flex flex-col gap-2 rounded-2xl border bg-card p-3">
 				<WorldMap weights={details.countries} />
 				<p className="text-xs text-muted-foreground">
-					Länderanteile von {asset.name}, Daten aus der FinanzQuest-Datenbank.
+					{t("caption", { name: asset.name })}
 				</p>
 			</div>
 		)
 	} catch {
 		return (
 			<p className="rounded-2xl border bg-card p-4 text-sm text-muted-foreground">
-				Die Weltkarte ist gerade nicht verfügbar. Merke Dir: Die USA machen im
-				MSCI World etwa 70 % aus (Stand: Anfang 2025).
+				{t("unavailable")}
 			</p>
 		)
 	}

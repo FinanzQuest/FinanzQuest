@@ -12,7 +12,6 @@ import {
 } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { localized } from "@/lib/localized"
 import { useFormatters } from "@/lib/use_formatters"
 import type { ScenarioDay, ScenarioState } from "../_lib/scenario_types"
@@ -35,7 +34,8 @@ export function ScenarioPlayer({
 }) {
 	const t = useTranslations("scenarios.player")
 	const locale = useLocale()
-	const { dayFormat, signedPercentFormat } = useFormatters()
+	const { currencyFormatFixedLength, dayFormat, signedPercentFormat } =
+		useFormatters()
 	const router = useRouter()
 	const [run, setRun] = useState(initial.run)
 	const [days, setDays] = useState<ScenarioDay[]>(initial.days)

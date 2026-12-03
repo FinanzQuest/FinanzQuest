@@ -3,7 +3,6 @@ import { useLocale, useTranslations } from "next-intl"
 import type React from "react"
 import type { PositionSummary } from "@/database/custom_types"
 import type { Locale } from "@/i18n/locales"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
 import { getFormatters } from "@/lib/util"
@@ -61,9 +60,8 @@ export function PositionRow({
 	},
 	className,
 }: PositionRowProps) {
-	const { signedCurrencyFormat, signedPercentFormat } = getFormatters(
-		useLocale() as Locale
-	)
+	const { currencyFormat, signedCurrencyFormat, signedPercentFormat } =
+		getFormatters(useLocale() as Locale)
 	const iconURL = symbol ? getIconURL(symbol, asset_type ?? "stock", 80) : null
 	const profit = total_profit ?? 0
 	const invested = total_invested ?? 0

@@ -30,7 +30,6 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table"
-import { currencyFormat } from "@/lib/cash_display_string"
 import {
 	addSpaceAdmin,
 	grantSpaceReward,
@@ -66,7 +65,8 @@ export function MembersTable({
 	callerIsOwner: boolean
 }) {
 	const t = useTranslations("space.members")
-	const { dayFormat, numberFormat, signedPercentFormat } = useFormatters()
+	const { currencyFormat, dayFormat, numberFormat, signedPercentFormat } =
+		useFormatters()
 	const [query, setQuery] = useState("")
 	const [pendingAction, setPendingAction] = useState<{
 		kind: MemberAction

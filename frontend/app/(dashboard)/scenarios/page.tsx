@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient, getUser } from "@/lib/auth"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { localized } from "@/lib/localized"
 import { getServerFormatters } from "@/lib/server_formatters"
 
@@ -51,7 +50,7 @@ async function Catalog() {
 	const client = auth.schema("depots")
 	const t = await getTranslations("scenarios.list")
 	const locale = await getLocale()
-	const { dayFormat } = await getServerFormatters()
+	const { currencyFormat, dayFormat } = await getServerFormatters()
 	const [scenarios, runs, rewards] = await Promise.all([
 		client
 			.from("scenarios")

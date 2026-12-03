@@ -1,98 +1,31 @@
-// Display helpers for the asset details (locale-aware number formats and
-// name lookups). Labels live in messages/<locale>/asset.json.
+// Name lookups for the asset details. Number/date formats live in
+// getFormatters (lib/util.ts); labels in messages/<locale>/asset.json.
 
-import { defaultLocale, type Locale } from "@/i18n/locales"
-import deAsset from "@/messages/de/asset.json"
+import type { Locale } from "@/i18n/locales"
 
-const intlTags: Record<Locale, string> = { de: "de-DE", en: "en-GB" }
-
-function createFormats(locale: Locale) {
-	const tag = intlTags[locale]
-	return {
-		percent: new Intl.NumberFormat(tag, {
-			style: "percent",
-			minimumFractionDigits: 1,
-			maximumFractionDigits: 1,
-		}),
-		percentPrecise: new Intl.NumberFormat(tag, {
-			style: "percent",
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2,
-		}),
-		signedPercent: new Intl.NumberFormat(tag, {
-			style: "percent",
-			minimumFractionDigits: 1,
-			maximumFractionDigits: 1,
-			signDisplay: "exceptZero",
-		}),
-		decimal: new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }),
-		decimal2: new Intl.NumberFormat(tag, {
-			minimumFractionDigits: 2,
-			maximumFractionDigits: 2,
-		}),
-		integer: new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }),
-		date: new Intl.DateTimeFormat(tag, {
-			day: "numeric",
-			month: "long",
-			year: "numeric",
-			timeZone: "UTC",
-		}),
-		regionNames: new Intl.DisplayNames(locale, { type: "region" }),
+const regionNamesByLocale = new Map<Locale, Intl.DisplayNames>()
+function regionNames(locale: Locale) {
+	let names = regionNamesByLocale.get(locale)
+	if (!names) {
+		names = new Intl.DisplayNames(locale, { type: "region" })
+		regionNamesByLocale.set(locale, names)
 	}
-}
-
-const formatsByLocale = new Map<Locale, ReturnType<typeof createFormats>>()
-function formats(locale: Locale) {
-	let f = formatsByLocale.get(locale)
-	if (!f) {
-		f = createFormats(locale)
-		formatsByLocale.set(locale, f)
-	}
-	return f
-}
-
-type Num = number | null | undefined
-const ok = (v: Num): v is number => v != null && Number.isFinite(v)
-
-/** 0.071 -> "7,1 %" */
-export const fmtPercent = (v: Num, locale: Locale = defaultLocale) =>
-	ok(v) ? formats(locale).percent.format(v) : null
-/** TER: 0.0007 -> "0,07 %" */
-export const fmtPercentPrecise = (v: Num, locale: Locale = defaultLocale) =>
-	ok(v) ? formats(locale).percentPrecise.format(v) : null
-/** 0.071 -> "+7,1 %" */
-export const fmtSignedPercent = (v: Num, locale: Locale = defaultLocale) =>
-	ok(v) ? formats(locale).signedPercent.format(v) : null
-export const fmtDecimal = (v: Num, locale: Locale = defaultLocale) =>
-	ok(v) ? formats(locale).decimal.format(v) : null
-export const fmtDecimal2 = (v: Num, locale: Locale = defaultLocale) =>
-	ok(v) ? formats(locale).decimal2.format(v) : null
-export const fmtInteger = (v: Num, locale: Locale = defaultLocale) =>
-	ok(v) ? formats(locale).integer.format(v) : null
-
-/** "2009-09-25" -> "25. September 2009" */
-export function fmtDate(
-	iso: string | null | undefined,
-	locale: Locale = defaultLocale
-) {
-	if (!iso) return null
-	const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`)
-	return Number.isNaN(d.getTime()) ? null : formats(locale).date.format(d)
+	return names
 }
 
 /**
  * "US" -> "Vereinigte Staaten" / "United States" (Intl.DisplayNames);
- * "ZZ" -> `other` (default: the German "Sonstige"; pass t("countries.other")).
+ * "ZZ" -> `other` (pass t("countries.other")).
  */
 export function countryName(
 	code: string | null | undefined,
-	locale: Locale = defaultLocale,
-	other: string = deAsset.countries.other
+	locale: Locale,
+	other: string
 ) {
 	if (!code) return null
 	if (code === "ZZ") return other
 	try {
-		return formats(locale).regionNames.of(code) ?? code
+		return regionNames(locale).of(code) ?? code
 	} catch {
 		return code
 	}
@@ -137,17 +70,16 @@ export function sectorKey(sector: string | null | undefined): SectorKey | null {
 
 /**
  * Translated sector name; unknown sectors stay as the provider wrote them.
- * Pass `t` (`useTranslations("asset")` / `getTranslations("asset")`) for the
- * active locale; without it the German names are used.
+ * `t` is `useTranslations("asset")` / `getTranslations("asset")`.
  */
 export function sectorName(
 	sector: string | null | undefined,
-	t?: (key: `sectors.${SectorKey}`) => string
+	t: (key: `sectors.${SectorKey}`) => string
 ) {
 	if (!sector) return null
 	const key = sectorKey(sector)
 	if (!key) return sector
-	return t ? t(`sectors.${key}`) : deAsset.sectors[key]
+	return t(`sectors.${key}`)
 }
 
 export const REPLICATION_KEYS = [

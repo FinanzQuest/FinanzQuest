@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { tutorialGateMessage } from "@/lib/asset_tutorial"
+import { tutorialGateMessageT } from "@/lib/asset_tutorial"
 import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 import { createClient } from "@/utils/supabase/client"
@@ -63,6 +63,8 @@ export default function NewEntryForm({
 }: Props) {
 	const t = useTranslations("trade.savingsPlan")
 	const tForm = useTranslations("trade.savingsPlan.form")
+	const tFreq = useTranslations("common.frequencies")
+	const tTutorial = useTranslations("tutorial")
 	const formatters = useFormatters()
 	const client = createClient()
 	const formSchema = getFormSchema(tForm, formatters, limit)
@@ -84,7 +86,7 @@ export default function NewEntryForm({
 
 		if (error) {
 			toast.error(
-				tutorialGateMessage(error) ??
+				tutorialGateMessageT(error, tTutorial) ??
 					tForm("createFailed", { message: error.message })
 			)
 		} else {
@@ -156,16 +158,16 @@ export default function NewEntryForm({
 									}}
 								>
 									<ToggleGroupItem value="daily">
-										{t("frequencies.daily")}
+										{tFreq("daily")}
 									</ToggleGroupItem>
 									<ToggleGroupItem value="weekly">
-										{t("frequencies.weekly")}
+										{tFreq("weekly")}
 									</ToggleGroupItem>
 									<ToggleGroupItem value="monthly">
-										{t("frequencies.monthly")}
+										{tFreq("monthly")}
 									</ToggleGroupItem>
 									<ToggleGroupItem value="annually">
-										{t("frequencies.annually")}
+										{tFreq("annually")}
 									</ToggleGroupItem>
 								</ToggleGroup>
 							</FormControl>

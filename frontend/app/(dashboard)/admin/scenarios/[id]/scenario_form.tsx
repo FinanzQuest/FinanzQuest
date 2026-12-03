@@ -28,7 +28,6 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { Asset } from "@/database/custom_types"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { useFormatters } from "@/lib/use_formatters"
 import { createClient } from "@/utils/supabase/client"
 import type {
@@ -81,7 +80,7 @@ function PricePreview({
 	to: string
 }) {
 	const t = useTranslations("scenarios.admin.form")
-	const { dayFormat } = useFormatters()
+	const { currencyFormatFixedLength, dayFormat } = useFormatters()
 	const [prices, setPrices] = useState<{ tstamp: string; close: number }[]>([])
 	const [state, setState] = useState<"idle" | "loading" | "error">("idle")
 

@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Facet } from "@/database/find_assets"
+import type { Locale } from "@/i18n/locales"
 import {
 	ASSET_TYPES,
 	isDescending,
@@ -31,7 +32,13 @@ import {
 	type Sort,
 	toQueryString,
 } from "@/lib/search_params"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
+
+type DisplayContext = {
+	locale: Locale
+	tAsset: ReturnType<typeof useTranslations<"asset">>
+}
 
 type ListKey = "sectors" | "countries" | "issuers" | "indexes"
 
@@ -39,19 +46,20 @@ const LISTS: {
 	key: ListKey
 	facet: string
 	label: "sector" | "country" | "issuer" | "index"
-	display: (v: string) => string
+	display: (v: string, ctx: DisplayContext) => string
 }[] = [
 	{
 		key: "sectors",
 		facet: "sector",
 		label: "sector",
-		display: v => sectorName(v) ?? v,
+		display: (v, { tAsset }) => sectorName(v, tAsset) ?? v,
 	},
 	{
 		key: "countries",
 		facet: "country",
 		label: "country",
-		display: v => countryName(v) ?? v,
+		display: (v, { locale, tAsset }) =>
+			countryName(v, locale, tAsset("countries.other")) ?? v,
 	},
 	{ key: "issuers", facet: "issuer", label: "issuer", display: v => v },
 	{ key: "indexes", facet: "index", label: "index", display: v => v },
@@ -68,6 +76,10 @@ export function SearchFilters({
 	facets: Record<string, Facet[]>
 }) {
 	const t = useTranslations("trade.search")
+	const tAsset = useTranslations("asset")
+	const tCommon = useTranslations("common")
+	const { locale } = useFormatters()
+	const ctx: DisplayContext = { locale, tAsset }
 	const router = useRouter()
 	const pathname = usePathname()
 	const [pending, startTransition] = useTransition()
@@ -100,7 +112,7 @@ export function SearchFilters({
 		...LISTS.flatMap(l =>
 			filter[l.key].map(v => ({
 				id: `${l.key}:${v}`,
-				label: l.display(v),
+				label: l.display(v, ctx),
 				remove: () => toggleInList(l.key, v, false),
 			}))
 		),
@@ -150,8 +162,8 @@ export function SearchFilters({
 					aria-label={t("assetClass")}
 				>
 					{ASSET_TYPES.map(type => (
-						<ToggleGroupItem key={type.value} value={type.value}>
-							{t(`assetClasses.${type.value}`)}
+						<ToggleGroupItem key={type} value={type}>
+							{tAsset(`typeGroups.${type}`)}
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
@@ -184,7 +196,7 @@ export function SearchFilters({
 										checked={selected.includes(o.value)}
 										onCheckedChange={on => toggleInList(l.key, o.value, on)}
 									>
-										<span className="truncate">{l.display(o.value)}</span>
+										<span className="truncate">{l.display(o.value, ctx)}</span>
 										<span className="ml-auto text-xs text-muted-foreground tabular-nums">
 											{o.assets}
 										</span>
@@ -244,7 +256,7 @@ export function SearchFilters({
 									<span className="text-muted-foreground">
 										{t("sortLabel")}
 									</span>
-									{t(`sorts.${filter.sort}`)}
+									{tCommon(`sorts.${filter.sort}`)}
 									<ChevronDown className="size-3.5" />
 								</Button>
 							}
@@ -256,9 +268,9 @@ export function SearchFilters({
 									apply({ sort: v as Sort, descending: null })
 								}
 							>
-								{(Object.keys(SORTS) as Sort[]).map(value => (
+								{SORTS.map(value => (
 									<DropdownMenuRadioItem key={value} value={value}>
-										{t(`sorts.${value}`)}
+										{tCommon(`sorts.${value}`)}
 									</DropdownMenuRadioItem>
 								))}
 							</DropdownMenuRadioGroup>

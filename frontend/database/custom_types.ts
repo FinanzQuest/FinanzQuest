@@ -83,11 +83,4 @@ export const frequencies: Frequency[] = [
 	"annually",
 ]
 
-export const frequenciesDisplay = {
-	daily: "Täglich",
-	weekly: "Wöchentlich",
-	monthly: "Monatlich",
-	annually: "Jährlich",
-}
-
 export type LeaderboardRow = Database["depots"]["Views"]["leaderboard"]["Row"]

@@ -1,6 +1,5 @@
 import { useLocale } from "next-intl"
 import type { Locale } from "@/i18n/locales"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
 
@@ -17,7 +16,9 @@ export default function ChangeStat({
 	neutral?: boolean
 	className?: string
 }) {
-	const { signedPercentFormat } = getFormatters(useLocale() as Locale)
+	const { currencyFormat, signedPercentFormat } = getFormatters(
+		useLocale() as Locale
+	)
 	const color = neutral
 		? "text-foreground"
 		: value > 0

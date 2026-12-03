@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/card"
 import type { Asset, Depot, DepotPosition } from "@/database/custom_types"
 import type { Locale } from "@/i18n/locales"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { getIconURL } from "@/lib/icon_url"
 import { getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
@@ -52,7 +51,9 @@ export function StockHeader({
 	depotValue,
 }: StockHeaderProps) {
 	const t = useTranslations("asset.header")
-	const { quoteTimeString } = getFormatters(useLocale() as Locale)
+	const { currencyFormat, quoteTimeString } = getFormatters(
+		useLocale() as Locale
+	)
 	const changeDay =
 		close != null && previousClose != null ? close - previousClose : null
 	const changeSinceOpen =

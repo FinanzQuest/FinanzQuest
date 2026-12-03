@@ -15,7 +15,6 @@ import {
 	ChartTooltip,
 } from "@/components/ui/chart"
 import { Separator } from "@/components/ui/separator"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { useFormatters } from "@/lib/use_formatters"
 import type {
 	ScenarioDay,
@@ -230,7 +229,7 @@ function ReplayTooltip({
 	tradesByDay: Map<number, ScenarioTrade[]>
 }) {
 	const t = useTranslations("scenarios.chart")
-	const { dayFormat, sharesFormat } = useFormatters()
+	const { currencyFormat, dayFormat, sharesFormat } = useFormatters()
 	const row = payload?.[0]?.payload
 	if (!active || !row) return null
 	const tstamp = dateByIndex.get(row.day_index)

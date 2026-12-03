@@ -9,19 +9,12 @@ import {
 	type Performance,
 } from "@/database/fetch_asset_details"
 import type { Locale } from "@/i18n/locales"
-import { compactMoneyString, currencyFormat } from "@/lib/cash_display_string"
 import { getStockPagePath } from "@/lib/get_stock_path"
+import { getFormatters } from "@/lib/util"
 import { type Fact, FactGrid, toneOf } from "./facts"
 import {
 	countryName,
 	DISTRIBUTION_KEYS,
-	fmtDate,
-	fmtDecimal,
-	fmtDecimal2,
-	fmtInteger,
-	fmtPercent,
-	fmtPercentPrecise,
-	fmtSignedPercent,
 	holdingName,
 	knownKey,
 	PROVIDER_KEYS,
@@ -66,34 +59,35 @@ export async function AssetDetails({ id }: { id: number }) {
 type T = ReturnType<typeof useTranslations<"asset">>
 
 function performanceFacts(p: Performance | null, t: T, locale: Locale): Fact[] {
+	const { currencyFormat, fmtPercent, fmtSignedPercent } = getFormatters(locale)
 	if (!p) return []
 	return [
 		{
 			label: t("details.facts.cagr5y.label"),
-			value: fmtSignedPercent(p.cagr_5y, locale),
+			value: fmtSignedPercent(p.cagr_5y),
 			tone: toneOf(p.cagr_5y),
 			hint: t("details.facts.cagr5y.hint"),
 		},
 		{
 			label: t("details.facts.cagr3y.label"),
-			value: fmtSignedPercent(p.cagr_3y, locale),
+			value: fmtSignedPercent(p.cagr_3y),
 			tone: toneOf(p.cagr_3y),
 			hint: t("details.facts.cagr3y.hint"),
 		},
 		{
 			label: t("details.facts.return1y.label"),
-			value: fmtSignedPercent(p.return_1y, locale),
+			value: fmtSignedPercent(p.return_1y),
 			tone: toneOf(p.return_1y),
 			hint: t("details.facts.return1y.hint"),
 		},
 		{
 			label: t("details.facts.volatility.label"),
-			value: fmtPercent(p.volatility_1y, locale),
+			value: fmtPercent(p.volatility_1y),
 			hint: t("details.facts.volatility.hint"),
 		},
 		{
 			label: t("details.facts.maxDrawdown.label"),
-			value: fmtPercent(p.max_drawdown_5y, locale),
+			value: fmtPercent(p.max_drawdown_5y),
 			tone: toneOf(p.max_drawdown_5y),
 			hint: t("details.facts.maxDrawdown.hint"),
 		},
@@ -137,6 +131,8 @@ function FundDetails({
 }) {
 	const t = useTranslations("asset")
 	const locale = useLocale() as Locale
+	const { compactMoneyString, fmtDate, fmtInteger, fmtPercentPrecise } =
+		getFormatters(locale)
 	const other = t("countries.other")
 	const distribution = fund.distribution
 		? knownKey(DISTRIBUTION_KEYS, fund.distribution)
@@ -147,7 +143,7 @@ function FundDetails({
 	const facts: Fact[] = [
 		{
 			label: t("details.facts.ter.label"),
-			value: fmtPercentPrecise(fund.ter, locale),
+			value: fmtPercentPrecise(fund.ter),
 			hint: t("details.facts.ter.hint"),
 		},
 		{
@@ -158,7 +154,7 @@ function FundDetails({
 		{ label: t("details.facts.issuer.label"), value: fund.issuer },
 		{
 			label: t("details.facts.holdingsCount.label"),
-			value: fmtInteger(fund.holdings_count, locale),
+			value: fmtInteger(fund.holdings_count),
 			hint: t("details.facts.holdingsCount.hint"),
 		},
 		{
@@ -185,7 +181,7 @@ function FundDetails({
 		},
 		{
 			label: t("details.facts.inception.label"),
-			value: fmtDate(fund.inception, locale),
+			value: fmtDate(fund.inception),
 		},
 		{
 			label: t("details.facts.domicile.label"),
@@ -235,7 +231,7 @@ function FundDetails({
 			: null,
 		fund.details_as_of
 			? t("details.source.asOf", {
-					date: fmtDate(fund.details_as_of, locale) ?? "",
+					date: fmtDate(fund.details_as_of) ?? "",
 				})
 			: null,
 		t("details.source.returnsNote"),
@@ -286,6 +282,15 @@ function StockDetails({
 }) {
 	const t = useTranslations("asset")
 	const locale = useLocale() as Locale
+	const {
+		compactMoneyString,
+		fmtDate,
+		fmtDecimal,
+		fmtDecimal2,
+		fmtInteger,
+		fmtPercent,
+		fmtSignedPercent,
+	} = getFormatters(locale)
 	const profile: Fact[] = d
 		? [
 				{
@@ -299,7 +304,7 @@ function StockDetails({
 				},
 				{
 					label: t("details.facts.employees.label"),
-					value: fmtInteger(d.employees, locale),
+					value: fmtInteger(d.employees),
 				},
 				{
 					label: t("details.facts.website.label"),
@@ -325,22 +330,22 @@ function StockDetails({
 				},
 				{
 					label: t("details.facts.pe.label"),
-					value: fmtDecimal(d.pe_ratio, locale),
+					value: fmtDecimal(d.pe_ratio),
 					hint: t("details.facts.pe.hint"),
 				},
 				{
 					label: t("details.facts.pb.label"),
-					value: fmtDecimal(d.price_to_book, locale),
+					value: fmtDecimal(d.price_to_book),
 					hint: t("details.facts.pb.hint"),
 				},
 				{
 					label: t("details.facts.dividendYield.label"),
-					value: fmtPercent(d.dividend_yield, locale),
+					value: fmtPercent(d.dividend_yield),
 					hint: t("details.facts.dividendYield.hint"),
 				},
 				{
 					label: t("details.facts.payoutRatio.label"),
-					value: fmtPercent(d.payout_ratio, locale),
+					value: fmtPercent(d.payout_ratio),
 					hint: t("details.facts.payoutRatio.hint"),
 				},
 				{
@@ -350,19 +355,19 @@ function StockDetails({
 				},
 				{
 					label: t("details.facts.profitMargin.label"),
-					value: fmtPercent(d.profit_margin, locale),
+					value: fmtPercent(d.profit_margin),
 					tone: toneOf(d.profit_margin),
 					hint: t("details.facts.profitMargin.hint"),
 				},
 				{
 					label: t("details.facts.revenueGrowth.label"),
-					value: fmtSignedPercent(d.revenue_growth, locale),
+					value: fmtSignedPercent(d.revenue_growth),
 					tone: toneOf(d.revenue_growth),
 					hint: t("details.facts.revenueGrowth.hint"),
 				},
 				{
 					label: t("details.facts.beta.label"),
-					value: fmtDecimal2(d.beta, locale),
+					value: fmtDecimal2(d.beta),
 					hint: t("details.facts.beta.hint"),
 				},
 			]
@@ -373,7 +378,7 @@ function StockDetails({
 	const source = [
 		d ? t("details.source.company") : null,
 		d?.updated_at
-			? t("details.source.asOf", { date: fmtDate(d.updated_at, locale) ?? "" })
+			? t("details.source.asOf", { date: fmtDate(d.updated_at) ?? "" })
 			: null,
 		t("details.source.returnsNote"),
 	]

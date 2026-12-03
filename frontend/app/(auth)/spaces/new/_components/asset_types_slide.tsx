@@ -14,6 +14,7 @@ export function AssetTypesSlide({
 	onChange: (types: AssetType[]) => void
 }) {
 	const t = useTranslations("auth.spaces")
+	const tType = useTranslations("asset.types")
 	return (
 		<div className="flex flex-col gap-3">
 			<p className="text-sm text-muted-foreground">
@@ -21,7 +22,7 @@ export function AssetTypesSlide({
 			</p>
 			{ALL_ASSET_TYPES.map(type => (
 				<div key={type} className="flex items-center justify-between gap-3">
-					<Label htmlFor={`type-${type}`}>{t(`assetTypes.${type}`)}</Label>
+					<Label htmlFor={`type-${type}`}>{tType(type)}</Label>
 					<Switch
 						id={`type-${type}`}
 						checked={value.includes(type)}

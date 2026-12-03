@@ -16,7 +16,6 @@ import {
 	ChartTooltip,
 } from "@/components/ui/chart"
 import type { NullableRow } from "@/database/custom_types"
-import { currencyFormat } from "@/lib/cash_display_string"
 import {
 	isBenchmark,
 	OVERLAY_COLOR,
@@ -194,7 +193,7 @@ export function OverlayTooltipRows({
 	overlays: OverlayKey[]
 }) {
 	const t = useTranslations("asset.chart.overlays")
-	const { signedPercentFormat } = useFormatters()
+	const { currencyFormat, signedPercentFormat } = useFormatters()
 	if (!row || overlays.length === 0) return null
 	return (
 		<div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 mt-2 text-xs">
@@ -231,7 +230,7 @@ const CustomTooltip = ({
 	overlays = [],
 	trades,
 }: CustomTooltipProps) => {
-	const { timeAxisLabel } = useFormatters()
+	const { currencyFormat, timeAxisLabel } = useFormatters()
 	if (!active || !payload?.length) {
 		return null
 	}

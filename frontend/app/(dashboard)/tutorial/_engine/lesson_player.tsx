@@ -1,9 +1,9 @@
 "use client"
 
 import { ArrowLeft, ArrowRight, X } from "lucide-react"
-import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
 import { type ReactNode, useEffect, useReducer, useRef, useState } from "react"
 import {
 	AlertDialog,
@@ -67,6 +67,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
 	const router = useRouter()
 	const startedFor = useRef<string | null>(null)
 	const { lessonId } = props
+	const locale = useLocale()
 
 	// one DB attempt per run (also per retry); the ref guards StrictMode's double effect
 	useEffect(() => {
@@ -83,13 +84,13 @@ export function LessonPlayer(props: LessonPlayerProps) {
 
 	useEffect(() => {
 		let cancelled = false
-		loadLesson(lessonId)
+		loadLesson(lessonId, locale)
 			.then(l => !cancelled && setLesson(l))
 			.catch(() => !cancelled && setFailed(true))
 		return () => {
 			cancelled = true
 		}
-	}, [lessonId])
+	}, [lessonId, locale])
 
 	if (startError) {
 		return (
@@ -103,9 +104,7 @@ export function LessonPlayer(props: LessonPlayerProps) {
 	}
 	if (failed) {
 		return (
-			<p className="p-8 text-center text-muted-foreground">
-				{t("loadFailed")}
-			</p>
+			<p className="p-8 text-center text-muted-foreground">{t("loadFailed")}</p>
 		)
 	}
 	if (!lesson || attemptId === null) {

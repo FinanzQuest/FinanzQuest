@@ -1,1 +1,73 @@
-{}
+{
+	"wealthPaths": {
+		"start": "Start",
+		"note": "Two years: first +r%, then -r%. The average of the two returns is always 0%.",
+		"arithmetic": "Arithmetic",
+		"finalValue": "Final value",
+		"geometric": "Geometric",
+		"sliderLabel": "Swing size r = {value}",
+		"sliderAria": "Return r in percent"
+	},
+	"sqrtTime": {
+		"day": "1 day",
+		"week": "1 week",
+		"month": "1 month",
+		"year": "1 year",
+		"note": "Daily volatility 1%, 252 trading days per year. The time period grows by a factor of 252, but volatility only by √252 ≈ 15.9."
+	},
+	"correlationScatter": {
+		"note": "Each point is one period: horizontal axis is the return of A, vertical axis the return of B (both in %).",
+		"correlation": "Correlation ρ",
+		"covariance": "Covariance (σ = 10)",
+		"sliderLabel": "Set the correlation",
+		"sliderAria": "Correlation"
+	},
+	"sharpeBars": {
+		"note": "Risk-free rate 2%. A: 8% return, 12% vol. B: 12% / 20%. C: 10% / 10%.",
+		"fund": "Fund {name}",
+		"sharpe": "Sharpe {name}"
+	},
+	"betaLine": {
+		"note": "If the market rises by 1%, the stock rises (or falls) by β% on average. The slope of the line is beta.",
+		"beta": "Beta",
+		"market10": "Market +10%",
+		"stockValue": "Stock {value}",
+		"sliderLabel": "Set beta (dashed: market, beta = 1)",
+		"sliderAria": "Beta"
+	},
+	"frontier": {
+		"note": "Each point on the curve is a mix of stocks (8% return, 18% vol.) and bonds (3% / 5%). Green: minimum risk, yellow: highest Sharpe ratio, line: mix with the risk-free rate (1%).",
+		"return": "Return",
+		"risk": "Risk σ",
+		"sharpe": "Sharpe",
+		"summary": "Lowest risk with {min} in stocks, best Sharpe ratio with {best} in stocks.",
+		"correlationLabel": "Stock/bond correlation: {value}",
+		"correlationAria": "Correlation",
+		"weightLabel": "Stock weight: {value}",
+		"weightAria": "Stock weight in percent"
+	},
+	"securityMarketLine": {
+		"note": "Risk-free rate 2%, expected market return 8%. The straight line is the Security Market Line.",
+		"beta": "Beta",
+		"expectedReturn": "Expected return",
+		"sliderLabel": "Set beta (green dot: the market, beta = 1)",
+		"sliderAria": "Beta"
+	},
+	"diversification": {
+		"note": "Each stock has 30% volatility, pairwise correlation 0.3. With more stocks the unsystematic risk disappears, the systematic risk remains (dashed: approx. 16.4%).",
+		"axis": "Number of stocks in the portfolio"
+	},
+	"optionPayoff": {
+		"note": "Strike price 100, premium 5 (what the option costs). The line shows your profit or loss per share at expiry.",
+		"priceAtExpiry": "Stock price at expiry",
+		"profitLoss": "Profit / loss"
+	},
+	"deltaCurve": {
+		"note": "Call with strike price 100, 6 months to expiry, 25% volatility (Black-Scholes, for illustration only). Delta is the slope of the curve at the point.",
+		"stockPrice": "Stock price",
+		"optionValue": "Option value",
+		"delta": "Delta",
+		"sliderLabel": "Stock price today (dashed: value at expiry)",
+		"sliderAria": "Stock price"
+	}
+}
