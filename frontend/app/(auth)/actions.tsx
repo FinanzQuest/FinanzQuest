@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import {
 	email as emailSchema,
@@ -19,10 +20,7 @@ import { createClient } from "@/utils/supabase/server"
 
 const loginSchema = z.object({
 	email: emailSchema,
-	password: z
-		.string()
-		.min(1, { error: "Bitte gib dein Passwort ein" })
-		.max(200),
+	password: z.string().min(1).max(200),
 	next: z.string().max(512).optional(),
 })
 const depotNameSchema = z.string().trim().max(40).optional()
@@ -36,10 +34,11 @@ export async function loginRedirect(
 	password: string,
 	next?: string
 ) {
+	const t = await getTranslations("auth.actions")
 	const parsed = loginSchema.safeParse({ email, password, next })
 	if (!parsed.success) {
 		return {
-			message: await firstZodError(parsed.error, "Ungültige Anmeldedaten"),
+			message: await firstZodError(parsed.error, t("loginInvalid")),
 			unconfirmed: false,
 		}
 	}
@@ -53,7 +52,7 @@ export async function loginRedirect(
 		return {
 			message:
 				error.code === "email_not_confirmed"
-					? "Deine E-Mail-Adresse ist noch nicht bestätigt. Prüfe dein Postfach (auch den Spam-Ordner) oder lass dir den Link erneut senden."
+					? t("emailNotConfirmed")
 					: error.message,
 			unconfirmed: error.code === "email_not_confirmed",
 		}
@@ -84,7 +83,7 @@ async function createAndActivateDepot(
 		return { message: res.error.message }
 	}
 	if (!res.data) {
-		return { message: "Depot not found" }
+		return { message: (await getTranslations("auth.actions"))("depotNotFound") }
 	}
 
 	await setActiveDepotId(res.data, userId)
@@ -101,15 +100,16 @@ async function createAndActivateDepot(
 export async function createFirstDepot(
 	name?: string
 ): Promise<{ message?: string }> {
+	const t = await getTranslations("auth.actions")
 	const parsedName = depotNameSchema.safeParse(name)
 	if (!parsedName.success) {
-		return { message: "Der Depotname ist zu lang (max. 40 Zeichen)" }
+		return { message: t("depotNameTooLong") }
 	}
 	const client = await createClient()
 	const { data, error } = await client.auth.getUser()
 
 	if (error || !data.user) {
-		return { message: error?.message ?? "Could not fetch user" }
+		return { message: error?.message ?? t("userNotFound") }
 	}
 
 	// atomic in the DB: a stale tab, retry or second click gets the existing
@@ -119,7 +119,7 @@ export async function createFirstDepot(
 		p_name: parsedName.data || undefined,
 	})
 	if (res.error) return { message: res.error.message }
-	if (!res.data) return { message: "Depot not found" }
+	if (!res.data) return { message: t("depotNotFound") }
 
 	await setActiveDepotId(res.data, data.user.id)
 	revalidatePath("/", "layout")
@@ -132,6 +132,7 @@ export async function signUpRedirect(
 	password: string,
 	next?: string
 ) {
+	const t = await getTranslations("auth.actions")
 	const parsed = z
 		.object({
 			fullName: nameSchema,
@@ -141,7 +142,7 @@ export async function signUpRedirect(
 		})
 		.safeParse({ fullName, email, password, next })
 	if (!parsed.success) {
-		return { message: await firstZodError(parsed.error, "Ungültige Eingabe") }
+		return { message: await firstZodError(parsed.error, t("invalidInput")) }
 	}
 	const client = await createClient()
 	const target = safeNext(parsed.data.next, "")
@@ -178,10 +179,11 @@ export async function resendConfirmation(
 	email: string,
 	kind: "signup" | "email_change" = "signup"
 ): Promise<{ message?: string }> {
+	const t = await getTranslations("auth.actions")
 	const parsed = resendSchema.safeParse({ email, kind })
 	if (!parsed.success) {
 		return {
-			message: await firstZodError(parsed.error, "Ungültige E-Mail-Adresse"),
+			message: await firstZodError(parsed.error, t("invalidEmail")),
 		}
 	}
 	const client = await createClient()
@@ -193,7 +195,7 @@ export async function resendConfirmation(
 		return {
 			message:
 				error.code === "over_email_send_rate_limit"
-					? "Zu viele E-Mails. Bitte warte kurz und versuche es später erneut."
+					? t("tooManyEmails")
 					: error.message,
 		}
 	}
@@ -202,14 +204,15 @@ export async function resendConfirmation(
 
 /** After the browser-side signInAnonymously(): depot + redirect. */
 export async function startGuestRedirect() {
+	const t = await getTranslations("auth.actions")
 	const client = await createClient()
 	const { data, error } = await client.auth.getUser()
 
 	if (error || !data.user) {
-		return { message: error?.message ?? "Gast-Sitzung nicht gefunden" }
+		return { message: error?.message ?? t("guestSessionNotFound") }
 	}
 	if (!data.user.is_anonymous) {
-		return { message: "Kein Gast-Zugang" }
+		return { message: t("notGuest") }
 	}
 
 	// reuse the guest's depot (reload, second visit); guests get only one
@@ -243,6 +246,7 @@ export async function upgradeGuestRedirect(
 	password: string,
 	next?: string
 ) {
+	const t = await getTranslations("auth.actions")
 	const parsed = z
 		.object({
 			name: nameSchema,
@@ -252,12 +256,12 @@ export async function upgradeGuestRedirect(
 		})
 		.safeParse({ name, email, password, next })
 	if (!parsed.success) {
-		return { message: await firstZodError(parsed.error, "Ungültige Eingabe") }
+		return { message: await firstZodError(parsed.error, t("invalidInput")) }
 	}
 	const client = await createClient()
 	const current = await client.auth.getUser()
 	if (current.error || !current.data.user?.is_anonymous) {
-		return { message: "Kein Gast-Zugang" }
+		return { message: t("notGuest") }
 	}
 
 	const target = safeNext(parsed.data.next, "")
@@ -281,10 +285,7 @@ export async function upgradeGuestRedirect(
 			error.code === "email_exists" ||
 			/already (been )?registered/i.test(error.message)
 		) {
-			return {
-				message:
-					"Diese E-Mail ist bereits registriert. Logge dich stattdessen ein – dein Gast-Depot geht dabei verloren.",
-			}
+			return { message: t("emailExists") }
 		}
 		return { message: error.message }
 	}

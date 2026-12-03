@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { connection } from "next/server"
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -35,19 +36,21 @@ function Notice({
 	)
 }
 
-function HomeLink() {
+async function HomeLink() {
+	const t = await getTranslations("auth.join")
 	return (
 		<Link
 			href="/"
 			className={cn(buttonVariants({ variant: "outline" }), "w-full")}
 		>
-			Zur Startseite
+			{t("home")}
 		</Link>
 	)
 }
 
 async function Content({ params }: { params: Promise<{ code: string }> }) {
 	await connection()
+	const t = await getTranslations("auth.join")
 	const code = decodeURIComponent((await params).code)
 	const client = await getServerClient()
 	const [{ data, error }, { user }] = await Promise.all([
@@ -57,33 +60,29 @@ async function Content({ params }: { params: Promise<{ code: string }> }) {
 	const info = data?.[0]
 
 	if (error) {
-		return (
-			<Notice title="Einladung nicht verfügbar">
-				Die Einladung konnte gerade nicht geladen werden. Bitte versuche es
-				später erneut.
-			</Notice>
-		)
+		return <Notice title={t("unavailableTitle")}>{t("unavailableBody")}</Notice>
 	}
 	if (!info) {
 		return (
-			<Notice title="Einladungslink ungültig" footer={<HomeLink />}>
-				Dieser Link gehört zu keinem Space. Prüfe, ob du ihn vollständig kopiert
-				hast.
+			<Notice title={t("invalidTitle")} footer={<HomeLink />}>
+				{t("invalidBody")}
 			</Notice>
 		)
 	}
 	if (info.is_archived) {
 		return (
-			<Notice title={`„${info.name}“ ist archiviert`} footer={<HomeLink />}>
-				Diesem Space kann man nicht mehr beitreten.
+			<Notice
+				title={t("archivedTitle", { name: info.name })}
+				footer={<HomeLink />}
+			>
+				{t("archivedBody")}
 			</Notice>
 		)
 	}
 	if (!info.is_enabled) {
 		return (
-			<Notice title="Einladung pausiert" footer={<HomeLink />}>
-				Die Einladung zu „{info.name}“ ist gerade deaktiviert. Frag deine
-				Lehrkraft nach einem neuen Link.
+			<Notice title={t("pausedTitle")} footer={<HomeLink />}>
+				{t("pausedBody", { name: info.name })}
 			</Notice>
 		)
 	}
@@ -96,61 +95,61 @@ async function Content({ params }: { params: Promise<{ code: string }> }) {
 	let footer: React.ReactNode
 
 	if (!user) {
-		body = "Melde dich an oder erstelle einen Account, um beizutreten."
+		body = t("signedOutBody")
 		footer = (
 			<>
 				<Link
 					href={`/login?next=${next}`}
 					className={cn(buttonVariants(), "w-full")}
 				>
-					Anmelden
+					{t("login")}
 				</Link>
 				<Link
 					href={`/signup?next=${next}`}
 					className={cn(buttonVariants({ variant: "outline" }), "w-full")}
 				>
-					Account erstellen
+					{t("createAccount")}
 				</Link>
 			</>
 		)
 	} else if (user.is_anonymous) {
-		body =
-			"Gäste können keinem Space beitreten. Erstelle zuerst einen Account; dein Depot bleibt dabei erhalten."
+		body = t("guestBody")
 		footer = (
 			<Link
 				href={`/signup?next=${next}`}
 				className={cn(buttonVariants(), "w-full")}
 			>
-				Account erstellen
+				{t("createAccount")}
 			</Link>
 		)
 	} else if (!user.email_confirmed_at) {
-		body =
-			"Bitte bestätige zuerst deine E-Mail-Adresse (Link in deiner Postbox) und öffne diese Seite danach erneut."
+		body = t("unconfirmedBody")
 		footer = <HomeLink />
 	} else {
 		const space = await client.schema("users").rpc("my_space")
 		const current = space.data?.[0]
 		const domain = user.email?.split("@").pop()?.toLowerCase()
 		if (domains.length > 0 && !(domain && domains.includes(domain))) {
-			body = `Deine E-Mail-Adresse (${user.email}) ist für diesen Space nicht zugelassen. Zugelassen: ${domainList}.`
+			body = t("domainNotAllowed", {
+				email: user.email ?? "",
+				domains: domainList,
+			})
 			footer = <HomeLink />
 		} else if (current && !current.is_public && current.id === info.space_id) {
-			body = "Du bist bereits Mitglied dieses Spaces."
+			body = t("alreadyMember")
 			footer = <HomeLink />
 		} else {
-			body =
-				"Alle deine Depots wechseln mit dem Beitritt in diesen Space. Du kannst ihn später in den Einstellungen wieder verlassen."
+			body = t("joinBody")
 			footer = <JoinButton code={code} name={info.name} />
 		}
 	}
 
 	return (
-		<Notice title={`Einladung zu „${info.name}“`} footer={footer}>
+		<Notice title={t("inviteTitle", { name: info.name })} footer={footer}>
 			{body}
 			{domains.length > 0 && !user && (
 				<span className="mt-2 block">
-					Nur für E-Mail-Adressen von {domainList}.
+					{t("domainsOnly", { domains: domainList })}
 				</span>
 			)}
 		</Notice>

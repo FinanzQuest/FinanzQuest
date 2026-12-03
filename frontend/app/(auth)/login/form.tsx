@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -19,12 +20,16 @@ import {
 import { Input } from "@/components/ui/input"
 import { loginRedirect, resendConfirmation } from "../actions"
 import GuestButton from "../guest_button"
+import { zodErrorMap } from "../signup/form_schema"
 import { formSchema } from "./form_schema"
 
 export default function LoginForm() {
+	const t = useTranslations("auth.login")
+	const ta = useTranslations("auth")
+	const tv = useTranslations("validation")
 	const next = useSearchParams().get("next")
 	const form = useForm<z.infer<typeof formSchema>>({
-		resolver: zodResolver(formSchema),
+		resolver: zodResolver(formSchema, { error: zodErrorMap(tv, ta) }),
 		defaultValues: {
 			email: "",
 			password: "",
@@ -43,7 +48,7 @@ export default function LoginForm() {
 
 		setUnconfirmed(error?.unconfirmed === true)
 		if (error) {
-			toast("Log-In gescheitert", {
+			toast(t("failedTitle"), {
 				description: error.message,
 			})
 			return
@@ -52,8 +57,8 @@ export default function LoginForm() {
 
 	async function resend() {
 		const res = await resendConfirmation(form.getValues("email"))
-		toast(res.message ? "Senden fehlgeschlagen" : "E-Mail gesendet", {
-			description: res.message ?? "Prüfe dein Postfach.",
+		toast(res.message ? t("resendFailedTitle") : t("resendSentTitle"), {
+			description: res.message ?? t("resendSentDescription"),
 		})
 	}
 
@@ -68,11 +73,11 @@ export default function LoginForm() {
 					name="email"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>E-Mail</FormLabel>
+							<FormLabel>{t("emailLabel")}</FormLabel>
 							<FormControl>
 								<Input
 									type="email"
-									placeholder="maxmustermann@beispiel.de"
+									placeholder={t("emailPlaceholder")}
 									{...field}
 								/>
 							</FormControl>
@@ -85,9 +90,13 @@ export default function LoginForm() {
 					name="password"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Passwort</FormLabel>
+							<FormLabel>{t("passwordLabel")}</FormLabel>
 							<FormControl>
-								<Input type="password" placeholder="Passwort" {...field} />
+								<Input
+									type="password"
+									placeholder={t("passwordPlaceholder")}
+									{...field}
+								/>
 							</FormControl>
 							<FormMessage />
 						</FormItem>
@@ -95,21 +104,21 @@ export default function LoginForm() {
 				/>
 
 				<Button className="w-full mx-auto" type="submit">
-					Einloggen
+					{t("submit")}
 				</Button>
 				{unconfirmed && (
 					<Button type="button" variant="outline" onClick={resend}>
-						Bestätigungs-E-Mail erneut senden
+						{t("resend")}
 					</Button>
 				)}
 				<GuestButton />
 				<span className="text-muted-foreground text-sm text-center">
-					Kein Account?{" "}
+					{t("noAccount")}{" "}
 					<Link
 						className={"underline underline-offset-2"}
 						href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
 					>
-						Registriere dich hier.
+						{t("signupLink")}
 					</Link>
 				</span>
 			</form>
