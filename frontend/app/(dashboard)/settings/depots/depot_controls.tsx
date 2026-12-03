@@ -1,7 +1,8 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useState } from "react"
+import { useTranslations } from "next-intl"
+import { useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -19,17 +20,25 @@ import { Input } from "@/components/ui/input"
 import { createDepot, deleteDepot, renameDepot } from "../actions"
 import { EditDialog } from "../edit_dialog"
 
-const nameField = z
-	.string()
-	.trim()
-	.min(1, { error: "Bitte gib einen Namen ein" })
-	.max(100, { error: "Maximal 100 Zeichen" })
+type Messages = { required: string; max: string }
 
-const renameSchema = z.object({ name: nameField })
+const makeRenameSchema = (m: Messages) =>
+	z.object({
+		name: z.string().trim().min(1, { error: m.required }).max(100, {
+			error: m.max,
+		}),
+	})
 // empty: the database picks a random friendly name
-const createSchema = z.object({
-	name: z.string().trim().max(100, { error: "Maximal 100 Zeichen" }),
-})
+const makeCreateSchema = (m: Messages) =>
+	z.object({ name: z.string().trim().max(100, { error: m.max }) })
+
+function useSchemas() {
+	const t = useTranslations("settings.depots")
+	return useMemo(() => {
+		const m = { required: t("nameRequired"), max: t("nameMax") }
+		return { rename: makeRenameSchema(m), create: makeCreateSchema(m) }
+	}, [t])
+}
 
 function NameForm({
 	initial,
@@ -40,10 +49,11 @@ function NameForm({
 }: {
 	initial: string
 	submitLabel: string
-	schema: typeof renameSchema | typeof createSchema
+	schema: ReturnType<typeof makeRenameSchema | typeof makeCreateSchema>
 	onSave: (name: string) => Promise<{ error?: { message: string } }>
 	close: () => void
 }) {
+	const t = useTranslations("settings.depots")
 	const form = useForm<{ name: string }>({
 		resolver: zodResolver(schema),
 		defaultValues: { name: initial },
@@ -51,7 +61,7 @@ function NameForm({
 	async function onSubmit(data: { name: string }) {
 		const res = await onSave(data.name)
 		if (res.error) {
-			toast("Speichern fehlgeschlagen", { description: res.error.message })
+			toast(t("saveFailed"), { description: res.error.message })
 			return
 		}
 		close()
@@ -67,7 +77,7 @@ function NameForm({
 					name="name"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Depotname</FormLabel>
+							<FormLabel>{t("nameLabel")}</FormLabel>
 							<FormControl>
 								<Input type="text" {...field} />
 							</FormControl>
@@ -94,13 +104,15 @@ export function RenameDepotDialog({
 	depotId: number
 	name: string
 }) {
+	const t = useTranslations("settings.depots")
+	const schemas = useSchemas()
 	return (
-		<EditDialog title="Depot umbenennen" label="Umbenennen">
+		<EditDialog title={t("renameTitle")} label={t("rename")}>
 			{close => (
 				<NameForm
 					initial={name}
-					submitLabel="Speichern"
-					schema={renameSchema}
+					submitLabel={t("save")}
+					schema={schemas.rename}
 					onSave={value => renameDepot(depotId, value)}
 					close={close}
 				/>
@@ -110,17 +122,19 @@ export function RenameDepotDialog({
 }
 
 export function CreateDepotDialog() {
+	const t = useTranslations("settings.depots")
+	const schemas = useSchemas()
 	return (
 		<EditDialog
-			title="Neues Depot"
-			description="Ohne Namen vergeben wir einen zufälligen."
-			label="Neues Depot"
+			title={t("createTitle")}
+			description={t("createDescription")}
+			label={t("createTitle")}
 		>
 			{close => (
 				<NameForm
 					initial=""
-					submitLabel="Erstellen"
-					schema={createSchema}
+					submitLabel={t("create")}
+					schema={schemas.create}
 					onSave={createDepot}
 					close={close}
 				/>
@@ -139,12 +153,15 @@ export function DeleteDepotButton({
 	name: string
 	shared: boolean
 }) {
+	const t = useTranslations("settings.depots")
 	const [open, setOpen] = useState(false)
-	const label = shared ? "Verlassen" : "Löschen"
+	const label = shared ? t("leave") : t("delete")
 	async function confirm() {
 		const res = await deleteDepot(depotId)
 		if (res?.error) {
-			toast(`${label} fehlgeschlagen`, { description: res.error.message })
+			toast(shared ? t("leaveFailed") : t("deleteFailed"), {
+				description: res.error.message,
+			})
 		}
 	}
 	return (
@@ -155,15 +172,11 @@ export function DeleteDepotButton({
 			<SimpleAlertDialog
 				open={open}
 				onOpenChange={setOpen}
-				title={shared ? `„${name}“ verlassen?` : `„${name}“ löschen?`}
-				description={
-					shared
-						? "Du wirst aus diesem gemeinsamen Depot entfernt. Es bleibt für die anderen Mitglieder bestehen."
-						: "Das Depot mit allen Positionen und Transaktionen wird endgültig gelöscht."
-				}
+				title={shared ? t("leaveTitle", { name }) : t("deleteTitle", { name })}
+				description={shared ? t("leaveDescription") : t("deleteDescription")}
 				confirm={label}
 				destructive
-				cancel="Abbrechen"
+				cancel={t("cancel")}
 				onConfirm={confirm}
 			/>
 		</>

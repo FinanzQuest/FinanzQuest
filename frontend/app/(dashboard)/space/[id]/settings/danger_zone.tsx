@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import SimpleDialog from "@/components/simple_dialog"
@@ -27,6 +28,7 @@ export function DangerZone({
 	spaceId: number
 	name: string
 }) {
+	const t = useTranslations("space.settings.danger")
 	const [open, setOpen] = useState(false)
 	const [typed, setTyped] = useState("")
 	const [pending, startTransition] = useTransition()
@@ -39,7 +41,7 @@ export function DangerZone({
 				toast.error(error.message)
 				return
 			}
-			toast.success("Space in den Papierkorb verschoben")
+			toast.success(t("archived"))
 			setOpen(false)
 			router.refresh()
 		})
@@ -48,21 +50,17 @@ export function DangerZone({
 	return (
 		<Card className="border-destructive/50">
 			<CardHeader>
-				<CardTitle>Space in den Papierkorb</CardTitle>
-				<CardDescription>
-					Alle Mitglieder wechseln mit ihren Depots in den öffentlichen Space,
-					der Einladungslink wird deaktiviert. Du kannst den Space später
-					wiederherstellen.
-				</CardDescription>
+				<CardTitle>{t("title")}</CardTitle>
+				<CardDescription>{t("description")}</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<Button variant="destructive" onClick={() => setOpen(true)}>
-					In den Papierkorb
+					{t("toTrash")}
 				</Button>
 			</CardContent>
 			<SimpleDialog
-				title="Space wirklich in den Papierkorb verschieben?"
-				description="Die Mitglieder wechseln sofort in den öffentlichen Space und kommen bei einer Wiederherstellung nicht automatisch zurück."
+				title={t("dialogTitle")}
+				description={t("dialogDescription")}
 				open={open}
 				onOpenChange={o => {
 					setOpen(o)
@@ -71,7 +69,7 @@ export function DangerZone({
 			>
 				<div className="flex flex-col gap-3">
 					<Label htmlFor="archive-confirm">
-						Tippe zur Bestätigung den Namen: <strong>{name}</strong>
+						{t.rich("typeName", { name, b: c => <strong>{c}</strong> })}
 					</Label>
 					<Input
 						id="archive-confirm"
@@ -83,7 +81,7 @@ export function DangerZone({
 						disabled={typed.trim() !== name || pending}
 						onClick={archive}
 					>
-						{pending ? "Wird verschoben …" : "In den Papierkorb"}
+						{pending ? t("moving") : t("toTrash")}
 					</Button>
 				</div>
 			</SimpleDialog>
@@ -101,6 +99,7 @@ export function TrashState({
 	/** users.has_space_owner_rights: owner or platform admin */
 	canDelete: boolean
 }) {
+	const t = useTranslations("space.settings.trash")
 	const [open, setOpen] = useState(false)
 	const [typed, setTyped] = useState("")
 	const [pending, startTransition] = useTransition()
@@ -113,7 +112,7 @@ export function TrashState({
 				toast.error(error.message)
 				return
 			}
-			toast.success("Space wiederhergestellt")
+			toast.success(t("restored"))
 			router.refresh()
 		})
 	}
@@ -125,7 +124,7 @@ export function TrashState({
 				toast.error(error.message)
 				return
 			}
-			toast.success("Space endgültig gelöscht")
+			toast.success(t("deleted"))
 			setOpen(false)
 			router.replace("/")
 			router.refresh()
@@ -135,26 +134,22 @@ export function TrashState({
 	return (
 		<Card className="border-destructive/50">
 			<CardHeader>
-				<CardTitle>Dieser Space ist im Papierkorb</CardTitle>
-				<CardDescription>
-					Die Mitglieder sind in den öffentlichen Space gewechselt und kommen
-					nach einer Wiederherstellung nicht automatisch zurück. Der
-					Einladungslink bleibt deaktiviert, bis du ihn wieder erlaubst.
-				</CardDescription>
+				<CardTitle>{t("title")}</CardTitle>
+				<CardDescription>{t("description")}</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-wrap gap-3">
 				<Button variant="outline" disabled={pending} onClick={restore}>
-					{pending && !open ? "Wird wiederhergestellt …" : "Wiederherstellen"}
+					{pending && !open ? t("restoring") : t("restore")}
 				</Button>
 				{canDelete && (
 					<Button variant="destructive" onClick={() => setOpen(true)}>
-						Endgültig löschen
+						{t("delete")}
 					</Button>
 				)}
 			</CardContent>
 			<SimpleDialog
-				title="Space endgültig löschen?"
-				description="Der Space und seine Einstellungen werden unwiderruflich gelöscht."
+				title={t("dialogTitle")}
+				description={t("dialogDescription")}
 				open={open}
 				onOpenChange={o => {
 					setOpen(o)
@@ -163,7 +158,7 @@ export function TrashState({
 			>
 				<div className="flex flex-col gap-3">
 					<Label htmlFor="delete-confirm">
-						Tippe zur Bestätigung den Namen: <strong>{name}</strong>
+						{t.rich("typeName", { name, b: c => <strong>{c}</strong> })}
 					</Label>
 					<Input
 						id="delete-confirm"
@@ -175,7 +170,7 @@ export function TrashState({
 						disabled={typed.trim() !== name || pending}
 						onClick={remove}
 					>
-						{pending ? "Wird gelöscht …" : "Endgültig löschen"}
+						{pending ? t("deleting") : t("delete")}
 					</Button>
 				</div>
 			</SimpleDialog>

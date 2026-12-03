@@ -1,4 +1,5 @@
 import "server-only"
+import { getTranslations } from "next-intl/server"
 import type { Client } from "@/database/custom_types"
 import type { ManagedSpace, SpaceRow } from "./space_types"
 
@@ -52,6 +53,10 @@ export async function getSpace(
 		.eq("id", id)
 		.maybeSingle()
 	if (error) return { res: null, error }
-	if (!data) return { res: null, error: { message: "Space nicht gefunden" } }
+	if (!data)
+		return {
+			res: null,
+			error: { message: (await getTranslations("space"))("spaceNotFound") },
+		}
 	return { res: data, error: null }
 }

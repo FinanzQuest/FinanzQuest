@@ -6,13 +6,16 @@
 // never from the client.
 
 import { revalidatePath } from "next/cache"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import {
 	email as emailSchema,
 	name as nameSchema,
 	password as passwordSchema,
 } from "@/app/(auth)/signup/form_schema"
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from "@/i18n/locales"
 import { getUser } from "@/lib/auth"
 import { clearActiveDepotId, getActiveDepotId } from "@/lib/depot_cookie/server"
 import { isLastPlatformAdmin } from "@/lib/require_admin"
@@ -29,7 +32,10 @@ const depotName = z.string().trim().min(1).max(100)
 /** The verified caller, or an error result. */
 async function requireUser() {
 	const { user } = await getUser()
-	if (!user) return { user: null, error: "Nicht angemeldet" } as const
+	if (!user) {
+		const t = await getTranslations("settings.actions")
+		return { user: null, error: t("notSignedIn") } as const
+	}
 	return { user, error: null } as const
 }
 
@@ -46,10 +52,11 @@ async function verifyPassword(email: string | undefined, password: string) {
 }
 
 export async function updateName(name: string): Promise<ActionResult> {
+	const t = await getTranslations("settings.actions")
 	const parsed = nameSchema.safeParse(name)
-	if (!parsed.success) return fail("Ungültiger Name")
+	if (!parsed.success) return fail(t("invalidName"))
 	const { error } = await requireUser()
-	if (error) return fail(error)
+	if (error !== null) return fail(error)
 	const client = await createClient()
 	const res = await client.auth.updateUser({ data: { name: parsed.data } })
 	if (res.error) return fail(res.error.message)
@@ -57,22 +64,39 @@ export async function updateName(name: string): Promise<ActionResult> {
 	return {}
 }
 
+/** Stores the UI language in user_metadata.locale and the NEXT_LOCALE cookie. */
+export async function updateLocale(locale: string): Promise<ActionResult> {
+	const t = await getTranslations("common")
+	if (!isLocale(locale)) return fail(t("errors.generic"))
+	const { error } = await requireUser()
+	if (error !== null) return fail(error)
+	const client = await createClient()
+	const res = await client.auth.updateUser({ data: { locale } })
+	if (res.error) return fail(res.error.message)
+	// new access token with the new user_metadata: the proxy syncs the cookie
+	// from the token and would otherwise reset it to the old locale
+	const refreshed = await client.auth.refreshSession()
+	if (refreshed.error) return fail(refreshed.error.message)
+	;(await cookies()).set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS)
+	refresh()
+	return {}
+}
+
 export async function updateEmail(email: string): Promise<ActionResult> {
+	const t = await getTranslations("settings.actions")
 	const parsed = emailSchema.safeParse(email)
-	if (!parsed.success) return fail("Ungültige E-Mail-Adresse")
+	if (!parsed.success) return fail(t("invalidEmail"))
 	const { user, error } = await requireUser()
-	if (error) return fail(error)
-	if (user.is_anonymous) return fail("Gäste benötigen zuerst ein Konto")
+	if (error !== null) return fail(error)
+	if (user.is_anonymous) return fail(t("guestNeedsAccount"))
 	if (parsed.data === user.email) {
-		return fail("Das ist bereits deine E-Mail-Adresse")
+		return fail(t("sameEmail"))
 	}
 	const client = await createClient()
 	const res = await client.auth.updateUser({ email: parsed.data })
 	if (res.error) {
 		return fail(
-			res.error.code === "email_exists"
-				? "Diese E-Mail ist bereits registriert"
-				: res.error.message
+			res.error.code === "email_exists" ? t("emailExists") : res.error.message
 		)
 	}
 	refresh()
@@ -83,13 +107,14 @@ export async function updatePassword(
 	current: string,
 	next: string
 ): Promise<ActionResult> {
+	const t = await getTranslations("settings.actions")
 	const parsed = passwordSchema.safeParse(next)
-	if (!parsed.success) return fail("Das neue Passwort ist zu kurz")
+	if (!parsed.success) return fail(t("passwordTooShort"))
 	const { user, error } = await requireUser()
-	if (error) return fail(error)
-	if (user.is_anonymous) return fail("Gäste benötigen zuerst ein Konto")
+	if (error !== null) return fail(error)
+	if (user.is_anonymous) return fail(t("guestNeedsAccount"))
 	if (!(await verifyPassword(user.email, current))) {
-		return fail("Das aktuelle Passwort ist falsch")
+		return fail(t("currentPasswordWrong"))
 	}
 	const client = await createClient()
 	const res = await client.auth.updateUser({ password: parsed.data })
@@ -101,11 +126,11 @@ export async function renameDepot(
 	depotId: number,
 	name: string
 ): Promise<ActionResult> {
+	const t = await getTranslations("settings.actions")
 	const parsed = depotName.safeParse(name)
-	if (!parsed.success)
-		return fail("Bitte gib einen Namen ein (max. 100 Zeichen)")
+	if (!parsed.success) return fail(t("depotNameInvalid"))
 	const { error } = await requireUser()
-	if (error) return fail(error)
+	if (error !== null) return fail(error)
 	const client = await createClient()
 	const res = await client
 		.schema("depots")
@@ -117,10 +142,11 @@ export async function renameDepot(
 
 /** Deletes a solo depot or leaves a shared one; redirects if none remain. */
 export async function deleteDepot(depotId: number): Promise<ActionResult> {
+	const t = await getTranslations("settings.actions")
 	const parsedDepot = positiveId.safeParse(depotId)
-	if (!parsedDepot.success) return fail("Ungültiges Depot")
+	if (!parsedDepot.success) return fail(t("invalidDepot"))
 	const { user, error } = await requireUser()
-	if (error) return fail(error)
+	if (error !== null) return fail(error)
 	const activeId = await getActiveDepotId(user.id)
 	const client = await createClient()
 	const res = await client
@@ -146,11 +172,12 @@ export async function deleteDepot(depotId: number): Promise<ActionResult> {
 
 /** Creates a depot without switching to it. */
 export async function createDepot(name: string): Promise<ActionResult> {
+	const t = await getTranslations("settings.actions")
 	const parsed = depotName.or(z.literal("")).safeParse(name)
-	if (!parsed.success) return fail("Der Name ist zu lang (max. 100 Zeichen)")
+	if (!parsed.success) return fail(t("depotNameTooLong"))
 	const { user, error } = await requireUser()
-	if (error) return fail(error)
-	if (user.is_anonymous) return fail("Gäste können nur ein Depot haben")
+	if (error !== null) return fail(error)
+	if (user.is_anonymous) return fail(t("guestOneDepot"))
 	const client = await createClient()
 	const res = await client.schema("depots").rpc("new_depot_for_user", {
 		p_user_id: user.id,
@@ -169,22 +196,23 @@ export async function createDepot(name: string): Promise<ActionResult> {
 export async function deleteAccount(
 	confirmation: string
 ): Promise<ActionResult> {
+	const t = await getTranslations("settings.actions")
+	const tAccount = await getTranslations("settings.account")
 	const parsedConfirmation = z.string().max(200).safeParse(confirmation)
-	if (!parsedConfirmation.success) return fail("Ungültige Bestätigung")
+	if (!parsedConfirmation.success) return fail(t("invalidConfirmation"))
 	const { user, error } = await requireUser()
-	if (error) return fail(error)
+	if (error !== null) return fail(error)
 
 	if (user.is_anonymous) {
-		if (parsedConfirmation.data.trim() !== "LÖSCHEN")
-			return fail("Bitte tippe LÖSCHEN")
+		const word = tAccount("confirmWord")
+		if (parsedConfirmation.data.trim() !== word)
+			return fail(t("typeWord", { word }))
 	} else if (!(await verifyPassword(user.email, parsedConfirmation.data))) {
-		return fail("Das Passwort ist falsch")
+		return fail(t("passwordWrong"))
 	}
 
 	if (await isLastPlatformAdmin(user.id)) {
-		return fail(
-			"Du bist der letzte Plattform-Admin. Ernenne zuerst einen weiteren Admin."
-		)
+		return fail(t("lastAdmin"))
 	}
 
 	const admin = await createAdminClient()

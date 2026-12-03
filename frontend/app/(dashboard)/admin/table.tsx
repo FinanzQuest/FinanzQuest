@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import * as React from "react"
 import { toast } from "sonner"
 import { DataTableCard } from "@/components/data_table_card"
@@ -53,7 +54,8 @@ import {
 	unbanUser,
 	updateUser,
 } from "@/lib/admin_actions"
-import { getTimeBetweenDates, relativeDateString } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
+import { getTimeBetweenDates } from "@/lib/util"
 import { BanForm, ChangePasswordForm, EditUserForm } from "./forms"
 import { NewUserDialog } from "./new_user_dialog"
 
@@ -75,11 +77,6 @@ type DialogState = {
 	user: UserOverview & { id: string }
 }
 
-const rolesDisplay = {
-	admin: "Administrator",
-	teacher: "Lehrer",
-}
-
 /** columns hidden below 2xl (less important); applied to head and cells */
 const HIDE_BELOW_LG = new Set([
 	"banned_until",
@@ -89,21 +86,13 @@ const HIDE_BELOW_LG = new Set([
 const hideClass = (id: string) =>
 	HIDE_BELOW_LG.has(id) ? "hidden 2xl:table-cell" : undefined
 
-// Helper function to format date
-const formatDate = (dateString: string) => {
-	const date = new Date(dateString)
-	return new Intl.DateTimeFormat("de-DE", {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-	}).format(date)
-}
-
 const displayName = (u: UserOverview) => u.user_name || u.email || "–"
 
 export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
+	const t = useTranslations("admin.users")
+	const { dateFormat, relativeDateString } = useFormatters()
+	const formatDate = (dateString: string) =>
+		dateFormat.format(new Date(dateString))
 	const [sorting, setSorting] = React.useState<SortingState>([])
 	const [query, setQuery] = React.useState("")
 	const [dialog, setDialog] = React.useState<DialogState | null>(null)
@@ -140,7 +129,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Name
+					{t("columns.name")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -153,7 +142,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 						</span>
 						{row.original.banned_until ? (
 							<Badge variant="destructive" className="shrink-0">
-								Gesperrt
+								{t("banned")}
 							</Badge>
 						) : null}
 					</div>
@@ -168,7 +157,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					E-Mail
+					{t("columns.email")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -192,7 +181,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Erstellt
+					{t("columns.created")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -216,7 +205,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Gesperrt
+					{t("columns.banned")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -233,7 +222,10 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					<div className="flex flex-row gap-2">
 						<span>{formatDate(bannedUntil)}</span>
 						<span className="text-muted-foreground font-normal">
-							{getTimeBetweenDates(new Date(), new Date(bannedUntil))} Tage
+							{t("days", {
+								count:
+									getTimeBetweenDates(new Date(), new Date(bannedUntil)) ?? 0,
+							})}
 						</span>
 					</div>
 				)
@@ -247,7 +239,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Depots
+					{t("columns.depots")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -272,7 +264,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Positionen
+					{t("columns.positions")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -289,7 +281,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Transaktionen
+					{t("columns.transactions")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -300,7 +292,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 		},
 		{
 			accessorKey: "user_roles",
-			header: "Rollen",
+			header: t("columns.roles"),
 			cell: ({ row }) => {
 				const roles = row.original.user_roles
 				const grantedAt = row.original.role_granted_at
@@ -316,7 +308,9 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 
 							const badge = (
 								<Badge variant="secondary" className="whitespace-nowrap">
-									{(rolesDisplay as Record<string, string>)[role as string]}
+									{role === "admin" || role === "teacher"
+										? t(`roles.${role}`)
+										: role}
 								</Badge>
 							)
 							if (!granted) {
@@ -325,7 +319,9 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 							return (
 								<Tooltip
 									key={role}
-									name={`Erteilt: ${relativeDateString(new Date(granted), "necessary")}`}
+									name={t("grantedAt", {
+										when: relativeDateString(new Date(granted), "necessary"),
+									})}
 								>
 									{badge}
 								</Tooltip>
@@ -347,46 +343,46 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					setDialog({ kind, user: { ...u, id: uid } })
 				return (
 					<RowActions
-						label={`Aktionen für ${displayName(u)}`}
+						label={t("actionsFor", { name: displayName(u) })}
 						items={[
-							{ label: "Bearbeiten", icon: Edit, onSelect: open("edit") },
+							{ label: t("actions.edit"), icon: Edit, onSelect: open("edit") },
 							{
-								label: "Depots anzeigen",
+								label: t("actions.viewDepots"),
 								icon: FolderIcon,
 								href: `/admin/depots?user_id=${uid}`,
 							},
 							{
-								label: "Passwort ändern",
+								label: t("actions.changePassword"),
 								icon: KeyRound,
 								onSelect: open("password"),
 							},
 							u.banned_until
 								? {
-										label: "Entsperren",
+										label: t("actions.unban"),
 										icon: Ban,
 										onSelect: open("unban"),
 										separatorBefore: true,
 									}
 								: {
-										label: "Sperren",
+										label: t("actions.ban"),
 										icon: Ban,
 										onSelect: open("ban"),
 										separatorBefore: true,
 									},
 							isAdmin
 								? {
-										label: "Admin-Rechte entziehen",
+										label: t("actions.revokeAdmin"),
 										icon: ShieldOff,
 										onSelect: open("revokeAdmin"),
 										hidden: uid === currentUserId,
 									}
 								: {
-										label: "Admin-Rechte vergeben",
+										label: t("actions.grantAdmin"),
 										icon: ShieldCheck,
 										onSelect: open("grantAdmin"),
 									},
 							{
-								label: "Löschen",
+								label: t("actions.delete"),
 								icon: Trash2,
 								destructive: true,
 								onSelect: open("delete"),
@@ -431,49 +427,52 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 
 	return (
 		<DataTableCard
-			title="Nutzer"
+			title={t("title")}
 			search={{
 				value: query,
 				onChange: setQuery,
-				placeholder: "Name oder E-Mail suchen",
-				label: "Nutzer suchen",
+				placeholder: t("search.placeholder"),
+				label: t("search.label"),
 			}}
 			action={
 				<NewUserDialog
 					onSubmit={d =>
-						run(() => newUser(d), `${d.user_name || d.email} wurde angelegt`)
+						run(
+							() => newUser(d),
+							t("created", { name: d.user_name || d.email })
+						)
 					}
 					trigger={
 						<Button>
 							<Plus data-icon="inline-start" />
-							Nutzer anlegen
+							{t("create")}
 						</Button>
 					}
 				/>
 			}
 			isEmpty={rows.length === 0}
-			empty="Keine Benutzer gefunden."
+			empty={t("empty")}
 			footer={
 				table.getPageCount() > 1 ? (
 					<ButtonGroup className="justify-end self-end">
-						<Tooltip name="Vorherige Seite">
+						<Tooltip name={t("previousPage")}>
 							<Button
 								onClick={() => table.previousPage()}
 								disabled={!table.getCanPreviousPage()}
 								variant="outline"
 								size="icon"
 							>
-								<ArrowLeft aria-label="Vorherige Seite" />
+								<ArrowLeft aria-label={t("previousPage")} />
 							</Button>
 						</Tooltip>
-						<Tooltip name="Nächste Seite">
+						<Tooltip name={t("nextPage")}>
 							<Button
 								onClick={() => table.nextPage()}
 								disabled={!table.getCanNextPage()}
 								variant="outline"
 								size="icon"
 							>
-								<ArrowRight aria-label="Nächste Seite" />
+								<ArrowRight aria-label={t("nextPage")} />
 							</Button>
 						</Tooltip>
 					</ButtonGroup>
@@ -484,8 +483,8 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					<SimpleDialog
 						open={dialog?.kind === "edit"}
 						onOpenChange={o => !o && close()}
-						title="Bearbeiten"
-						description={`Name und E-Mail von ${targetName} ändern.`}
+						title={t("edit.title")}
+						description={t("edit.description", { name: targetName })}
 					>
 						{dialog?.kind === "edit" && target && (
 							<EditUserForm
@@ -497,7 +496,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 								pending={pending}
 								onSubmit={(id, d) => {
 									close()
-									run(() => updateUser(id, d), "Änderungen gespeichert")
+									run(() => updateUser(id, d), t("edit.success"))
 								}}
 							/>
 						)}
@@ -505,8 +504,8 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					<SimpleDialog
 						open={dialog?.kind === "password"}
 						onOpenChange={o => !o && close()}
-						title="Passwort ändern"
-						description={`Neues Passwort für ${targetName} festlegen.`}
+						title={t("password.title")}
+						description={t("password.description", { name: targetName })}
 					>
 						{dialog?.kind === "password" && target && (
 							<ChangePasswordForm
@@ -514,7 +513,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 								pending={pending}
 								onSubmit={(id, password) => {
 									close()
-									run(() => changePassword(id, password), "Passwort geändert")
+									run(() => changePassword(id, password), t("password.success"))
 								}}
 							/>
 						)}
@@ -522,8 +521,8 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					<SimpleDialog
 						open={dialog?.kind === "ban"}
 						onOpenChange={o => !o && close()}
-						title="Sperren"
-						description={`${targetName} für eine bestimmte Zeit von der Plattform sperren.`}
+						title={t("ban.title")}
+						description={t("ban.description", { name: targetName })}
 					>
 						{dialog?.kind === "ban" && target && (
 							<BanForm
@@ -534,7 +533,7 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 									run(
 										// GoTrue expects a duration with unit
 										() => banUser(id, `${days * 24}h`),
-										`${targetName} wurde gesperrt`
+										t("ban.success", { name: targetName })
 									)
 								}}
 							/>
@@ -543,57 +542,63 @@ export function AdminUsersTable({ data, currentUserId }: AdminUsersTableProps) {
 					<SimpleAlertDialog
 						open={dialog?.kind === "unban"}
 						onOpenChange={o => !o && close()}
-						title="Nutzer entsperren"
-						description={`${targetName} kann sich danach wieder anmelden.`}
-						cancel="Abbrechen"
-						confirm="Entsperren"
+						title={t("unban.title")}
+						description={t("unban.description", { name: targetName })}
+						cancel={t("unban.cancel")}
+						confirm={t("unban.confirm")}
 						onConfirm={() =>
 							target &&
-							run(() => unbanUser(target.id), `${targetName} wurde entsperrt`)
+							run(
+								() => unbanUser(target.id),
+								t("unban.success", { name: targetName })
+							)
 						}
 					/>
 					<SimpleAlertDialog
 						open={dialog?.kind === "grantAdmin"}
 						onOpenChange={o => !o && close()}
-						title="Admin-Rechte vergeben"
-						description={`${targetName} erhält vollen Zugriff auf den Admin-Bereich.`}
-						cancel="Abbrechen"
-						confirm="Vergeben"
+						title={t("grantAdmin.title")}
+						description={t("grantAdmin.description", { name: targetName })}
+						cancel={t("grantAdmin.cancel")}
+						confirm={t("grantAdmin.confirm")}
 						onConfirm={() =>
 							target &&
 							run(
 								() => setAdminRole(target.id, true),
-								`${targetName} ist jetzt Admin`
+								t("grantAdmin.success", { name: targetName })
 							)
 						}
 					/>
 					<SimpleAlertDialog
 						open={dialog?.kind === "revokeAdmin"}
 						onOpenChange={o => !o && close()}
-						title="Admin-Rechte entziehen"
-						description={`${targetName} verliert den Zugriff auf den Admin-Bereich.`}
-						cancel="Abbrechen"
-						confirm="Entziehen"
+						title={t("revokeAdmin.title")}
+						description={t("revokeAdmin.description", { name: targetName })}
+						cancel={t("revokeAdmin.cancel")}
+						confirm={t("revokeAdmin.confirm")}
 						destructive
 						onConfirm={() =>
 							target &&
 							run(
 								() => setAdminRole(target.id, false),
-								`${targetName} ist kein Admin mehr`
+								t("revokeAdmin.success", { name: targetName })
 							)
 						}
 					/>
 					<SimpleAlertDialog
 						open={dialog?.kind === "delete"}
 						onOpenChange={o => !o && close()}
-						title="Nutzer löschen"
-						description={`${targetName} und alle zugehörigen Daten werden unwiderruflich gelöscht.`}
-						cancel="Abbrechen"
-						confirm="Löschen"
+						title={t("delete.title")}
+						description={t("delete.description", { name: targetName })}
+						cancel={t("delete.cancel")}
+						confirm={t("delete.confirm")}
 						destructive
 						onConfirm={() =>
 							target &&
-							run(() => deleteUser(target.id), `${targetName} wurde gelöscht`)
+							run(
+								() => deleteUser(target.id),
+								t("delete.success", { name: targetName })
+							)
 						}
 					/>
 				</>

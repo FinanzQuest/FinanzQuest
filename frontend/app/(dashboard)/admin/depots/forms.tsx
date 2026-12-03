@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
@@ -17,10 +18,9 @@ export function RewardForm({
 }: {
 	onSubmit?: (amount: number) => void
 }) {
+	const t = useTranslations("admin.forms")
 	const formSchema = z.object({
-		amount: z.coerce
-			.number<number>({ error: "Bitte gib eine gültige Zahl ein" })
-			.min(1),
+		amount: z.coerce.number<number>({ error: t("invalidNumber") }).min(1),
 	})
 
 	const form = useForm<z.infer<typeof formSchema>>({
@@ -41,7 +41,7 @@ export function RewardForm({
 					name="amount"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Betrag</FormLabel>
+							<FormLabel>{t("amount")}</FormLabel>
 							<FormControl>
 								<Input type="number" {...field} />
 							</FormControl>
@@ -49,7 +49,7 @@ export function RewardForm({
 						</FormItem>
 					)}
 				/>
-				<Button type="submit">Erteilen</Button>
+				<Button type="submit">{t("grant")}</Button>
 			</form>
 		</Form>
 	)
@@ -64,10 +64,11 @@ export function BudgetForm({
 	onSubmit?: (budget: number) => void
 	pending?: boolean
 }) {
+	const t = useTranslations("admin.forms")
 	const formSchema = z.object({
 		budget: z.coerce
-			.number<number>({ error: "Bitte gib eine gültige Zahl ein" })
-			.min(0, "Das Budget darf nicht negativ sein"),
+			.number<number>({ error: t("invalidNumber") })
+			.min(0, t("budgetNegative")),
 	})
 
 	const form = useForm<z.infer<typeof formSchema>>({
@@ -86,7 +87,7 @@ export function BudgetForm({
 					name="budget"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Monatliches Budget</FormLabel>
+							<FormLabel>{t("monthlyBudget")}</FormLabel>
 							<FormControl>
 								<Input type="number" step="0.01" {...field} />
 							</FormControl>
@@ -95,7 +96,7 @@ export function BudgetForm({
 					)}
 				/>
 				<Button type="submit" disabled={pending}>
-					Speichern
+					{t("save")}
 				</Button>
 			</form>
 		</Form>
@@ -111,12 +112,13 @@ export function RenameForm({
 	onSubmit?: (name: string) => void
 	pending?: boolean
 }) {
+	const t = useTranslations("admin.forms")
 	const formSchema = z.object({
 		name: z
 			.string()
 			.trim()
-			.min(1, "Bitte gib einen Namen ein")
-			.max(40, "Höchstens 40 Zeichen"),
+			.min(1, t("nameRequired"))
+			.max(40, t("nameTooLong", { max: 40 })),
 	})
 
 	const form = useForm<z.infer<typeof formSchema>>({
@@ -135,7 +137,7 @@ export function RenameForm({
 					name="name"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Name</FormLabel>
+							<FormLabel>{t("name")}</FormLabel>
 							<FormControl>
 								<Input maxLength={40} {...field} />
 							</FormControl>
@@ -144,7 +146,7 @@ export function RenameForm({
 					)}
 				/>
 				<Button type="submit" disabled={pending}>
-					Umbenennen
+					{t("rename")}
 				</Button>
 			</form>
 		</Form>

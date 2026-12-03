@@ -1,4 +1,5 @@
 import { connection } from "next/server"
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { PageShell } from "@/components/page_shell"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -10,7 +11,9 @@ import { ScenariosTable } from "./scenarios_table"
 export default function Page() {
 	return (
 		<PageShell>
-			<h1 className="text-2xl font-bold">Szenarien-Editor</h1>
+			<Suspense fallback={<Skeleton className="h-8 w-64" />}>
+				<Heading />
+			</Suspense>
 			<Suspense fallback={<Skeleton className="h-48 w-full" />}>
 				<List />
 			</Suspense>
@@ -18,7 +21,13 @@ export default function Page() {
 	)
 }
 
+async function Heading() {
+	const t = await getTranslations("scenarios.admin")
+	return <h1 className="text-2xl font-bold">{t("listTitle")}</h1>
+}
+
 async function List() {
+	const t = await getTranslations("scenarios.admin")
 	// per user: the auth client reads the clock before the cookies
 	await connection()
 	const db = await requireAdmin()
@@ -31,11 +40,7 @@ async function List() {
 		getRunCounts(db),
 	])
 	if (error) {
-		return (
-			<p className="text-muted-foreground">
-				Die Szenarien konnten nicht geladen werden.
-			</p>
-		)
+		return <p className="text-muted-foreground">{t("loadError")}</p>
 	}
 	const scenarios = data ?? []
 	const assetIds = [...new Set(scenarios.map(s => s.asset_id))]

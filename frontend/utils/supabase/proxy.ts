@@ -3,6 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { jwtVerify } from "jose"
 import { type NextRequest, NextResponse } from "next/server"
 import type { Database } from "@/database/types"
+import {
+	isLocale,
+	LOCALE_COOKIE,
+	LOCALE_COOKIE_OPTIONS,
+	type Locale,
+} from "@/i18n/locales"
 
 /** Reachable without a session (login, sign-up, guest start, e-mail confirmation and its templates, errors, privacy policy). */
 const PUBLIC_PATHS = [
@@ -30,12 +36,30 @@ const jwtSecret = process.env.SUPABASE_JWT_SECRET
 	? new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET)
 	: null
 
-async function sessionUserId(
+type Session = { userId: string | null; locale: Locale | null }
+
+const NO_SESSION: Session = { userId: null, locale: null }
+
+/** user_metadata.locale from verified JWT claims, when it is a supported locale. */
+function claimLocale(claims: Record<string, unknown>): Locale | null {
+	const meta = claims.user_metadata
+	const locale =
+		meta && typeof meta === "object"
+			? (meta as Record<string, unknown>).locale
+			: undefined
+	return isLocale(locale) ? locale : null
+}
+
+async function sessionClaims(
 	supabase: SupabaseClient<Database>
-): Promise<string | null> {
+): Promise<Session> {
 	if (!jwtSecret) {
 		const { data } = await supabase.auth.getClaims()
-		return (data?.claims?.sub as string | undefined) ?? null
+		if (!data?.claims) return NO_SESSION
+		return {
+			userId: (data.claims.sub as string | undefined) ?? null,
+			locale: claimLocale(data.claims),
+		}
 	}
 	// Reads the session cookie; refreshes (one GoTrue call) only when the
 	// access token has expired. The token is then verified here: signature and
@@ -43,14 +67,14 @@ async function sessionUserId(
 	const {
 		data: { session },
 	} = await supabase.auth.getSession()
-	if (!session) return null
+	if (!session) return NO_SESSION
 	try {
 		const { payload } = await jwtVerify(session.access_token, jwtSecret, {
 			algorithms: ["HS256"],
 		})
-		return payload.sub ?? null
+		return { userId: payload.sub ?? null, locale: claimLocale(payload) }
 	} catch {
-		return null
+		return NO_SESSION
 	}
 }
 
@@ -97,13 +121,27 @@ export async function updateSession(request: NextRequest): Promise<{
 
 	// Nothing between createServerClient and the session check: it refreshes
 	// an expired session; code in between risks random logouts.
-	const userId = await sessionUserId(supabase)
+	const { userId, locale } = await sessionClaims(supabase)
 
 	if (!userId && !isPublic(request.nextUrl.pathname)) {
 		const loginUrl = request.nextUrl.clone()
 		loginUrl.pathname = "/login"
 		loginUrl.search = ""
 		return { response: NextResponse.redirect(loginUrl), supabase, userId }
+	}
+
+	// The account's language (user_metadata.locale, from the verified token,
+	// no extra round trip) wins over a stale NEXT_LOCALE cookie, e.g. after
+	// logging in on a new device. Set on the request too, so this render
+	// already uses it.
+	if (locale && request.cookies.get(LOCALE_COOKIE)?.value !== locale) {
+		request.cookies.set(LOCALE_COOKIE, locale)
+		const synced = NextResponse.next({ request })
+		for (const cookie of response.cookies.getAll()) {
+			synced.cookies.set(cookie)
+		}
+		synced.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS)
+		response = synced
 	}
 
 	// Callers must return this response (or copy its cookies), otherwise the

@@ -1,35 +1,14 @@
+"use client"
+
+import { useTranslations } from "next-intl"
+
 const riskItems = [
-	{
-		label: "Tagesgeld",
-		risk: 1,
-		rendite: "1-2 %",
-		desc: "Keine Schwankungen, aber oft unter der Inflation.",
-	},
-	{
-		label: "Staatsanleihen",
-		risk: 2,
-		rendite: "2-3 %",
-		desc: "Geringe Schwankungen, stabile Zinszahlungen.",
-	},
-	{
-		label: "ETFs (z. B. MSCI World)",
-		risk: 3,
-		rendite: "7-9 %",
-		desc: "Spürbare Schwankungen - der MSCI World hat 2008 knapp 40 % verloren. Durch Streuung über hunderte Unternehmen aber deutlich stabiler als Einzelaktien, und historisch immer erholt.",
-	},
-	{
-		label: "Einzelaktien",
-		risk: 4,
-		rendite: "sehr unterschiedlich",
-		desc: "Hängt komplett am Schicksal eines einzigen Unternehmens. Kann sehr gut laufen - oder alles verloren gehen.",
-	},
-	{
-		label: "Kryptowährungen",
-		risk: 5,
-		rendite: "unvorhersehbar",
-		desc: "Extrem hohe Volatilität, stark spekulativ.",
-	},
-]
+	{ key: "savings", risk: 1 },
+	{ key: "govBonds", risk: 2 },
+	{ key: "etfs", risk: 3 },
+	{ key: "stocks", risk: 4 },
+	{ key: "crypto", risk: 5 },
+] as const
 
 const riskColor: Record<number, string> = {
 	1: "bg-emerald-500",
@@ -39,28 +18,21 @@ const riskColor: Record<number, string> = {
 	5: "bg-rose-500",
 }
 
-const riskLabel: Record<number, string> = {
-	1: "sehr gering",
-	2: "gering",
-	3: "mittel-hoch",
-	4: "hoch",
-	5: "sehr hoch",
-}
-
 export function RisikoSkala() {
+	const t = useTranslations("tutorial_grundlagen.risikoSkala")
 	return (
 		<div className="flex flex-col gap-3">
 			{riskItems.map(item => (
 				<div
-					key={item.label}
+					key={item.key}
 					className="flex flex-col gap-2 rounded-xl border bg-muted/40 p-4"
 				>
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 						<span className="text-sm font-semibold text-foreground">
-							{item.label}
+							{t(`${item.key}.label`)}
 						</span>
 						<span className="text-xs text-foreground/60">
-							Rendite: {item.rendite}
+							{t("returnLabel", { value: t(`${item.key}.rendite`) })}
 						</span>
 					</div>
 					<div className="flex items-center gap-2">
@@ -71,10 +43,10 @@ export function RisikoSkala() {
 							/>
 						</div>
 						<span className="w-20 text-right text-xs text-muted-foreground">
-							{riskLabel[item.risk]}
+							{t(`levels.${item.risk}`)}
 						</span>
 					</div>
-					<p className="text-xs text-foreground/60">{item.desc}</p>
+					<p className="text-xs text-foreground/60">{t(`${item.key}.desc`)}</p>
 				</div>
 			))}
 		</div>

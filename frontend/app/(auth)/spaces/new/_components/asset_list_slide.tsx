@@ -1,6 +1,7 @@
 "use client"
 
 import { X } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import AssetPickerDialog from "@/components/asset_picker_dialog"
 import { Badge } from "@/components/ui/badge"
@@ -21,6 +22,7 @@ export function AssetListSlide({
 	onModeChange: (mode: SpaceAssetListMode) => void
 	onAssetsChange: (assets: Asset[]) => void
 }) {
+	const t = useTranslations("auth.spaces.assetListSlide")
 	// remounts the picker after each pick so it shows its empty prompt again
 	const [pickerKey, setPickerKey] = useState(0)
 
@@ -36,16 +38,14 @@ export function AssetListSlide({
 				className="w-full"
 			>
 				<ToggleGroupItem value="blocklist" className="flex-1">
-					Sperrliste
+					{t("blocklist")}
 				</ToggleGroupItem>
 				<ToggleGroupItem value="allowlist" className="flex-1">
-					Erlaubnisliste
+					{t("allowlist")}
 				</ToggleGroupItem>
 			</ToggleGroup>
 			<p className="text-sm text-muted-foreground">
-				{mode === "blocklist"
-					? "Alle Wertpapiere der erlaubten Anlageklassen sind handelbar, außer den unten gewählten."
-					: "Nur die unten gewählten Wertpapiere sind handelbar (innerhalb der erlaubten Anlageklassen)."}
+				{mode === "blocklist" ? t("blocklistHint") : t("allowlistHint")}
 			</p>
 			<AssetPickerDialog
 				key={pickerKey}
@@ -66,7 +66,7 @@ export function AssetListSlide({
 						{a.symbol}
 						<button
 							type="button"
-							aria-label={`${a.symbol} entfernen`}
+							aria-label={t("remove", { symbol: a.symbol })}
 							onClick={() => onAssetsChange(assets.filter(x => x.id !== a.id))}
 						>
 							<X className="size-3" />
@@ -75,9 +75,7 @@ export function AssetListSlide({
 				))}
 			</div>
 			{mode === "allowlist" && assets.length === 0 ? (
-				<p className="text-sm text-destructive">
-					Eine leere Erlaubnisliste sperrt alle Wertpapiere.
-				</p>
+				<p className="text-sm text-destructive">{t("emptyAllowlist")}</p>
 			) : null}
 		</div>
 	)

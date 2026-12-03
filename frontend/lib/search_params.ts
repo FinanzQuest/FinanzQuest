@@ -3,26 +3,28 @@ import type { AssetType } from "@/database/custom_types"
 // The search page's filters and sort order, kept in the URL so a search can
 // be shared, bookmarked and navigated back to.
 
-export const SORTS = {
-	relevance: "Relevanz",
-	name: "Name",
-	return_3m: "Rendite 3 Monate",
-	return_1y: "Rendite 1 Jahr",
-	cagr_5y: "Ø Rendite p. a. (5 J.)",
-	market_cap: "Börsenwert",
-	fund_size: "Fondsgröße",
-	ter: "Kosten (TER)",
-	dividend_yield: "Dividendenrendite",
-} as const
-export type Sort = keyof typeof SORTS
+/** Sort keys; labels are `common.sorts.<key>`. */
+export const SORTS = [
+	"relevance",
+	"name",
+	"return_3m",
+	"return_1y",
+	"cagr_5y",
+	"market_cap",
+	"fund_size",
+	"ter",
+	"dividend_yield",
+] as const
+export type Sort = (typeof SORTS)[number]
 
-export const ASSET_TYPES: { value: AssetType; label: string }[] = [
-	{ value: "stock", label: "Aktien" },
-	{ value: "fund", label: "ETFs" },
-	{ value: "bond", label: "Anleihen" },
-	{ value: "crypto", label: "Krypto" },
-	{ value: "commodity", label: "Rohstoffe" },
-]
+/** Filterable asset types; labels are `asset.typeGroups.<type>`. */
+export const ASSET_TYPES = [
+	"stock",
+	"fund",
+	"bond",
+	"crypto",
+	"commodity",
+] as const satisfies readonly AssetType[]
 
 export interface SearchFilter {
 	q: string
@@ -67,7 +69,9 @@ export function parseSearchParams(params: RawParams): SearchFilter {
 		indexes: list(params.index),
 		distribution:
 			dist === "accumulating" || dist === "distributing" ? dist : null,
-		sort: sort in SORTS ? (sort as Sort) : "relevance",
+		sort: (SORTS as readonly string[]).includes(sort)
+			? (sort as Sort)
+			: "relevance",
 		descending: dir === "asc" ? false : dir === "desc" ? true : null,
 		page: Number.isInteger(page) && page > 1 ? page : 1,
 	}

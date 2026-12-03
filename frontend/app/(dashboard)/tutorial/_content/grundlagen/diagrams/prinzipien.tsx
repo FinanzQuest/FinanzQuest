@@ -1,32 +1,17 @@
+"use client"
+
+import { useTranslations } from "next-intl"
+
 const PRINCIPLES = [
-	{
-		number: "01",
-		title: "Frühzeitig beginnen",
-		desc: "Zeit ist der entscheidende Faktor: Der Zinseszinseffekt braucht Jahrzehnte, um seine volle Wirkung zu entfalten.",
-	},
-	{
-		number: "02",
-		title: "Regelmäßig investieren",
-		desc: "Ein Sparplan macht Vermögensaufbau alltagstauglich und nutzt den Cost-Average-Effekt.",
-	},
-	{
-		number: "03",
-		title: "Breit diversifizieren",
-		desc: "ETFs streuen das Risiko automatisch über hunderte oder tausende Unternehmen.",
-	},
-	{
-		number: "04",
-		title: "Kosten niedrig halten",
-		desc: "Eine hohe TER frisst über Jahrzehnte einen erheblichen Teil der Rendite auf.",
-	},
-	{
-		number: "05",
-		title: "Langfristig denken",
-		desc: "Kursschwankungen gehören dazu - wer nicht voreilig verkauft, profitiert langfristig.",
-	},
-]
+	{ number: "01", key: "p1" },
+	{ number: "02", key: "p2" },
+	{ number: "03", key: "p3" },
+	{ number: "04", key: "p4" },
+	{ number: "05", key: "p5" },
+] as const
 
 export function Prinzipien({ from, to }: { from: number; to: number }) {
+	const t = useTranslations("tutorial_grundlagen.prinzipien")
 	return (
 		<div className="flex flex-col gap-2">
 			{PRINCIPLES.slice(from, to).map(p => (
@@ -39,10 +24,10 @@ export function Prinzipien({ from, to }: { from: number; to: number }) {
 					</span>
 					<div>
 						<span className="text-sm font-semibold text-foreground">
-							{p.title}
+							{t(`${p.key}.title`)}
 						</span>
 						<p className="mt-0.5 text-xs leading-relaxed text-foreground/60">
-							{p.desc}
+							{t(`${p.key}.desc`)}
 						</p>
 					</div>
 				</div>

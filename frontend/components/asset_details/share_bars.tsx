@@ -1,7 +1,9 @@
 import { ChevronRight } from "lucide-react"
 import Link from "next/link"
+import { useLocale } from "next-intl"
+import type { Locale } from "@/i18n/locales"
+import { getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
-import { fmtPercent } from "./format"
 
 export interface Share {
 	key: string
@@ -34,6 +36,7 @@ export function ShareBars({
 	/** keys are ISO alpha-2 codes: link rows to the world map on hover */
 	linkCountries?: boolean
 }) {
+	const { fmtPercent } = getFormatters(useLocale() as Locale)
 	const max = Math.max(...shares.map(s => s.weight), 0.0001)
 	return (
 		<ul aria-label={label} className={cn("flex flex-col gap-1", className)}>

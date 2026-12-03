@@ -10,6 +10,7 @@ import {
 	UserMinus,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useMemo, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { DataTableCard } from "@/components/data_table_card"
@@ -29,7 +30,6 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table"
-import { currencyFormat } from "@/lib/cash_display_string"
 import {
 	addSpaceAdmin,
 	grantSpaceReward,
@@ -38,7 +38,7 @@ import {
 	transferSpaceOwner,
 } from "@/lib/space_dashboard_actions"
 import type { SpaceMemberRow } from "@/lib/space_types"
-import { dayFormat, numberFormat, signedPercentFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 
 export interface MemberTableRow extends SpaceMemberRow {
@@ -64,6 +64,9 @@ export function MembersTable({
 	/** the caller is the space's owner (not just a platform admin) */
 	callerIsOwner: boolean
 }) {
+	const t = useTranslations("space.members")
+	const { currencyFormat, dayFormat, numberFormat, signedPercentFormat } =
+		useFormatters()
 	const [query, setQuery] = useState("")
 	const [pendingAction, setPendingAction] = useState<{
 		kind: MemberAction
@@ -90,83 +93,58 @@ export function MembersTable({
 			removeAdmin: removeSpaceAdmin,
 			transfer: transferSpaceOwner,
 		}[kind]
-		const done = {
-			remove: "wurde entfernt",
-			makeAdmin: "ist jetzt Admin",
-			removeAdmin: "ist kein Admin mehr",
-			transfer: "ist jetzt Besitzer:in des Space",
-		}[kind]
 		startTransition(async () => {
 			const { error } = await call(spaceId, m.user_id)
 			if (error) toast.error(error.message)
 			else {
-				toast.success(`${displayName(m)} ${done}`)
+				toast.success(t(`done.${kind}`, { name: displayName(m) }))
 				router.refresh()
 			}
 		})
 	}
 
 	const name = pendingAction ? displayName(pendingAction.member) : ""
-	const confirmCopy: Record<
-		MemberAction,
-		{ title: string; description: string; confirm: string }
-	> = {
-		remove: {
-			title: "Mitglied entfernen",
-			description: `${name} wechselt mit allen Depots in den öffentlichen Space. Der Fortschritt bleibt erhalten.`,
-			confirm: "Entfernen",
-		},
-		makeAdmin: {
-			title: "Zum Admin machen",
-			description: `${name} kann den Space danach mitverwalten (Mitglieder, Einstellungen, Belohnungen).`,
-			confirm: "Zum Admin machen",
-		},
-		removeAdmin: {
-			title: "Admin-Rechte entziehen",
-			description: `${name} verliert die Verwaltungsrechte für diesen Space.`,
-			confirm: "Rechte entziehen",
-		},
-		transfer: {
-			title: "Besitz übertragen",
-			description: `${name} wird Besitzer:in des Space und kann Admins verwalten und den Space endgültig löschen. ${callerIsOwner ? "Du wirst Co-Admin." : "Der bisherige Besitzer wird Co-Admin."} Das lässt sich nur durch die neue Besitzer:in wieder ändern.`,
-			confirm: "Besitz übertragen",
-		},
-	}
+	const role = callerIsOwner ? "owner" : "admin"
+	const confirmCopy = (kind: MemberAction) => ({
+		title: t(`confirm.${kind}.title`),
+		description: t(`confirm.${kind}.description`, { name, role }),
+		confirm: t(`confirm.${kind}.confirm`),
+	})
 
 	return (
 		<>
 			<DataTableCard
-				title="Mitglieder"
-				description="Aktives Depot (zuletzt erstellt): Wert und Rendite seit Start, Rang nach Depotwert unter den Mitgliedern."
+				title={t("title")}
+				description={t("description")}
 				search={{
 					value: query,
 					onChange: setQuery,
-					placeholder: "Name oder E-Mail suchen",
-					label: "Mitglieder suchen",
+					placeholder: t("searchPlaceholder"),
+					label: t("searchLabel"),
 				}}
 				isEmpty={rows.length === 0}
-				empty="Keine Mitglieder gefunden."
+				empty={t("empty")}
 			>
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead className="text-right">Rang</TableHead>
-							<TableHead>Name</TableHead>
-							<TableHead className="text-right">Depotwert</TableHead>
+							<TableHead className="text-right">{t("columns.rank")}</TableHead>
+							<TableHead>{t("columns.name")}</TableHead>
+							<TableHead className="text-right">{t("columns.value")}</TableHead>
 							<TableHead className="hidden text-right sm:table-cell">
-								Rendite
+								{t("columns.return")}
 							</TableHead>
 							<TableHead className="hidden text-right md:table-cell">
-								XP
+								{t("columns.xp")}
 							</TableHead>
 							<TableHead className="hidden text-right md:table-cell">
-								Serie
+								{t("columns.streak")}
 							</TableHead>
 							<TableHead className="hidden text-right lg:table-cell">
-								Lektionen
+								{t("columns.lessons")}
 							</TableHead>
 							<TableHead className="hidden lg:table-cell">
-								Zuletzt aktiv
+								{t("columns.lastActive")}
 							</TableHead>
 							<TableHead className="w-10" />
 						</TableRow>
@@ -189,13 +167,13 @@ export function MembersTable({
 											<>
 												<ShieldCheck
 													className="size-3.5 shrink-0 text-muted-foreground sm:hidden"
-													aria-label="Admin"
+													aria-label={t("admin")}
 												/>
 												<Badge
 													variant="secondary"
 													className="hidden shrink-0 sm:inline-flex"
 												>
-													Admin
+													{t("admin")}
 												</Badge>
 											</>
 										) : null}
@@ -239,23 +217,23 @@ export function MembersTable({
 								</TableCell>
 								<TableCell>
 									<RowActions
-										label={`Aktionen für ${displayName(m)}`}
+										label={t("actionsFor", { name: displayName(m) })}
 										items={[
 											{
-												label: "Belohnung erteilen",
+												label: t("actions.reward"),
 												icon: Gift,
 												disabled: m.depot_ids.length === 0,
 												onSelect: () => setRewarding(m),
 											},
 											{
-												label: "Zum Admin machen",
+												label: t("actions.makeAdmin"),
 												icon: ShieldPlus,
 												hidden: !canManageAdmins || m.is_space_admin,
 												onSelect: () =>
 													setPendingAction({ kind: "makeAdmin", member: m }),
 											},
 											{
-												label: "Admin-Rechte entziehen",
+												label: t("actions.removeAdmin"),
 												icon: ShieldMinus,
 												hidden:
 													!canManageAdmins || !m.is_space_admin || m.is_owner,
@@ -263,7 +241,7 @@ export function MembersTable({
 													setPendingAction({ kind: "removeAdmin", member: m }),
 											},
 											{
-												label: "Besitz übertragen",
+												label: t("actions.transfer"),
 												icon: UserCog,
 												hidden:
 													!canManageAdmins || !m.is_space_admin || m.is_owner,
@@ -271,7 +249,7 @@ export function MembersTable({
 													setPendingAction({ kind: "transfer", member: m }),
 											},
 											{
-												label: "Aus Space entfernen",
+												label: t("actions.remove"),
 												icon: UserMinus,
 												destructive: true,
 												separatorBefore: true,
@@ -291,25 +269,25 @@ export function MembersTable({
 			<SimpleAlertDialog
 				open={pendingAction !== null}
 				onOpenChange={o => !o && setPendingAction(null)}
-				title={pendingAction ? confirmCopy[pendingAction.kind].title : null}
+				title={pendingAction ? confirmCopy(pendingAction.kind).title : null}
 				description={
-					pendingAction ? confirmCopy[pendingAction.kind].description : null
+					pendingAction ? confirmCopy(pendingAction.kind).description : null
 				}
-				cancel="Abbrechen"
+				cancel={t("cancel")}
 				destructive={
 					pendingAction?.kind === "remove" ||
 					pendingAction?.kind === "removeAdmin"
 				}
-				confirm={pendingAction ? confirmCopy[pendingAction.kind].confirm : ""}
+				confirm={pendingAction ? confirmCopy(pendingAction.kind).confirm : ""}
 				onConfirm={() => {
 					if (pendingAction) run(pendingAction.kind, pendingAction.member)
 				}}
 			/>
 			<SimpleDialog
-				title="Belohnung erteilen"
+				title={t("reward.title")}
 				description={
 					rewarding
-						? `Virtuelles Guthaben für ${displayName(rewarding)} (auf ein Depot der Person).`
+						? t("reward.description", { name: displayName(rewarding) })
 						: null
 				}
 				open={rewarding !== null}
@@ -339,6 +317,7 @@ function RewardDialogForm({
 	member: MemberTableRow
 	onDone: () => void
 }) {
+	const t = useTranslations("space.members.reward")
 	const [amount, setAmount] = useState("100")
 	// default: the active (most recent) depot, else the first one
 	const [depotId, setDepotId] = useState(
@@ -361,14 +340,14 @@ function RewardDialogForm({
 						toast.error(error.message)
 						return
 					}
-					toast.success("Belohnung erteilt")
+					toast.success(t("success"))
 					onDone()
 				})
 			}}
 		>
 			{member.depots.length > 1 && (
 				<div className="flex flex-col gap-2">
-					<Label htmlFor="reward-depot">Depot</Label>
+					<Label htmlFor="reward-depot">{t("depot")}</Label>
 					<NativeSelect
 						id="reward-depot"
 						className="w-full"
@@ -378,14 +357,14 @@ function RewardDialogForm({
 						{member.depots.map(d => (
 							<NativeSelectOption key={d.id} value={d.id}>
 								{d.name}
-								{d.id === member.active_depot_id ? " (aktiv)" : ""}
+								{d.id === member.active_depot_id ? t("activeSuffix") : ""}
 							</NativeSelectOption>
 						))}
 					</NativeSelect>
 				</div>
 			)}
 			<div className="flex flex-col gap-2">
-				<Label htmlFor="reward-amount">Betrag</Label>
+				<Label htmlFor="reward-amount">{t("amount")}</Label>
 				<Input
 					id="reward-amount"
 					type="number"
@@ -395,7 +374,7 @@ function RewardDialogForm({
 				/>
 			</div>
 			<Button type="submit" disabled={!valid || pending || depotId === null}>
-				{pending ? "Wird erteilt …" : "Erteilen"}
+				{pending ? t("submitting") : t("submit")}
 			</Button>
 		</form>
 	)

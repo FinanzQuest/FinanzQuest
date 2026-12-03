@@ -1,4 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache"
+import { useLocale, useTranslations } from "next-intl"
+import { getTranslations } from "next-intl/server"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -6,22 +8,17 @@ import {
 	fetchAssetDetails,
 	type Performance,
 } from "@/database/fetch_asset_details"
-import { compactMoneyString, currencyFormat } from "@/lib/cash_display_string"
+import type { Locale } from "@/i18n/locales"
 import { getStockPagePath } from "@/lib/get_stock_path"
+import { getFormatters } from "@/lib/util"
 import { type Fact, FactGrid, toneOf } from "./facts"
 import {
 	countryName,
-	DISTRIBUTION,
-	fmtDate,
-	fmtDecimal,
-	fmtDecimal2,
-	fmtInteger,
-	fmtPercent,
-	fmtPercentPrecise,
-	fmtSignedPercent,
+	DISTRIBUTION_KEYS,
 	holdingName,
-	PROVIDER_SOURCE,
-	REPLICATION,
+	knownKey,
+	PROVIDER_KEYS,
+	REPLICATION_KEYS,
 	sectorName,
 } from "./format"
 import { type Share, ShareBars } from "./share_bars"
@@ -47,13 +44,10 @@ const SHOWN = 10
 
 /** Facts, figures and charts below the price chart of the asset page. */
 export async function AssetDetails({ id }: { id: number }) {
+	const t = await getTranslations("asset.details")
 	const { details, error } = await getDetails(id)
 	if (error || !details) {
-		return (
-			<p className="text-sm text-muted-foreground">
-				Weitere Informationen konnten nicht geladen werden.
-			</p>
-		)
+		return <p className="text-sm text-muted-foreground">{t("loadError")}</p>
 	}
 	return details.kind === "fund" ? (
 		<FundDetails details={details} />
@@ -62,45 +56,48 @@ export async function AssetDetails({ id }: { id: number }) {
 	)
 }
 
-function performanceFacts(p: Performance | null): Fact[] {
+type T = ReturnType<typeof useTranslations<"asset">>
+
+function performanceFacts(p: Performance | null, t: T, locale: Locale): Fact[] {
+	const { currencyFormat, fmtPercent, fmtSignedPercent } = getFormatters(locale)
 	if (!p) return []
 	return [
 		{
-			label: "Ø Rendite p. a. (5 J.)",
+			label: t("details.facts.cagr5y.label"),
 			value: fmtSignedPercent(p.cagr_5y),
 			tone: toneOf(p.cagr_5y),
-			hint: "Durchschnittlicher Wertzuwachs pro Jahr über die letzten 5 Jahre (mit Zinseszins), berechnet aus den Kursen.",
+			hint: t("details.facts.cagr5y.hint"),
 		},
 		{
-			label: "Ø Rendite p. a. (3 J.)",
+			label: t("details.facts.cagr3y.label"),
 			value: fmtSignedPercent(p.cagr_3y),
 			tone: toneOf(p.cagr_3y),
-			hint: "Durchschnittlicher Wertzuwachs pro Jahr über die letzten 3 Jahre.",
+			hint: t("details.facts.cagr3y.hint"),
 		},
 		{
-			label: "Rendite 1 Jahr",
+			label: t("details.facts.return1y.label"),
 			value: fmtSignedPercent(p.return_1y),
 			tone: toneOf(p.return_1y),
-			hint: "Kursveränderung in den letzten 12 Monaten.",
+			hint: t("details.facts.return1y.hint"),
 		},
 		{
-			label: "Volatilität (1 J.)",
+			label: t("details.facts.volatility.label"),
 			value: fmtPercent(p.volatility_1y),
-			hint: "Wie stark der Kurs schwankt, aufs Jahr gerechnet. Höher heißt riskanter.",
+			hint: t("details.facts.volatility.hint"),
 		},
 		{
-			label: "Max. Verlust (5 J.)",
+			label: t("details.facts.maxDrawdown.label"),
 			value: fmtPercent(p.max_drawdown_5y),
 			tone: toneOf(p.max_drawdown_5y),
-			hint: "Größter Rückgang von einem Höchststand bis zum Tiefpunkt in den letzten 5 Jahren.",
+			hint: t("details.facts.maxDrawdown.hint"),
 		},
 		{
-			label: "52-Wochen-Spanne",
+			label: t("details.facts.range52w.label"),
 			value:
 				p.low_52w != null && p.high_52w != null
 					? `${currencyFormat.format(p.low_52w)} – ${currencyFormat.format(p.high_52w)}`
 					: null,
-			hint: "Niedrigster und höchster Kurs im letzten Jahr.",
+			hint: t("details.facts.range52w.hint"),
 		},
 	]
 }
@@ -132,48 +129,66 @@ function FundDetails({
 }: {
 	details: Extract<Details, { kind: "fund" }>
 }) {
+	const t = useTranslations("asset")
+	const locale = useLocale() as Locale
+	const { compactMoneyString, fmtDate, fmtInteger, fmtPercentPrecise } =
+		getFormatters(locale)
+	const other = t("countries.other")
+	const distribution = fund.distribution
+		? knownKey(DISTRIBUTION_KEYS, fund.distribution)
+		: null
+	const replication = fund.replication
+		? knownKey(REPLICATION_KEYS, fund.replication)
+		: null
 	const facts: Fact[] = [
 		{
-			label: "Kosten (TER)",
+			label: t("details.facts.ter.label"),
 			value: fmtPercentPrecise(fund.ter),
-			hint: "Laufende Kosten pro Jahr in Prozent des angelegten Geldes. Sie werden automatisch vom Fondsvermögen abgezogen.",
+			hint: t("details.facts.ter.hint"),
 		},
 		{
-			label: "Fondsgröße",
+			label: t("details.facts.fundSize.label"),
 			value: compactMoneyString(fund.fund_size, fund.currency),
-			hint: "Wie viel Geld insgesamt im Fonds steckt. Große Fonds sind meist günstig und werden selten geschlossen.",
+			hint: t("details.facts.fundSize.hint"),
 		},
-		{ label: "Anbieter", value: fund.issuer },
+		{ label: t("details.facts.issuer.label"), value: fund.issuer },
 		{
-			label: "Positionen",
+			label: t("details.facts.holdingsCount.label"),
 			value: fmtInteger(fund.holdings_count),
-			hint: "Anzahl der Wertpapiere im Fonds. Je mehr, desto breiter ist das Geld gestreut.",
+			hint: t("details.facts.holdingsCount.hint"),
 		},
 		{
-			label: "Index",
+			label: t("details.facts.index.label"),
 			value: fund.index_name,
-			hint: "Die Liste von Unternehmen, die der ETF nachbildet.",
+			hint: t("details.facts.index.hint"),
 		},
 		{
-			label: "Ertragsverwendung",
-			value: fund.distribution ? DISTRIBUTION[fund.distribution] : null,
+			label: t("details.facts.distribution.label"),
+			value: distribution
+				? t(`details.distribution.${distribution}`)
+				: fund.distribution,
 			hint:
 				fund.distribution === "distributing"
-					? "Dividenden werden regelmäßig ausgezahlt."
-					: "Dividenden werden automatisch wieder angelegt.",
+					? t("details.facts.distributionHintDistributing.hint")
+					: t("details.facts.distributionHintAccumulating.hint"),
 		},
 		{
-			label: "Replikation",
-			value: fund.replication ? REPLICATION[fund.replication] : null,
-			hint: "Physisch: der ETF kauft die Aktien wirklich (optimiert: eine repräsentative Auswahl). Synthetisch: er bildet den Index über Tauschgeschäfte nach.",
+			label: t("details.facts.replication.label"),
+			value: replication
+				? t(`details.replication.${replication}`)
+				: fund.replication,
+			hint: t("details.facts.replication.hint"),
 		},
-		{ label: "Aufgelegt", value: fmtDate(fund.inception) },
 		{
-			label: "Fondsdomizil",
-			value: countryName(fund.domicile),
-			hint: "Land, in dem der Fonds rechtlich sitzt. Wichtig für die Steuern.",
+			label: t("details.facts.inception.label"),
+			value: fmtDate(fund.inception),
 		},
-		{ label: "ISIN", value: fund.isin },
+		{
+			label: t("details.facts.domicile.label"),
+			value: countryName(fund.domicile, locale, other),
+			hint: t("details.facts.domicile.hint"),
+		},
+		{ label: t("details.facts.isin.label"), value: fund.isin },
 	]
 
 	// view columns are typed nullable; name and weight are NOT NULL in the table
@@ -184,7 +199,7 @@ function FundDetails({
 					{
 						key: String(h.position),
 						label: holdingName(h.name),
-						detail: sectorName(h.sector),
+						detail: sectorName(h.sector, t),
 						weight: h.weight,
 						// the stock's own page, when it is in the database
 						href: h.asset_id != null ? getStockPagePath(h.asset_id) : null,
@@ -199,39 +214,51 @@ function FundDetails({
 	const countryShares: Share[] = [
 		...shownCountries.map(c => ({
 			key: c.country,
-			label: countryName(c.country) ?? c.country,
+			label: countryName(c.country, locale, other) ?? c.country,
 			weight: c.weight,
 		})),
 		...(rest > 0.0005
-			? [{ key: "rest", label: "Sonstige", weight: rest, muted: true }]
+			? [{ key: "rest", label: other, weight: rest, muted: true }]
 			: []),
 	]
 
+	const providerKey = provider ? knownKey(PROVIDER_KEYS, provider) : null
 	const source = [
-		provider ? `Quelle: ${PROVIDER_SOURCE[provider] ?? provider}` : null,
-		fund.details_as_of ? `Stand ${fmtDate(fund.details_as_of)}` : null,
-		"Renditen aus den Kursen dieses Börsenplatzes",
+		provider
+			? t("details.source.provider", {
+					name: providerKey ? t(`details.providers.${providerKey}`) : provider,
+				})
+			: null,
+		fund.details_as_of
+			? t("details.source.asOf", {
+					date: fmtDate(fund.details_as_of) ?? "",
+				})
+			: null,
+		t("details.source.returnsNote"),
 	]
 		.filter(Boolean)
 		.join(" · ")
 
 	return (
 		<div className="fq-country-scope flex flex-col gap-6">
-			<Section title="Über den ETF" footer={source}>
+			<Section title={t("details.sections.aboutEtf")} footer={source}>
 				<FactGrid facts={facts} />
-				<FactGrid facts={performanceFacts(performance)} />
+				<FactGrid facts={performanceFacts(performance, t, locale)} />
 			</Section>
 			{(topHoldings.length > 0 || countryShares.length > 0) && (
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 					{topHoldings.length > 0 && (
-						<Section title="Größte Positionen">
-							<ShareBars label="Größte Positionen" shares={topHoldings} />
+						<Section title={t("details.sections.topHoldings")}>
+							<ShareBars
+								label={t("details.shareLabels.holdings")}
+								shares={topHoldings}
+							/>
 						</Section>
 					)}
 					{countryShares.length > 0 && (
-						<Section title="Länder">
+						<Section title={t("details.sections.countries")}>
 							<ShareBars
-								label="Länderanteile"
+								label={t("details.shareLabels.countries")}
 								shares={countryShares}
 								linkCountries
 							/>
@@ -240,7 +267,7 @@ function FundDetails({
 				</div>
 			)}
 			{named.length > 1 && (
-				<Section title="Weltkarte">
+				<Section title={t("details.sections.worldMap")}>
 					<WorldMap weights={countries} />
 				</Section>
 			)}
@@ -253,17 +280,34 @@ function StockDetails({
 }: {
 	details: Extract<Details, { kind: "stock" }>
 }) {
+	const t = useTranslations("asset")
+	const locale = useLocale() as Locale
+	const {
+		compactMoneyString,
+		fmtDate,
+		fmtDecimal,
+		fmtDecimal2,
+		fmtInteger,
+		fmtPercent,
+		fmtSignedPercent,
+	} = getFormatters(locale)
 	const profile: Fact[] = d
 		? [
-				{ label: "Sektor", value: sectorName(d.sector) },
-				{ label: "Branche", value: d.industry },
-				{ label: "Land", value: countryName(d.country) },
 				{
-					label: "Mitarbeitende",
+					label: t("details.facts.sector.label"),
+					value: sectorName(d.sector, t),
+				},
+				{ label: t("details.facts.industry.label"), value: d.industry },
+				{
+					label: t("details.facts.country.label"),
+					value: countryName(d.country, locale, t("countries.other")),
+				},
+				{
+					label: t("details.facts.employees.label"),
 					value: fmtInteger(d.employees),
 				},
 				{
-					label: "Website",
+					label: t("details.facts.website.label"),
 					value: d.website ? (
 						<a
 							href={d.website}
@@ -280,67 +324,69 @@ function StockDetails({
 	const figures: Fact[] = d
 		? [
 				{
-					label: "Börsenwert",
+					label: t("details.facts.marketCap.label"),
 					value: compactMoneyString(d.market_cap, d.currency),
-					hint: "Wert des ganzen Unternehmens an der Börse: Kurs × Anzahl der Aktien.",
+					hint: t("details.facts.marketCap.hint"),
 				},
 				{
-					label: "KGV",
+					label: t("details.facts.pe.label"),
 					value: fmtDecimal(d.pe_ratio),
-					hint: "Kurs-Gewinn-Verhältnis: Aktienkurs geteilt durch den Gewinn je Aktie. Sagt, wie viele Jahresgewinne der Preis kostet.",
+					hint: t("details.facts.pe.hint"),
 				},
 				{
-					label: "KBV",
+					label: t("details.facts.pb.label"),
 					value: fmtDecimal(d.price_to_book),
-					hint: "Kurs-Buchwert-Verhältnis: Preis im Vergleich zum Eigenkapital in der Bilanz.",
+					hint: t("details.facts.pb.hint"),
 				},
 				{
-					label: "Dividendenrendite",
+					label: t("details.facts.dividendYield.label"),
 					value: fmtPercent(d.dividend_yield),
-					hint: "Jährliche Dividende im Verhältnis zum Aktienkurs.",
+					hint: t("details.facts.dividendYield.hint"),
 				},
 				{
-					label: "Ausschüttungsquote",
+					label: t("details.facts.payoutRatio.label"),
 					value: fmtPercent(d.payout_ratio),
-					hint: "Anteil des Gewinns, der als Dividende ausgezahlt wird.",
+					hint: t("details.facts.payoutRatio.hint"),
 				},
 				{
-					label: "Umsatz (12 Monate)",
+					label: t("details.facts.revenue.label"),
 					value: compactMoneyString(d.revenue, d.revenue_currency),
-					hint: "Einnahmen aus dem Verkauf von Produkten und Dienstleistungen.",
+					hint: t("details.facts.revenue.hint"),
 				},
 				{
-					label: "Gewinnmarge",
+					label: t("details.facts.profitMargin.label"),
 					value: fmtPercent(d.profit_margin),
 					tone: toneOf(d.profit_margin),
-					hint: "Wie viel vom Umsatz als Gewinn übrig bleibt.",
+					hint: t("details.facts.profitMargin.hint"),
 				},
 				{
-					label: "Umsatzwachstum",
+					label: t("details.facts.revenueGrowth.label"),
 					value: fmtSignedPercent(d.revenue_growth),
 					tone: toneOf(d.revenue_growth),
-					hint: "Veränderung des Umsatzes gegenüber dem gleichen Quartal im Vorjahr.",
+					hint: t("details.facts.revenueGrowth.hint"),
 				},
 				{
-					label: "Beta",
+					label: t("details.facts.beta.label"),
 					value: fmtDecimal2(d.beta),
-					hint: "Wie stark die Aktie im Vergleich zum Gesamtmarkt schwankt. 1 heißt: so stark wie der Markt.",
+					hint: t("details.facts.beta.hint"),
 				},
 			]
 		: []
-	const perf = performanceFacts(performance)
+	const perf = performanceFacts(performance, t, locale)
 	if (profile.length === 0 && perf.length === 0) return null
 
 	const source = [
-		d ? "Unternehmensdaten: Yahoo Finance" : null,
-		d?.updated_at ? `Stand ${fmtDate(d.updated_at)}` : null,
-		"Renditen aus den Kursen dieses Börsenplatzes",
+		d ? t("details.source.company") : null,
+		d?.updated_at
+			? t("details.source.asOf", { date: fmtDate(d.updated_at) ?? "" })
+			: null,
+		t("details.source.returnsNote"),
 	]
 		.filter(Boolean)
 		.join(" · ")
 
 	return (
-		<Section title="Über das Unternehmen" footer={source}>
+		<Section title={t("details.sections.aboutCompany")} footer={source}>
 			<FactGrid facts={profile} />
 			<FactGrid facts={figures} />
 			<FactGrid facts={perf} />

@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import { getServerClient } from "@/lib/auth"
 import { getActiveDepot } from "@/lib/depots"
@@ -28,28 +29,25 @@ function fail(message: string): { res: null; error: string } {
 	return { res: null, error: message }
 }
 
-const GENERIC = "Das hat nicht geklappt. Versuche es gleich noch einmal."
-
 export async function startScenario(
 	scenarioId: number
 ): Promise<ActionResult<{ runId: number }>> {
+	const t = await getTranslations("scenarios.actions")
 	const parsedId = positiveId.safeParse(scenarioId)
-	if (!parsedId.success) return fail("Ungültiges Szenario.")
+	if (!parsedId.success) return fail(t("invalidScenario"))
 	const { data, error } = await (await db()).rpc("start_scenario_run", {
 		p_scenario_id: parsedId.data,
 	})
 	if (error || data === null) {
 		switch (error?.code) {
 			case "22023":
-				return fail("Dieses Szenario gibt es nicht (mehr).")
+				return fail(t("scenarioMissing"))
 			case "42501":
-				return fail("Bitte melde Dich an, um ein Szenario zu spielen.")
+				return fail(t("loginRequired"))
 			case "54000":
-				return fail(
-					"Du hast heute schon viele Szenarien gestartet. Probiere es morgen wieder."
-				)
+				return fail(t("rateLimited"))
 			default:
-				return fail("Das Szenario konnte nicht gestartet werden.")
+				return fail(t("startFailed"))
 		}
 	}
 	revalidatePath("/scenarios")
@@ -61,16 +59,17 @@ export async function fetchScenarioState(
 	runId: number,
 	afterIndex: number | null
 ): Promise<ActionResult<ScenarioState>> {
+	const t = await getTranslations("scenarios.actions")
 	const parsedRun = positiveId.safeParse(runId)
 	const parsedAfter = z.number().int().min(-1).nullable().safeParse(afterIndex)
 	if (!parsedRun.success || !parsedAfter.success) {
-		return fail("Ungültiger Spielstand.")
+		return fail(t("invalidState"))
 	}
 	const { data, error } = await (await db()).rpc("get_scenario_state", {
 		p_run_id: parsedRun.data,
 		p_after_index: parsedAfter.data ?? undefined,
 	})
-	if (error || !data) return fail("Der Spielstand konnte nicht geladen werden.")
+	if (error || !data) return fail(t("stateFailed"))
 	return { res: data as unknown as ScenarioState, error: null }
 }
 
@@ -78,14 +77,16 @@ export async function setScenarioPaused(
 	runId: number,
 	paused: boolean
 ): Promise<{ error: string | null }> {
+	const t = await getTranslations("scenarios.actions")
 	const parsedRun = positiveId.safeParse(runId)
 	const parsedPaused = z.boolean().safeParse(paused)
-	if (!parsedRun.success || !parsedPaused.success) return { error: GENERIC }
+	if (!parsedRun.success || !parsedPaused.success)
+		return { error: t("generic") }
 	const { error } = await (await db()).rpc("set_scenario_paused", {
 		p_run_id: parsedRun.data,
 		p_paused: parsedPaused.data,
 	})
-	return { error: error ? GENERIC : null }
+	return { error: error ? t("generic") : null }
 }
 
 export async function tradeScenario(input: {
@@ -96,9 +97,10 @@ export async function tradeScenario(input: {
 	/** sell: units, null = all */
 	units: number | null
 }): Promise<{ error: string | null }> {
+	const t = await getTranslations("scenarios.actions")
 	const parsed = tradeInputSchema.safeParse(input)
 	if (!parsed.success) {
-		return { error: "Bitte gib eine gültige Menge größer als 0 ein." }
+		return { error: t("invalidAmount") }
 	}
 	const { runId, side, amount, units } = parsed.data
 	const { error } = await (await db()).rpc("trade_scenario", {
@@ -109,31 +111,30 @@ export async function tradeScenario(input: {
 	})
 	if (!error) return { error: null }
 	if (/not enough virtual cash/i.test(error.message)) {
-		return { error: "Dafür reicht Dein virtuelles Guthaben nicht." }
+		return { error: t("notEnoughCash") }
 	}
 	if (/not enough units/i.test(error.message)) {
-		return { error: "So viele Anteile besitzt Du nicht." }
+		return { error: t("notEnoughUnits") }
 	}
 	if (/nothing to (buy|sell)/i.test(error.message)) {
-		return { error: "Bitte gib eine Menge größer als 0 ein." }
+		return { error: t("nothingToTrade") }
 	}
 	if (/last day|not running/i.test(error.message)) {
-		return {
-			error: "Das Szenario ist zu Ende, es kann nicht mehr gehandelt werden.",
-		}
+		return { error: t("scenarioOver") }
 	}
-	return { error: "Die Order konnte nicht ausgeführt werden." }
+	return { error: t("orderFailed") }
 }
 
 export async function abandonScenario(
 	runId: number
 ): Promise<{ error: string | null }> {
+	const t = await getTranslations("scenarios.actions")
 	const parsedRun = positiveId.safeParse(runId)
-	if (!parsedRun.success) return { error: "Ungültiger Durchlauf." }
+	if (!parsedRun.success) return { error: t("invalidRun") }
 	const { error } = await (await db()).rpc("abandon_scenario_run", {
 		p_run_id: parsedRun.data,
 	})
-	if (error) return { error: "Der Durchlauf konnte nicht beendet werden." }
+	if (error) return { error: t("abandonFailed") }
 	revalidatePath("/scenarios")
 	return { error: null }
 }
@@ -145,8 +146,9 @@ export async function abandonScenario(
 export async function finishScenario(
 	runId: number
 ): Promise<ActionResult<{ finish: ScenarioFinish; result: ScenarioResult }>> {
+	const t = await getTranslations("scenarios.actions")
 	const parsedRun = positiveId.safeParse(runId)
-	if (!parsedRun.success) return fail("Ungültiger Durchlauf.")
+	if (!parsedRun.success) return fail(t("invalidRun"))
 	const depot = await getActiveDepot()
 	const client = await db()
 	const finish = await client.rpc("finish_scenario_run", {
@@ -154,13 +156,13 @@ export async function finishScenario(
 		p_depot_id: depot?.id,
 	})
 	if (finish.error || !finish.data) {
-		return fail("Das Ergebnis konnte nicht gespeichert werden.")
+		return fail(t("finishFailed"))
 	}
 	const result = await client.rpc("get_scenario_result", {
 		p_run_id: parsedRun.data,
 	})
 	if (result.error || !result.data) {
-		return fail("Das Ergebnis konnte nicht geladen werden.")
+		return fail(t("resultFailed"))
 	}
 	revalidatePath("/scenarios")
 	revalidatePath("/")

@@ -1,0 +1,146 @@
+{
+	"shared": {
+		"thousands": "{value}k €"
+	},
+	"rentensystem": {
+		"workersPerRetiree": "Arbeitnehmer pro Rentner",
+		"before": "früher",
+		"today": "heute"
+	},
+	"prinzipien": {
+		"p1": {
+			"title": "Frühzeitig beginnen",
+			"desc": "Zeit ist der entscheidende Faktor: Der Zinseszinseffekt braucht Jahrzehnte, um seine volle Wirkung zu entfalten."
+		},
+		"p2": {
+			"title": "Regelmäßig investieren",
+			"desc": "Ein Sparplan macht Vermögensaufbau alltagstauglich und nutzt den Cost-Average-Effekt."
+		},
+		"p3": {
+			"title": "Breit diversifizieren",
+			"desc": "ETFs streuen das Risiko automatisch über hunderte oder tausende Unternehmen."
+		},
+		"p4": {
+			"title": "Kosten niedrig halten",
+			"desc": "Eine hohe TER frisst über Jahrzehnte einen erheblichen Teil der Rendite auf."
+		},
+		"p5": {
+			"title": "Langfristig denken",
+			"desc": "Kursschwankungen gehören dazu - wer nicht voreilig verkauft, profitiert langfristig."
+		}
+	},
+	"risikoSkala": {
+		"returnLabel": "Rendite: {value}",
+		"levels": {
+			"1": "sehr gering",
+			"2": "gering",
+			"3": "mittel-hoch",
+			"4": "hoch",
+			"5": "sehr hoch"
+		},
+		"savings": {
+			"label": "Tagesgeld",
+			"rendite": "1-2 %",
+			"desc": "Keine Schwankungen, aber oft unter der Inflation."
+		},
+		"govBonds": {
+			"label": "Staatsanleihen",
+			"rendite": "2-3 %",
+			"desc": "Geringe Schwankungen, stabile Zinszahlungen."
+		},
+		"etfs": {
+			"label": "ETFs (z. B. MSCI World)",
+			"rendite": "7-9 %",
+			"desc": "Spürbare Schwankungen - der MSCI World hat 2008 knapp 40 % verloren. Durch Streuung über hunderte Unternehmen aber deutlich stabiler als Einzelaktien, und historisch immer erholt."
+		},
+		"stocks": {
+			"label": "Einzelaktien",
+			"rendite": "sehr unterschiedlich",
+			"desc": "Hängt komplett am Schicksal eines einzigen Unternehmens. Kann sehr gut laufen - oder alles verloren gehen."
+		},
+		"crypto": {
+			"label": "Kryptowährungen",
+			"rendite": "unvorhersehbar",
+			"desc": "Extrem hohe Volatilität, stark spekulativ."
+		}
+	},
+	"anlageklassen": {
+		"title": "Historische Wertentwicklung 2004-2024 (Index: 100)",
+		"note": "Bitcoin ab 2014 verfügbar. Achtung: stark abweichende Skala beim Einblenden.",
+		"series": {
+			"tagesgeld": "Tagesgeld",
+			"anleihen": "Staatsanleihen",
+			"msci": "MSCI World ETF",
+			"bitcoin": "Bitcoin"
+		}
+	},
+	"diversifikation": {
+		"oneStockTitle": "{amount} - eine Aktie",
+		"oneStockDesc": "Unternehmen geht pleite → vollständiger Verlust",
+		"manyStocksTitle": "{amount} - 1.000 Aktien",
+		"manyStocksDesc": "Ein Unternehmen geht pleite → Verlust von ca. {loss}",
+		"simTitle": "Simulation: 36 Monate Kursverlauf",
+		"newSim": "Neue Simulation",
+		"monthsAxis": "Monate",
+		"monthTooltip": "Monat {month}",
+		"singleStock": "Einzelaktie",
+		"portfolio": "Portfolio",
+		"note": "Beide Linien starten bei {amount}. Die Einzelaktie schwankt stark - das Portfolio aus 20 Aktien ist deutlich stabiler. (Vereinfachte Zufallssimulation, keine echten Kurse.)"
+	},
+	"kaufkraft": {
+		"title": "Kaufkraft von {amount} über die Zeit",
+		"valueAfter": "Wert nach {years, plural, one {# Jahr} other {# Jahren}}:",
+		"yearsAxis": "Jahre",
+		"yearTooltip": "Jahr {year}",
+		"purchasingPower": "Kaufkraft",
+		"inflationRate": "Inflationsrate",
+		"period": "Zeitraum",
+		"yearsValue": "{years, plural, one {# Jahr} other {# Jahre}}"
+	},
+	"faktorZeit": {
+		"startAt": "Start mit {age}",
+		"investYears": "{years} Jahre Anlagezeit",
+		"ageAxis": "Alter",
+		"ageTooltip": "Alter {age}",
+		"startAgeA": "Startalter A",
+		"startAgeB": "Startalter B",
+		"monthlyRate": "Monatliche Rate",
+		"ageValue": "{age} Jahre",
+		"summary": "{years} Jahre früher anfangen ergibt <strong>{more} mehr</strong> - obwohl in diesem Zeitraum nur {extra} mehr eingezahlt wurden. Den Rest erledigt der Zinseszins."
+	},
+	"sparplan": {
+		"finalValue": "Endwert nach {years, plural, one {# Jahr} other {# Jahren}}",
+		"ownDeposits": "Eigene Einzahlungen",
+		"compoundGain": "Zinseszins-Gewinn",
+		"yearTick": "J. {year}",
+		"afterYears": "Nach {years, plural, one {# Jahr} other {# Jahren}}",
+		"deposited": "Eingezahlt",
+		"compound": "Zinseszins",
+		"monthlyRate": "Monatliche Rate",
+		"return": "Rendite",
+		"term": "Laufzeit",
+		"yearsValue": "{years, plural, one {# Jahr} other {# Jahre}}"
+	},
+	"zinseszins": {
+		"growthOver": "Wachstum über {years, plural, one {# Jahr} other {# Jahre}}",
+		"withoutCompound": "ohne Zinseszins",
+		"withCompound": "mit Zinseszins",
+		"yearsAxis": "Jahre",
+		"yearTooltip": "Jahr {year}",
+		"startCapital": "Startkapital",
+		"return": "Rendite",
+		"period": "Zeitraum",
+		"yearsValue": "{years, plural, one {# Jahr} other {# Jahre}}",
+		"legendWith": "Mit Zinseszins",
+		"legendWithout": "Ohne Zinseszins"
+	},
+	"ter": {
+		"etfCard": "ETF (TER 0,2 %)",
+		"fundCard": "Aktiver Fonds (TER 1,5 %)",
+		"etfLegend": "ETF (0,2 % TER)",
+		"fundLegend": "Aktiver Fonds (1,5 % TER)",
+		"yearsAxis": "Jahre",
+		"yearTooltip": "Jahr {year}",
+		"note": "Gleiche Rendite vor Kosten (7 %), Startkapital 10.000 €, Laufzeit 30 Jahre. Differenz: <strong>{difference}</strong> - allein durch den Kostenunterschied."
+	}
+}

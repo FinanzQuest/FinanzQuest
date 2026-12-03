@@ -1,0 +1,31 @@
+{
+	"home": {
+		"valueLabel": "Portfolio value · {name}",
+		"asOf": "As of {time}",
+		"today": "Today",
+		"month": "Month",
+		"year": "Year",
+		"cash": "Cash",
+		"notFound": "Portfolio not found"
+	},
+	"chart": {
+		"intervals": {
+			"1d": "1D",
+			"5d": "5D",
+			"1m": "1M",
+			"1y": "1Y"
+		}
+	},
+	"pie": {
+		"marketValue": "Market value",
+		"unknown": "Unknown"
+	},
+	"positions": {
+		"columns": {
+			"security": "Security",
+			"value": "Value",
+			"profitLoss": "Profit / loss",
+			"price": "Price"
+		}
+	}
+}

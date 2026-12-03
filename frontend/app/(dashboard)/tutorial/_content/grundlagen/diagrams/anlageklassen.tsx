@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import {
 	CartesianGrid,
@@ -169,13 +170,14 @@ const HISTORICAL_DATA = [
 	},
 ]
 const SERIES = [
-	{ key: "tagesgeld", label: "Tagesgeld", color: "#71717a" },
-	{ key: "anleihen", label: "Staatsanleihen", color: "#f59e0b" },
-	{ key: "msci", label: "MSCI World ETF", color: "#10b981" },
-	{ key: "bitcoin", label: "Bitcoin", color: "#f97316" },
-]
+	{ key: "tagesgeld", color: "#71717a" },
+	{ key: "anleihen", color: "#f59e0b" },
+	{ key: "msci", color: "#10b981" },
+	{ key: "bitcoin", color: "#f97316" },
+] as const
 
 export function Anlageklassen() {
+	const t = useTranslations("tutorial_grundlagen.anlageklassen")
 	const [active, setActive] = useState<string[]>([
 		"tagesgeld",
 		"anleihen",
@@ -194,7 +196,7 @@ export function Anlageklassen() {
 	return (
 		<DiagramFrame>
 			<span className="text-sm font-semibold text-foreground">
-				Historische Wertentwicklung 2004-2024 (Index: 100)
+				{t("title")}
 			</span>
 			<div className="flex flex-wrap gap-2">
 				{SERIES.map(s => (
@@ -209,14 +211,11 @@ export function Anlageklassen() {
 						}
 						onClick={() => toggle(s.key)}
 					>
-						{s.label}
+						{t(`series.${s.key}`)}
 					</Badge>
 				))}
 			</div>
-			<p className="text-xs text-muted-foreground">
-				Bitcoin ab 2014 verfügbar. Achtung: stark abweichende Skala beim
-				Einblenden.
-			</p>
+			<p className="text-xs text-muted-foreground">{t("note")}</p>
 			<ResponsiveContainer width="100%" height={200}>
 				<LineChart
 					data={HISTORICAL_DATA}
@@ -235,7 +234,7 @@ export function Anlageklassen() {
 						contentStyle={tooltipStyle}
 						formatter={(v, key) => {
 							const s = SERIES.find(s => s.key === key)
-							return [`${v}`, s?.label ?? key]
+							return [`${v}`, s ? t(`series.${s.key}`) : key]
 						}}
 					/>
 					{SERIES.filter(s => active.includes(s.key)).map(s => (

@@ -2,6 +2,8 @@ import { Geist_Mono as FontMono, Inter, Space_Grotesk } from "next/font/google"
 
 import "./globals.css"
 import type { Metadata } from "next"
+import { NextIntlClientProvider } from "next-intl"
+import { getLocale } from "next-intl/server"
 import type React from "react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -24,14 +26,20 @@ export const metadata: Metadata = {
 	},
 }
 
-export default function RootLayout({
+// The locale (NEXT_LOCALE cookie / Accept-Language) drives <html lang>, so the
+// root reads request data and may block; pages below still stream their
+// Suspense boundaries and loading.tsx skeletons.
+export const instant = false
+
+export default async function RootLayout({
 	children,
 }: {
 	children: React.ReactNode
 }) {
+	const locale = await getLocale()
 	return (
 		<html
-			lang="en"
+			lang={locale}
 			className={cn(
 				fontMono.variable,
 				"font-sans",
@@ -53,7 +61,9 @@ export default function RootLayout({
 					enableSystem
 					disableTransitionOnChange
 				>*/}
-				<TooltipProvider>{children}</TooltipProvider>
+				<NextIntlClientProvider>
+					<TooltipProvider>{children}</TooltipProvider>
+				</NextIntlClientProvider>
 				{/*</ThemeProvider>*/}
 			</body>
 		</html>

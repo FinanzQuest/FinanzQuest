@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,19 +22,18 @@ export function NewUserDialog({
 		password: string
 	}) => void
 }) {
+	const t = useTranslations("admin.newUserDialog")
 	const [open, setOpen] = useState(false)
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger
-				render={trigger ?? <Button variant="outline">Neuer Benutzer</Button>}
+				render={trigger ?? <Button variant="outline">{t("trigger")}</Button>}
 			/>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Neuer Benutzer</DialogTitle>
-					<DialogDescription>
-						Fülle die folgenden Felder aus, um einen neuen Benutzer anzulegen.
-					</DialogDescription>
+					<DialogTitle>{t("title")}</DialogTitle>
+					<DialogDescription>{t("description")}</DialogDescription>
 				</DialogHeader>
 				<NewUserForm
 					onSubmit={(...args) => {

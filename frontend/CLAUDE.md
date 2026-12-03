@@ -4,7 +4,8 @@
 - `app/` — App Router pages plus route-specific, single-use components
 - `components/` — reused components; `components/ui/` = Shadcn primitives
 - `lib/` — utilities and non-component code (`lib/util.ts` = formatters)
-- `database/`, `utils/` — generated; never hand-edit (regenerate instead)
+- `database/`, `utils/` — generated; never hand-edit (regenerate instead),
+  except `utils/supabase/proxy.ts`, which is hand-written
 
 Styling rules load from `.claude/rules/frontend-ui.md` when you touch
 `.tsx`/`.css` files. Skill for larger visual work: `design-taste-frontend`.

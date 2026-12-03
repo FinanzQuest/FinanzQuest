@@ -1,0 +1,141 @@
+{
+	"language": {
+		"label": "Sprache",
+		"description": "Sprache der Oberfläche",
+		"select": "Sprache wählen",
+		"options": {
+			"de": "Deutsch",
+			"en": "English"
+		}
+	},
+	"nav": {
+		"title": "Einstellungen",
+		"profile": "Profil",
+		"security": "Sicherheit",
+		"depots": "Depots",
+		"space": "Space",
+		"account": "Konto löschen"
+	},
+	"guestHint": {
+		"title": "Dafür brauchst du ein Konto",
+		"body": "Als Gast kannst du diese Einstellungen nicht ändern.",
+		"createAccount": "Konto erstellen",
+		"keep": "dein Depot bleibt erhalten."
+	},
+	"edit": {
+		"change": "Ändern",
+		"save": "Speichern",
+		"saveFailed": "Speichern fehlgeschlagen"
+	},
+	"profile": {
+		"guest": "Gast",
+		"noName": "Ohne Namen",
+		"personalData": "Persönliche Daten",
+		"general": "Allgemein",
+		"name": "Name",
+		"email": "E-Mail",
+		"nameDialogTitle": "Name ändern",
+		"nameChanged": "Name geändert",
+		"emailDialogTitle": "E-Mail ändern",
+		"emailDialogDescription": "Wir schicken einen Bestätigungslink an die neue Adresse. Erst danach wird sie übernommen.",
+		"newEmail": "Neue E-Mail-Adresse",
+		"confirmationSent": "Bestätigung gesendet",
+		"confirmationSentDescription": "Öffne den Link in der E-Mail an die neue Adresse.",
+		"pending": "Bestätigung ausstehend für {email}",
+		"resend": "Erneut senden",
+		"resendFailed": "Senden fehlgeschlagen",
+		"resendSent": "E-Mail gesendet",
+		"checkInbox": "Prüfe dein Postfach."
+	},
+	"sound": {
+		"label": "Sounds",
+		"description": "Töne bei Käufen, Verkäufen und Lektionen"
+	},
+	"security": {
+		"title": "Sicherheit",
+		"card": "Anmeldung",
+		"password": "Passwort"
+	},
+	"password": {
+		"dialogTitle": "Passwort ändern",
+		"current": "Aktuelles Passwort",
+		"new": "Neues Passwort",
+		"confirm": "Neues Passwort bestätigen",
+		"submit": "Passwort ändern",
+		"changed": "Passwort geändert",
+		"currentRequired": "Bitte gib dein Passwort ein",
+		"mismatch": "Die Passwörter stimmen nicht überein"
+	},
+	"depots": {
+		"title": "Depots",
+		"yourDepots": "Deine Depots",
+		"active": "Aktiv",
+		"createdMeta": "Erstellt am {date} · {members, plural, one {# Mitglied} other {# Mitglieder}}",
+		"nameLabel": "Depotname",
+		"nameRequired": "Bitte gib einen Namen ein",
+		"nameMax": "Maximal 100 Zeichen",
+		"renameTitle": "Depot umbenennen",
+		"rename": "Umbenennen",
+		"save": "Speichern",
+		"createTitle": "Neues Depot",
+		"createDescription": "Ohne Namen vergeben wir einen zufälligen.",
+		"create": "Erstellen",
+		"leave": "Verlassen",
+		"delete": "Löschen",
+		"leaveFailed": "Verlassen fehlgeschlagen",
+		"deleteFailed": "Löschen fehlgeschlagen",
+		"leaveTitle": "„{name}“ verlassen?",
+		"deleteTitle": "„{name}“ löschen?",
+		"leaveDescription": "Du wirst aus diesem gemeinsamen Depot entfernt. Es bleibt für die anderen Mitglieder bestehen.",
+		"deleteDescription": "Das Depot mit allen Positionen und Transaktionen wird endgültig gelöscht.",
+		"cancel": "Abbrechen",
+		"saveFailed": "Speichern fehlgeschlagen"
+	},
+	"account": {
+		"title": "Konto löschen",
+		"cardTitle": "Konto endgültig löschen",
+		"cardDescription": "Das kann nicht rückgängig gemacht werden.",
+		"soloDepots": "Depots, in denen du allein bist, werden mit allen Positionen und Transaktionen gelöscht.",
+		"progress": "Dein Lernfortschritt wird gelöscht.",
+		"sharedDepots": "Aus gemeinsamen Depots wirst du entfernt; sie bleiben für die anderen Mitglieder bestehen.",
+		"confirmWord": "LÖSCHEN",
+		"guestLabel": "Tippe {word}, um zu bestätigen",
+		"passwordLabel": "Aktuelles Passwort zur Bestätigung",
+		"submit": "Konto endgültig löschen",
+		"failed": "Löschen fehlgeschlagen"
+	},
+	"space": {
+		"title": "Space",
+		"cardTitle": "Dein Space",
+		"cardDescription": "Ein Space ist eine geschlossene Gruppe, z. B. eine Klasse.",
+		"loadFailed": "Dein Space konnte nicht geladen werden.",
+		"public": "Du bist im öffentlichen Bereich. Mit einem Einladungslink deiner Lehrkraft kannst du einem Space beitreten.",
+		"memberOf": "Du bist Mitglied von <b>{name}</b>.",
+		"leave": "Space verlassen",
+		"leaveTitle": "„{name}“ verlassen?",
+		"leaveDescription": "Deine Depots wechseln zurück in den öffentlichen Bereich.",
+		"cancel": "Abbrechen",
+		"confirm": "Verlassen",
+		"leaveFailed": "Austreten fehlgeschlagen",
+		"notSignedIn": "Nicht angemeldet.",
+		"leaveError": "Austreten fehlgeschlagen. Bitte versuche es später erneut."
+	},
+	"actions": {
+		"notSignedIn": "Nicht angemeldet",
+		"invalidName": "Ungültiger Name",
+		"invalidEmail": "Ungültige E-Mail-Adresse",
+		"guestNeedsAccount": "Gäste benötigen zuerst ein Konto",
+		"sameEmail": "Das ist bereits deine E-Mail-Adresse",
+		"emailExists": "Diese E-Mail ist bereits registriert",
+		"passwordTooShort": "Das neue Passwort ist zu kurz",
+		"currentPasswordWrong": "Das aktuelle Passwort ist falsch",
+		"depotNameInvalid": "Bitte gib einen Namen ein (max. 100 Zeichen)",
+		"invalidDepot": "Ungültiges Depot",
+		"depotNameTooLong": "Der Name ist zu lang (max. 100 Zeichen)",
+		"guestOneDepot": "Gäste können nur ein Depot haben",
+		"invalidConfirmation": "Ungültige Bestätigung",
+		"typeWord": "Bitte tippe {word}",
+		"passwordWrong": "Das Passwort ist falsch",
+		"lastAdmin": "Du bist der letzte Plattform-Admin. Ernenne zuerst einen weiteren Admin."
+	}
+}

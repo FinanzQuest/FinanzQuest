@@ -36,7 +36,7 @@ export const optionenGriechen: LessonDef = {
 				<>
 					<p>
 						Bei Fälligkeit mit Aktienkurs <Tex>{tex`S`}</Tex> und Basispreis{" "}
-						<Tex>{tex`K`}</Tex> gilt für den Käufer, abzüglich der Prämie:
+						<Tex>{tex`K`}</Tex> gilt für den Käufer, vor Abzug der Prämie:
 					</p>
 					<Tex
 						block

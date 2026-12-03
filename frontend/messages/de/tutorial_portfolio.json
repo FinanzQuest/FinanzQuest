@@ -1,0 +1,73 @@
+{
+	"wealthPaths": {
+		"start": "Start",
+		"note": "Zwei Jahre: erst +r %, dann -r %. Der Durchschnitt der beiden Renditen ist immer 0 %.",
+		"arithmetic": "Arithmetisch",
+		"finalValue": "Endwert",
+		"geometric": "Geometrisch",
+		"sliderLabel": "Schwankung r = {value}",
+		"sliderAria": "Rendite r in Prozent"
+	},
+	"sqrtTime": {
+		"day": "1 Tag",
+		"week": "1 Woche",
+		"month": "1 Monat",
+		"year": "1 Jahr",
+		"note": "Tägliche Volatilität 1 %, 252 Handelstage pro Jahr. Der Zeitraum wächst um den Faktor 252, die Volatilität nur um √252 ≈ 15,9."
+	},
+	"correlationScatter": {
+		"note": "Jeder Punkt ist ein Zeitraum: links/rechts die Rendite von A, oben/unten die von B (beide in %).",
+		"correlation": "Korrelation ρ",
+		"covariance": "Kovarianz (σ = 10)",
+		"sliderLabel": "Korrelation einstellen",
+		"sliderAria": "Korrelation"
+	},
+	"sharpeBars": {
+		"note": "Risikofreier Zins 2 %. A: 8 % Rendite, 12 % Vol. B: 12 % / 20 %. C: 10 % / 10 %.",
+		"fund": "Fonds {name}",
+		"sharpe": "Sharpe {name}"
+	},
+	"betaLine": {
+		"note": "Steigt der Markt um 1 %, steigt (oder fällt) die Aktie im Mittel um β %. Die Steigung der Linie ist Beta.",
+		"beta": "Beta",
+		"market10": "Markt +10 %",
+		"stockValue": "Aktie {value}",
+		"sliderLabel": "Beta einstellen (gestrichelt: Markt, Beta = 1)",
+		"sliderAria": "Beta"
+	},
+	"frontier": {
+		"note": "Jeder Punkt der Kurve ist eine Mischung aus Aktien (8 % Rendite, 18 % Vol.) und Anleihen (3 % / 5 %). Grün: minimales Risiko, gelb: höchste Sharpe Ratio, Linie: Mischung mit risikofreiem Zins (1 %).",
+		"return": "Rendite",
+		"risk": "Risiko σ",
+		"sharpe": "Sharpe",
+		"summary": "Minimales Risiko bei {min} Aktien, beste Sharpe Ratio bei {best} Aktien.",
+		"correlationLabel": "Korrelation Aktien/Anleihen: {value}",
+		"correlationAria": "Korrelation",
+		"weightLabel": "Aktienanteil: {value}",
+		"weightAria": "Aktienanteil in Prozent"
+	},
+	"securityMarketLine": {
+		"note": "Risikofreier Zins 2 %, erwartete Marktrendite 8 %. Die Gerade ist die Wertpapierlinie (Security Market Line).",
+		"beta": "Beta",
+		"expectedReturn": "Erwartete Rendite",
+		"sliderLabel": "Beta einstellen (grüner Punkt: der Markt, Beta = 1)",
+		"sliderAria": "Beta"
+	},
+	"diversification": {
+		"note": "Jede Aktie hat 30 % Volatilität, paarweise Korrelation 0,3. Mit mehr Aktien verschwindet das unsystematische Risiko, das systematische bleibt (gestrichelt: ca. 16,4 %).",
+		"axis": "Anzahl der Aktien im Portfolio"
+	},
+	"optionPayoff": {
+		"note": "Basispreis 100, Prämie 5 (das kostet die Option). Die Linie zeigt Deinen Gewinn oder Verlust bei Fälligkeit je Aktie.",
+		"priceAtExpiry": "Aktienkurs bei Fälligkeit",
+		"profitLoss": "Gewinn / Verlust"
+	},
+	"deltaCurve": {
+		"note": "Call mit Basispreis 100, 6 Monate Restlaufzeit, 25 % Volatilität (Black-Scholes, nur zur Illustration). Delta ist die Steigung der Kurve am Punkt.",
+		"stockPrice": "Aktienkurs",
+		"optionValue": "Optionswert",
+		"delta": "Delta",
+		"sliderLabel": "Aktienkurs heute (gestrichelt: Wert bei Fälligkeit)",
+		"sliderAria": "Aktienkurs"
+	}
+}

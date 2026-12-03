@@ -1,11 +1,14 @@
-import { numberFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 
 export const GREEN = "#10b981"
 export const RED = "#f43f5e"
 export const BLUE = "#6366f1"
 
-/** Whole euros, e.g. "10.000 €". */
-export const eur = (x: number) => `${numberFormat.format(Math.round(x))} €`
+/** Whole euros in the active locale, e.g. "10.000 €" / "€10,000". */
+export function useEur() {
+	const { currencyFormat } = useFormatters()
+	return (x: number) => currencyFormat.format(Math.round(x))
+}
 
 /** Linear interpolation through [month, value] knots, one value per month. */
 export function interpolate(knots: [number, number][], months: number) {

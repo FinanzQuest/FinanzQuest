@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import {
 	CartesianGrid,
@@ -11,14 +12,15 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts"
+import { useFormatters } from "@/lib/use_formatters"
 import {
 	axisTick,
 	Controls,
 	DiagramFrame,
-	formatK,
 	legendStyle,
 	SliderField,
 	tooltipStyle,
+	useFormatK,
 } from "./shared"
 
 function calcGrowth(startCapital: number, rate: number, years: number) {
@@ -29,10 +31,10 @@ function calcGrowth(startCapital: number, rate: number, years: number) {
 	}))
 }
 
-const label = (v: unknown) =>
-	v === "mitZinseszins" ? "Mit Zinseszins" : "Ohne Zinseszins"
-
 export function Zinseszins() {
+	const t = useTranslations("tutorial_grundlagen.zinseszins")
+	const { currencyFormat, percentFormat } = useFormatters()
+	const formatK = useFormatK()
 	const [startCapital, setStartCapital] = useState(1000)
 	const [rate, setRate] = useState(7)
 	const [years, setYears] = useState(30)
@@ -45,12 +47,12 @@ export function Zinseszins() {
 		<DiagramFrame>
 			<div className="flex flex-wrap items-center justify-between gap-4">
 				<span className="text-sm font-semibold text-foreground">
-					Wachstum über {years} Jahre
+					{t("growthOver", { years })}
 				</span>
 				<div className="flex gap-6">
 					<div className="flex flex-col items-end">
 						<span className="text-xs text-muted-foreground">
-							ohne Zinseszins
+							{t("withoutCompound")}
 						</span>
 						<span className="font-bold text-foreground/60">
 							{formatK(withoutCompound)}
@@ -58,7 +60,7 @@ export function Zinseszins() {
 					</div>
 					<div className="flex flex-col items-end">
 						<span className="text-xs text-muted-foreground">
-							mit Zinseszins
+							{t("withCompound")}
 						</span>
 						<span className="text-xl font-bold text-emerald-500">
 							{formatK(withCompound)}
@@ -78,7 +80,7 @@ export function Zinseszins() {
 						tick={axisTick}
 						tickLine={false}
 						label={{
-							value: "Jahre",
+							value: t("yearsAxis"),
 							position: "insideBottomRight",
 							fill: "var(--muted-foreground)",
 							fontSize: 11,
@@ -88,22 +90,20 @@ export function Zinseszins() {
 					<YAxis
 						tick={axisTick}
 						tickLine={false}
-						tickFormatter={formatK}
+						tickFormatter={v => formatK(v)}
 						width={55}
 					/>
 					<Tooltip
 						contentStyle={tooltipStyle}
-						labelFormatter={v => `Jahr ${v}`}
-						formatter={(v, name) => [
-							`${(v as number).toLocaleString("de-DE")} €`,
-							label(name),
-						]}
+						labelFormatter={v => t("yearTooltip", { year: String(v) })}
+						formatter={(v, name) => [currencyFormat.format(v as number), name]}
 					/>
-					<Legend formatter={label} wrapperStyle={legendStyle} />
+					<Legend wrapperStyle={legendStyle} />
 					<Line
 						isAnimationActive={false}
 						type="monotone"
 						dataKey="ohneZinseszins"
+						name={t("legendWithout")}
 						stroke="var(--muted-foreground)"
 						strokeWidth={2}
 						dot={false}
@@ -113,6 +113,7 @@ export function Zinseszins() {
 						isAnimationActive={false}
 						type="monotone"
 						dataKey="mitZinseszins"
+						name={t("legendWith")}
 						stroke="#10b981"
 						strokeWidth={2.5}
 						dot={false}
@@ -122,8 +123,8 @@ export function Zinseszins() {
 
 			<Controls>
 				<SliderField
-					label="Startkapital"
-					display={`${startCapital.toLocaleString("de-DE")} €`}
+					label={t("startCapital")}
+					display={currencyFormat.format(startCapital)}
 					min={100}
 					max={10000}
 					step={100}
@@ -131,8 +132,8 @@ export function Zinseszins() {
 					onChange={setStartCapital}
 				/>
 				<SliderField
-					label="Rendite"
-					display={`${rate} %`}
+					label={t("return")}
+					display={percentFormat.format(rate / 100)}
 					min={1}
 					max={12}
 					step={0.5}
@@ -140,8 +141,8 @@ export function Zinseszins() {
 					onChange={setRate}
 				/>
 				<SliderField
-					label="Zeitraum"
-					display={`${years} Jahre`}
+					label={t("period")}
+					display={t("yearsValue", { years })}
 					min={5}
 					max={50}
 					step={1}

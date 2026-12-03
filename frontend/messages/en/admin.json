@@ -1,0 +1,306 @@
+{
+	"actions": {
+		"rolesUnverified": "Could not verify the account's roles",
+		"adminOnly": "Admin accounts can only be changed by admins",
+		"invalidUserId": "Invalid user ID",
+		"cannotDeleteSelf": "You can't delete your own account here",
+		"cannotDeleteLastAdmin": "The last platform admin can't be deleted",
+		"invalidInput": "Invalid input",
+		"nameEmpty": "The name can't be empty",
+		"invalidPassword": "Invalid password",
+		"invalidBudgetOrDepot": "Invalid budget or portfolio",
+		"invalidDepot": "Invalid portfolio",
+		"invalidAmountOrDepot": "Invalid amount or portfolio",
+		"invalidDepotName": "Invalid portfolio name (1–40 characters)",
+		"permissionUnverified": "Could not verify permissions"
+	},
+	"errors": {
+		"invalidUserId": "Invalid user ID",
+		"permissionDenied": "Permission denied",
+		"detail": "Error details: {message}"
+	},
+	"forms": {
+		"invalidNumber": "Please enter a valid number",
+		"budgetNegative": "The budget can't be negative",
+		"nameRequired": "Please enter a name",
+		"nameTooLong": "At most {max} characters",
+		"amount": "Amount",
+		"grant": "Grant",
+		"monthlyBudget": "Monthly budget",
+		"save": "Save",
+		"name": "Name",
+		"rename": "Rename",
+		"password": "Password",
+		"changePassword": "Change password",
+		"banDuration": "Ban duration (in days)",
+		"banUser": "Ban user",
+		"email": "Email",
+		"createUser": "Create user"
+	},
+	"newUserDialog": {
+		"trigger": "New user",
+		"title": "New user",
+		"description": "Fill in the fields below to create a new user."
+	},
+	"page": {
+		"userCount": "Users",
+		"students": "Students",
+		"teachers": "Teachers"
+	},
+	"depots": {
+		"page": {
+			"depotsOf": "Portfolios of",
+			"allDepots": "All portfolios"
+		},
+		"table": {
+			"title": "Portfolios",
+			"columns": {
+				"depot": "Portfolio",
+				"cash": "Cash",
+				"cashStart": "Starting capital",
+				"monthlyBudget": "Monthly budget",
+				"positions": "Positions",
+				"transactions": "Transactions",
+				"users": "Users"
+			},
+			"actionsFor": "Actions for {name}",
+			"actions": {
+				"view": "View portfolio",
+				"transactions": "View transactions",
+				"savingsPlan": "View savings plan",
+				"rename": "Rename",
+				"budget": "Change budget",
+				"reward": "Grant reward",
+				"delete": "Delete"
+			},
+			"search": {
+				"placeholder": "Search portfolio or user",
+				"label": "Search portfolios"
+			},
+			"empty": "No portfolios found.",
+			"previousPage": "Previous page",
+			"nextPage": "Next page",
+			"rename": {
+				"title": "Rename portfolio",
+				"description": "New name for {name} (1 to 40 characters).",
+				"success": "Portfolio renamed"
+			},
+			"budget": {
+				"title": "Change budget",
+				"description": "Set the monthly budget of {name}.",
+				"success": "Budget changed"
+			},
+			"reward": {
+				"title": "Grant reward",
+				"description": "Enter the reward amount for {name}.",
+				"success": "Reward granted"
+			},
+			"delete": {
+				"title": "Delete portfolio",
+				"description": "{name} will be permanently deleted.",
+				"cancel": "Cancel",
+				"confirm": "Delete",
+				"success": "{name} was deleted"
+			}
+		}
+	},
+	"users": {
+		"title": "Users",
+		"roles": {
+			"admin": "Administrator",
+			"teacher": "Teacher"
+		},
+		"columns": {
+			"name": "Name",
+			"email": "Email",
+			"created": "Created",
+			"banned": "Banned",
+			"depots": "Portfolios",
+			"positions": "Positions",
+			"transactions": "Transactions",
+			"roles": "Roles"
+		},
+		"banned": "Banned",
+		"days": "{count, plural, one {# day} other {# days}}",
+		"grantedAt": "Granted: {when}",
+		"actionsFor": "Actions for {name}",
+		"actions": {
+			"edit": "Edit",
+			"viewDepots": "View portfolios",
+			"changePassword": "Change password",
+			"unban": "Unban",
+			"ban": "Ban",
+			"revokeAdmin": "Revoke admin rights",
+			"grantAdmin": "Grant admin rights",
+			"delete": "Delete"
+		},
+		"search": {
+			"placeholder": "Search name or email",
+			"label": "Search users"
+		},
+		"create": "Add user",
+		"created": "{name} was created",
+		"empty": "No users found.",
+		"previousPage": "Previous page",
+		"nextPage": "Next page",
+		"edit": {
+			"title": "Edit",
+			"description": "Change the name and email of {name}.",
+			"success": "Changes saved"
+		},
+		"password": {
+			"title": "Change password",
+			"description": "Set a new password for {name}.",
+			"success": "Password changed"
+		},
+		"ban": {
+			"title": "Ban",
+			"description": "Ban {name} from the platform for a set time.",
+			"success": "{name} was banned"
+		},
+		"unban": {
+			"title": "Unban user",
+			"description": "{name} will be able to sign in again.",
+			"cancel": "Cancel",
+			"confirm": "Unban",
+			"success": "{name} was unbanned"
+		},
+		"grantAdmin": {
+			"title": "Grant admin rights",
+			"description": "{name} will get full access to the admin area.",
+			"cancel": "Cancel",
+			"confirm": "Grant",
+			"success": "{name} is now an admin"
+		},
+		"revokeAdmin": {
+			"title": "Revoke admin rights",
+			"description": "{name} will lose access to the admin area.",
+			"cancel": "Cancel",
+			"confirm": "Revoke",
+			"success": "{name} is no longer an admin"
+		},
+		"delete": {
+			"title": "Delete user",
+			"description": "{name} and all associated data will be permanently deleted.",
+			"cancel": "Cancel",
+			"confirm": "Delete",
+			"success": "{name} was deleted"
+		}
+	},
+	"spaces": {
+		"keys": {
+			"status": {
+				"open": "Open",
+				"redeemed": "Redeemed",
+				"revoked": "Revoked",
+				"expired": "Expired"
+			},
+			"linkCopied": "Link copied",
+			"copyFailed": "Copy failed",
+			"revokedToast": "Key revoked",
+			"oldStillActive": "The new link is valid, but the old one is still active: {message}",
+			"reissued": "New key issued",
+			"title": "Keys",
+			"description": "Setup links that can be used once to create a space. The log is kept permanently.",
+			"createLink": "Create link",
+			"search": {
+				"placeholder": "Search note",
+				"label": "Search keys"
+			},
+			"filterStatus": "Filter by status",
+			"allStatuses": "All statuses",
+			"emptyNone": "No keys created yet.",
+			"emptyFiltered": "No keys found.",
+			"reissueConfirm": {
+				"title": "Reissue key?",
+				"description": "The key will be revoked and a new one with the same note and a new expiry date (30 days) will be created.",
+				"confirm": "Reissue"
+			},
+			"revokeConfirm": {
+				"title": "Revoke key?",
+				"description": "The link can no longer be used afterwards.",
+				"confirm": "Revoke"
+			},
+			"cancel": "Cancel",
+			"mintDialog": {
+				"title": "Create setup link",
+				"description": "Anyone with the link can create one space."
+			},
+			"linkAlert": {
+				"title": "Setup link",
+				"body": "This link is only shown now and can't be retrieved again after reloading the page.",
+				"copy": "Copy"
+			},
+			"note": "Note",
+			"notePlaceholder": "e.g. Class 10b, Ms. Example",
+			"validUntilOptional": "Valid until (optional)",
+			"columns": {
+				"note": "Note",
+				"created": "Created",
+				"validUntil": "Valid until",
+				"status": "Status",
+				"redeemedBy": "Redeemed by"
+			},
+			"unknown": "Unknown",
+			"spaceFallback": "Space",
+			"redeemedBy": "{who} on {date}{target}",
+			"actions": {
+				"copy": "Copy",
+				"revoke": "Revoke",
+				"reissue": "Reissue"
+			}
+		},
+		"table": {
+			"title": "All spaces",
+			"search": {
+				"placeholder": "Search name or admin",
+				"label": "Search spaces"
+			},
+			"filterLabel": "Filter spaces",
+			"active": "Active",
+			"trash": "Trash",
+			"emptyTrash": "The trash is empty.",
+			"empty": "No spaces found.",
+			"cancel": "Cancel",
+			"restoreConfirm": {
+				"title": "Restore space?",
+				"description": "{name} will become active again.",
+				"confirm": "Restore"
+			},
+			"archiveConfirm": {
+				"title": "Move to trash?",
+				"description": "{name} will be archived and can be restored from the trash.",
+				"confirm": "Move"
+			},
+			"deleteDialog": {
+				"title": "Delete space permanently?",
+				"description": "{name} and all associated data will be permanently deleted. This can't be undone.",
+				"typeToConfirm": "Type the name to confirm: {name}",
+				"submit": "Delete permanently"
+			},
+			"toast": {
+				"archive": "Moved to trash.",
+				"unarchive": "Space restored.",
+				"delete": "Space permanently deleted."
+			},
+			"columns": {
+				"name": "Name",
+				"members": "Members",
+				"admins": "Admins",
+				"created": "Created",
+				"status": "Status"
+			},
+			"public": "Public",
+			"everyoneWithoutSpace": "everyone without a space",
+			"trashSince": "In trash since {date}",
+			"statusActive": "Active",
+			"actions": {
+				"dashboard": "Dashboard",
+				"settings": "Settings",
+				"archive": "Move to trash",
+				"restore": "Restore",
+				"delete": "Delete permanently"
+			}
+		}
+	}
+}

@@ -19,6 +19,7 @@ import {
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Suspense, useState } from "react"
 import { LegalLinks } from "@/components/legal_links"
 import DepotPicker from "@/components/navbar/desktop/depot_picker"
@@ -73,34 +74,51 @@ interface ItemT {
 }
 
 function useNavTree(data: SidebarData | null): Record<string, Array<ItemT>> {
+	const t = useTranslations("nav.sidebar")
 	const tree: Record<string, Array<ItemT>> = {
-		Depot: [
-			{ title: "Mein Depot", url: "/", icon: Home },
-			{ title: "Transaktionen", url: "/transactions", icon: ArrowLeftRight },
-			{ title: "Sparplan", url: "/savings_plan", icon: PiggyBank },
+		[t("groups.depot")]: [
+			{ title: t("items.myDepot"), url: "/", icon: Home },
+			{
+				title: t("items.transactions"),
+				url: "/transactions",
+				icon: ArrowLeftRight,
+			},
+			{ title: t("items.savingsPlan"), url: "/savings_plan", icon: PiggyBank },
 		],
-		Markt: [{ title: "Wertpapiersuche", url: "/search", icon: ListFilter }],
-		Wissen: [
-			{ title: "Tutorial", url: "/tutorial", icon: Lightbulb },
-			{ title: "Szenarien", url: "/scenarios", icon: History },
+		[t("groups.market")]: [
+			{ title: t("items.securitySearch"), url: "/search", icon: ListFilter },
 		],
-		Wettbewerb: [{ title: "Leaderboard", url: "/leaderboard", icon: Trophy }],
+		[t("groups.knowledge")]: [
+			{ title: t("items.tutorial"), url: "/tutorial", icon: Lightbulb },
+			{ title: t("items.scenarios"), url: "/scenarios", icon: History },
+		],
+		[t("groups.competition")]: [
+			{ title: t("items.leaderboard"), url: "/leaderboard", icon: Trophy },
+		],
 	}
 	const managed = data?.managedSpaces ?? []
 	if (managed.length > 0) {
-		tree.Space = [
+		tree[t("groups.space")] = [
 			{
-				title: managed.length === 1 ? "Mein Space" : "Meine Spaces",
+				title: managed.length === 1 ? t("items.mySpace") : t("items.mySpaces"),
 				url: `/space/${managed[0].id}`,
 				icon: UsersRound,
 			},
 		]
 	}
 	if (data?.isAdmin) {
-		tree.Administration = [
-			{ title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-			{ title: "Spaces", url: "/admin/spaces", icon: Users },
-			{ title: "Szenarien-Editor", url: "/admin/scenarios", icon: FilePen },
+		tree[t("groups.admin")] = [
+			{
+				title: t("items.adminDashboard"),
+				url: "/admin",
+				icon: LayoutDashboard,
+			},
+			{ title: t("items.adminSpaces"), url: "/admin/spaces", icon: Users },
+			{
+				title: t("items.scenarioEditor"),
+				url: "/admin/scenarios",
+				icon: FilePen,
+			},
 		]
 	}
 	return tree
@@ -153,6 +171,7 @@ function DesktopSidebar({
 	tree: Record<string, Array<ItemT>>
 	data: SidebarData | null
 }) {
+	const t = useTranslations("nav.sidebar")
 	const { state } = useSidebar()
 	const collapsed = state === "collapsed"
 
@@ -208,7 +227,7 @@ function DesktopSidebar({
 													>
 														<SearchIcon className="size-4 shrink-0 stroke-muted-foreground" />
 														<span className="text-muted-foreground shrink truncate">
-															Wertpapiersuche...
+															{t("searchPlaceholder")}
 														</span>
 													</Button>
 												</div>
@@ -233,7 +252,7 @@ function DesktopSidebar({
 											<SidebarMenuButton
 												onClick={onClick}
 												variant="outline"
-												tooltip="Suche"
+												tooltip={t("searchTooltip")}
 												className="items-center justify-center"
 												size="default"
 											>
@@ -267,11 +286,15 @@ function DesktopSidebar({
 
 // ── Phones / iPad portrait: slim top bar + bottom tab bar + "Mehr" sheet ─────
 /** Main sections in the bottom tab bar (short labels for ~72px wide tabs). */
-const tabItems: Array<ItemT> = [
-	{ title: "Depot", url: "/", icon: Home },
-	{ title: "Suche", url: "/search", icon: ListFilter },
-	{ title: "Umsätze", url: "/transactions", icon: ArrowLeftRight },
-	{ title: "Sparplan", url: "/savings_plan", icon: PiggyBank },
+const tabItems: Array<{
+	key: "depot" | "search" | "transactions" | "savingsPlan"
+	url: string
+	icon: LucideIcon
+}> = [
+	{ key: "depot", url: "/", icon: Home },
+	{ key: "search", url: "/search", icon: ListFilter },
+	{ key: "transactions", url: "/transactions", icon: ArrowLeftRight },
+	{ key: "savingsPlan", url: "/savings_plan", icon: PiggyBank },
 ]
 
 function isActive(pathname: string, url: string) {
@@ -281,10 +304,11 @@ function isActive(pathname: string, url: string) {
 }
 
 function MobileTopbar() {
+	const t = useTranslations("nav.sidebar")
 	return (
 		<header className="md:hidden shrink-0 w-full border-b bg-sidebar pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 			<div className="flex h-14 items-center gap-3 px-4">
-				<Link href="/" className="shrink-0" aria-label="Mein Depot">
+				<Link href="/" className="shrink-0" aria-label={t("myDepotAria")}>
 					<Image
 						src={logo}
 						className="size-9 rounded-[33%]"
@@ -302,7 +326,7 @@ function MobileTopbar() {
 						>
 							<SearchIcon className="size-4 shrink-0 stroke-muted-foreground" />
 							<span className="truncate text-muted-foreground">
-								Wertpapiersuche...
+								{t("searchPlaceholder")}
 							</span>
 						</Button>
 					)}
@@ -319,6 +343,7 @@ function MobileTabBar({
 	tree: Record<string, Array<ItemT>>
 	data: SidebarData | null
 }) {
+	const t = useTranslations("nav.sidebar")
 	const pathname = usePathname()
 	const [open, setOpen] = useState(false)
 	// everything not in the tab bar lives in the "Mehr" sheet
@@ -334,7 +359,7 @@ function MobileTabBar({
 
 	return (
 		<nav
-			aria-label="Hauptnavigation"
+			aria-label={t("mainNavigation")}
 			className="md:hidden order-last shrink-0 w-full border-t bg-sidebar pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
 		>
 			<ul className="flex flex-row items-stretch gap-1 px-2 py-1">
@@ -356,7 +381,7 @@ function MobileTabBar({
 									className="size-6"
 									strokeWidth={active ? 2.25 : 1.75}
 								/>
-								<span>{item.title}</span>
+								<span>{t(`tabs.${item.key}`)}</span>
 							</Link>
 						</li>
 					)
@@ -379,7 +404,7 @@ function MobileTabBar({
 										className="size-6"
 										strokeWidth={moreActive ? 2.25 : 1.75}
 									/>
-									<span>Mehr</span>
+									<span>{t("tabs.more")}</span>
 								</button>
 							}
 						/>
@@ -388,7 +413,9 @@ function MobileTabBar({
 							className="max-h-[85svh] rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
 						>
 							<SheetHeader className="pb-2">
-								<SheetTitle className="text-lg font-semibold">Mehr</SheetTitle>
+								<SheetTitle className="text-lg font-semibold">
+									{t("moreTitle")}
+								</SheetTitle>
 							</SheetHeader>
 							<div className="min-h-0 flex-1 overflow-y-auto px-3">
 								<nav className="flex flex-col gap-3">

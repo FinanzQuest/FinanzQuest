@@ -1,0 +1,242 @@
+{
+	"types": {
+		"bond": "Anleihe",
+		"commodity": "Rohstoff",
+		"crypto": "Krypto",
+		"fund": "ETF",
+		"stock": "Aktie"
+	},
+	"error": {
+		"title": "Daten konnten nicht geladen werden"
+	},
+	"header": {
+		"currentValue": "Aktueller Wert",
+		"today": "Heute",
+		"sinceOpen": "Seit Eröffnung",
+		"asOf": "Stand: {time}"
+	},
+	"position": {
+		"title": "Deine Position",
+		"titleClosed": "Deine Position (geschlossen)",
+		"quantity": "Anzahl",
+		"avgPrice": "Einstandskurs",
+		"invested": "Investiert",
+		"currentValue": "Aktueller Wert",
+		"unrealized": "Unrealisiert",
+		"realized": "Realisiert",
+		"portfolioShare": "Anteil am Depot",
+		"firstBuy": "Erster Kauf",
+		"transactionCount": "{count, plural, one {# Transaktion} other {# Transaktionen}}",
+		"transactions": "Transaktionen",
+		"showAll": "Alle anzeigen",
+		"inPortfolio": "{count} Transaktionen in diesem Depot",
+		"buy": "Kauf",
+		"sell": "Verkauf",
+		"buyInitial": "K",
+		"sellInitial": "V"
+	},
+	"chart": {
+		"trades": "Käufe/Verkäufe",
+		"overlays": {
+			"ma100": "100-Tage-Linie",
+			"ma200": "200-Tage-Linie",
+			"sp500": "S&P 500",
+			"world": "MSCI World",
+			"em": "Schwellenländer",
+			"allworld": "FTSE All-World"
+		},
+		"picker": {
+			"compare": "Vergleich",
+			"movingAverages": "Gleitende Durchschnitte",
+			"compareWithMarket": "Mit dem Markt vergleichen",
+			"benchmarksUnavailable": "Ab 7 Tagen verfügbar (nicht für 1T und 5T)"
+		}
+	},
+	"countries": {
+		"other": "Sonstige"
+	},
+	"sectors": {
+		"informationTechnology": "IT",
+		"technology": "Technologie",
+		"financials": "Finanzen",
+		"healthCare": "Gesundheit",
+		"consumerDiscretionary": "Zyklischer Konsum",
+		"consumerStaples": "Basiskonsum",
+		"industrials": "Industrie",
+		"communication": "Kommunikation",
+		"telecommunications": "Telekommunikation",
+		"energy": "Energie",
+		"materials": "Rohstoffe",
+		"utilities": "Versorger",
+		"realEstate": "Immobilien",
+		"treasury": "Staatsanleihen",
+		"cashDerivatives": "Cash / Derivate"
+	},
+	"details": {
+		"loadError": "Weitere Informationen konnten nicht geladen werden.",
+		"sections": {
+			"aboutEtf": "Über den ETF",
+			"aboutCompany": "Über das Unternehmen",
+			"topHoldings": "Größte Positionen",
+			"countries": "Länder",
+			"worldMap": "Weltkarte"
+		},
+		"shareLabels": {
+			"holdings": "Größte Positionen",
+			"countries": "Länderanteile"
+		},
+		"explanation": "Erklärung: {label}",
+		"source": {
+			"provider": "Quelle: {name}",
+			"company": "Unternehmensdaten: Yahoo Finance",
+			"asOf": "Stand {date}",
+			"returnsNote": "Renditen aus den Kursen dieses Börsenplatzes"
+		},
+		"providers": {
+			"ishares": "iShares (Bestandsliste)",
+			"vanguard": "Vanguard",
+			"yahoo": "Yahoo Finance"
+		},
+		"distribution": {
+			"accumulating": "Thesaurierend",
+			"distributing": "Ausschüttend"
+		},
+		"replication": {
+			"full": "Physisch (vollständig)",
+			"sampling": "Physisch (optimiert)",
+			"physical": "Physisch",
+			"synthetic": "Synthetisch"
+		},
+		"map": {
+			"aria": "Weltkarte der Länderanteile",
+			"smallCountries": "Kleine Länder stehen nur in der Liste."
+		},
+		"facts": {
+			"cagr5y": {
+				"label": "Ø Rendite p. a. (5 J.)",
+				"hint": "Durchschnittlicher Wertzuwachs pro Jahr über die letzten 5 Jahre (mit Zinseszins), berechnet aus den Kursen."
+			},
+			"cagr3y": {
+				"label": "Ø Rendite p. a. (3 J.)",
+				"hint": "Durchschnittlicher Wertzuwachs pro Jahr über die letzten 3 Jahre."
+			},
+			"return1y": {
+				"label": "Rendite 1 Jahr",
+				"hint": "Kursveränderung in den letzten 12 Monaten."
+			},
+			"volatility": {
+				"label": "Volatilität (1 J.)",
+				"hint": "Wie stark der Kurs schwankt, aufs Jahr gerechnet. Höher heißt riskanter."
+			},
+			"maxDrawdown": {
+				"label": "Max. Verlust (5 J.)",
+				"hint": "Größter Rückgang von einem Höchststand bis zum Tiefpunkt in den letzten 5 Jahren."
+			},
+			"range52w": {
+				"label": "52-Wochen-Spanne",
+				"hint": "Niedrigster und höchster Kurs im letzten Jahr."
+			},
+			"ter": {
+				"label": "Kosten (TER)",
+				"hint": "Laufende Kosten pro Jahr in Prozent des angelegten Geldes. Sie werden automatisch vom Fondsvermögen abgezogen."
+			},
+			"fundSize": {
+				"label": "Fondsgröße",
+				"hint": "Wie viel Geld insgesamt im Fonds steckt. Große Fonds sind meist günstig und werden selten geschlossen."
+			},
+			"issuer": {
+				"label": "Anbieter"
+			},
+			"holdingsCount": {
+				"label": "Positionen",
+				"hint": "Anzahl der Wertpapiere im Fonds. Je mehr, desto breiter ist das Geld gestreut."
+			},
+			"index": {
+				"label": "Index",
+				"hint": "Die Liste von Unternehmen, die der ETF nachbildet."
+			},
+			"distribution": {
+				"label": "Ertragsverwendung"
+			},
+			"distributionHintDistributing": {
+				"hint": "Dividenden werden regelmäßig ausgezahlt."
+			},
+			"distributionHintAccumulating": {
+				"hint": "Dividenden werden automatisch wieder angelegt."
+			},
+			"replication": {
+				"label": "Replikation",
+				"hint": "Physisch: der ETF kauft die Aktien wirklich (optimiert: eine repräsentative Auswahl). Synthetisch: er bildet den Index über Tauschgeschäfte nach."
+			},
+			"inception": {
+				"label": "Aufgelegt"
+			},
+			"domicile": {
+				"label": "Fondsdomizil",
+				"hint": "Land, in dem der Fonds rechtlich sitzt. Wichtig für die Steuern."
+			},
+			"isin": {
+				"label": "ISIN"
+			},
+			"sector": {
+				"label": "Sektor"
+			},
+			"industry": {
+				"label": "Branche"
+			},
+			"country": {
+				"label": "Land"
+			},
+			"employees": {
+				"label": "Mitarbeitende"
+			},
+			"website": {
+				"label": "Website"
+			},
+			"marketCap": {
+				"label": "Börsenwert",
+				"hint": "Wert des ganzen Unternehmens an der Börse: Kurs × Anzahl der Aktien."
+			},
+			"pe": {
+				"label": "KGV",
+				"hint": "Kurs-Gewinn-Verhältnis: Aktienkurs geteilt durch den Gewinn je Aktie. Sagt, wie viele Jahresgewinne der Preis kostet."
+			},
+			"pb": {
+				"label": "KBV",
+				"hint": "Kurs-Buchwert-Verhältnis: Preis im Vergleich zum Eigenkapital in der Bilanz."
+			},
+			"dividendYield": {
+				"label": "Dividendenrendite",
+				"hint": "Jährliche Dividende im Verhältnis zum Aktienkurs."
+			},
+			"payoutRatio": {
+				"label": "Ausschüttungsquote",
+				"hint": "Anteil des Gewinns, der als Dividende ausgezahlt wird."
+			},
+			"revenue": {
+				"label": "Umsatz (12 Monate)",
+				"hint": "Einnahmen aus dem Verkauf von Produkten und Dienstleistungen."
+			},
+			"profitMargin": {
+				"label": "Gewinnmarge",
+				"hint": "Wie viel vom Umsatz als Gewinn übrig bleibt."
+			},
+			"revenueGrowth": {
+				"label": "Umsatzwachstum",
+				"hint": "Veränderung des Umsatzes gegenüber dem gleichen Quartal im Vorjahr."
+			},
+			"beta": {
+				"label": "Beta",
+				"hint": "Wie stark die Aktie im Vergleich zum Gesamtmarkt schwankt. 1 heißt: so stark wie der Markt."
+			}
+		}
+	},
+	"typeGroups": {
+		"stock": "Aktien",
+		"fund": "ETFs",
+		"bond": "Anleihen",
+		"crypto": "Krypto",
+		"commodity": "Rohstoffe",
+		"other": "Andere"
+	}
+}

@@ -7,173 +7,137 @@ const LESSON_REWARD = 100
 const CHECKPOINT_REWARD = 500
 const CHECKPOINT_MIN_SCORE = 0.7
 
-type LessonSeed = readonly [slug: string, title: string]
-
 interface PathSeed extends Omit<PathDef, "lessonIds"> {
-	lessons: LessonSeed[]
+	/** slugs; titles live in messages (tutorial.lessons.<pathId>.<slug>) */
+	lessons: string[]
 }
 
 const seeds: PathSeed[] = [
 	{
 		id: "grundlagen",
-		title: "Grundlagen",
-		description: "Warum Vorsorge, Zinseszins und der Weg zum ersten ETF.",
 		icon: "sprout",
 		asset: { kind: "fund", tier: "base" },
 		requires: [],
 		status: "available",
 		lessons: [
-			["warum-vorsorgen", "Warum vorsorgen?"],
-			["rendite-zinseszins", "Rendite & Zinseszins"],
-			["risiko-streuung", "Risiko & Streuung"],
-			["etf-sparplan", "ETFs & Sparplan"],
-			["checkpoint", "Checkpoint Grundlagen"],
+			"warum-vorsorgen",
+			"rendite-zinseszins",
+			"risiko-streuung",
+			"etf-sparplan",
+			"checkpoint",
 		],
 	},
 	{
 		id: "aktien",
-		title: "Aktien",
 		asset: { kind: "stock", tier: "base" },
-		description: "Unternehmen bewerten und Kennzahlen richtig lesen.",
 		icon: "trending-up",
 		requires: ["grundlagen"],
 		status: "available",
 		lessons: [
-			["unternehmen-bewerten", "Unternehmen bewerten"],
-			["kgv-kbv-dividende", "KGV, KBV & Dividende"],
-			["risiko-kennzahlen", "Risikokennzahlen"],
-			["charts-lesen", "Charts lesen"],
-			["checkpoint", "Checkpoint Aktien"],
+			"unternehmen-bewerten",
+			"kgv-kbv-dividende",
+			"risiko-kennzahlen",
+			"charts-lesen",
+			"checkpoint",
 		],
 	},
 	{
 		id: "etfs",
-		title: "ETFs",
 		asset: { kind: "fund", tier: "advanced" },
-		description: "Indizes, Länder, Sektoren und Kosten im Vergleich.",
 		icon: "pie-chart",
 		requires: ["grundlagen"],
 		status: "available",
 		lessons: [
-			["index-bauen", "Einen Index bauen"],
-			["indizes-vergleich", "Indizes im Vergleich"],
-			["laender-sektoren", "Länder & Sektoren"],
-			["kosten-varianten", "Kosten & Varianten"],
-			["checkpoint", "Checkpoint ETFs"],
+			"index-bauen",
+			"indizes-vergleich",
+			"laender-sektoren",
+			"kosten-varianten",
+			"checkpoint",
 		],
 	},
 	{
 		id: "psychologie",
-		title: "Psychologie",
-		description: "Kopf behalten bei Crashs, Timing und Rebalancing.",
 		icon: "brain",
 		requires: ["grundlagen"],
 		status: "available",
 		lessons: [
-			["crashs", "Crashs verstehen"],
-			["panik-simulation", "Panik-Simulation"],
-			["time-in-market", "Time in the Market"],
-			["einmal-vs-sparplan", "Einmalanlage vs. Sparplan"],
-			["rebalancing", "Rebalancing"],
-			["checkpoint", "Checkpoint Psychologie"],
+			"crashs",
+			"panik-simulation",
+			"time-in-market",
+			"einmal-vs-sparplan",
+			"rebalancing",
+			"checkpoint",
 		],
 	},
 	{
 		id: "anleihen",
-		title: "Anleihen",
 		asset: { kind: "bond", tier: "base" },
-		description: "Kupon, Zinsen, Bonität und der Risikopuffer im Depot.",
 		icon: "landmark",
 		requires: ["aktien"],
 		status: "available",
 		lessons: [
-			["wie-anleihen-funktionieren", "Wie Anleihen funktionieren"],
-			["zinsen-und-kurse", "Zinsen & Kurse"],
-			["bonitaet", "Bonität"],
-			["anleihen-im-portfolio", "Anleihen im Portfolio"],
-			["checkpoint", "Checkpoint Anleihen"],
+			"wie-anleihen-funktionieren",
+			"zinsen-und-kurse",
+			"bonitaet",
+			"anleihen-im-portfolio",
+			"checkpoint",
 		],
 	},
 	{
 		id: "portfolio",
-		title: "Portfoliotheorie",
 		asset: { kind: "stock", tier: "advanced" },
-		description: "Die Mathematik hinter Rendite, Risiko und Diversifikation.",
 		icon: "sigma",
 		requires: ["aktien", "anleihen"],
 		status: "available",
 		lessons: [
-			["rendite-volatilitaet-mathe", "Rendite & Volatilität"],
-			["kovarianz-korrelation", "Kovarianz & Korrelation"],
-			["sharpe-alpha-beta", "Sharpe, Alpha & Beta"],
-			["efficient-frontier", "Efficient Frontier"],
-			["capm", "CAPM"],
-			["optionen-griechen", "Optionen & Griechen"],
-			["checkpoint", "Checkpoint Portfolio"],
+			"rendite-volatilitaet-mathe",
+			"kovarianz-korrelation",
+			"sharpe-alpha-beta",
+			"efficient-frontier",
+			"capm",
+			"optionen-griechen",
+			"checkpoint",
 		],
 	},
 	{
 		id: "krypto",
-		title: "Kryptowährungen",
-		description: "Bitcoin & Co.: Grundlagen, Schwankungen und Risiken.",
 		icon: "bitcoin",
 		asset: { kind: "crypto", tier: "base" },
 		requires: ["aktien"],
 		status: "available",
-		lessons: [
-			["was-ist-krypto", "Was sind Kryptowährungen?"],
-			["schwankungen", "Extreme Schwankungen"],
-			["risiken-fallen", "Risiken & Fallen"],
-			["checkpoint", "Checkpoint Krypto"],
-		],
+		lessons: ["was-ist-krypto", "schwankungen", "risiken-fallen", "checkpoint"],
 	},
 	{
 		id: "krypto-vertiefung",
-		title: "Krypto vertieft",
-		description: "Optional: Blockchain-Technik und Krypto im Portfolio.",
 		icon: "bitcoin",
 		asset: { kind: "crypto", tier: "advanced" },
 		requires: ["krypto"],
 		status: "available",
-		lessons: [
-			["krypto-im-portfolio", "Krypto im Portfolio"],
-			["blockchain-technik", "Blockchain-Technik"],
-			["checkpoint", "Checkpoint Krypto vertieft"],
-		],
+		lessons: ["krypto-im-portfolio", "blockchain-technik", "checkpoint"],
 	},
 	{
 		id: "rohstoffe",
-		title: "Rohstoffe",
-		description: "Gold, Öl und Co.: Grundlagen und was Preise bewegt.",
 		icon: "gem",
 		asset: { kind: "commodity", tier: "base" },
 		requires: ["aktien"],
 		status: "available",
 		lessons: [
-			["was-sind-rohstoffe", "Was sind Rohstoffe?"],
-			["gold-safe-haven", "Gold & Safe Haven"],
-			["angebot-nachfrage", "Angebot, Nachfrage & Preise"],
-			["checkpoint", "Checkpoint Rohstoffe"],
+			"was-sind-rohstoffe",
+			"gold-safe-haven",
+			"angebot-nachfrage",
+			"checkpoint",
 		],
 	},
 	{
 		id: "rohstoffe-vertiefung",
-		title: "Rohstoffe vertieft",
-		description: "Optional: Futures, Rollkosten und Rohstoffe im Portfolio.",
 		icon: "gem",
 		asset: { kind: "commodity", tier: "advanced" },
 		requires: ["rohstoffe"],
 		status: "available",
-		lessons: [
-			["rohstoffe-im-portfolio", "Rohstoffe im Portfolio"],
-			["futures-contango", "Futures & Contango"],
-			["checkpoint", "Checkpoint Rohstoffe vertieft"],
-		],
+		lessons: ["rohstoffe-im-portfolio", "futures-contango", "checkpoint"],
 	},
 	{
 		id: "steuern",
-		title: "Vorsorge & Steuern",
-		description: "Steuern und Vorsorge in Deutschland.",
 		icon: "receipt",
 		requires: ["grundlagen"],
 		status: "soon",
@@ -181,8 +145,6 @@ const seeds: PathSeed[] = [
 	},
 	{
 		id: "spekulation",
-		title: "Spekulation & Fallen",
-		description: "Hebel, Hypes und typische Anlegerfallen.",
 		icon: "dices",
 		requires: ["grundlagen"],
 		status: "soon",
@@ -192,17 +154,16 @@ const seeds: PathSeed[] = [
 
 export const paths: PathDef[] = seeds.map(({ lessons, ...p }) => ({
 	...p,
-	lessonIds: lessons.map(([slug]) => `${p.id}.${slug}`),
+	lessonIds: lessons.map(slug => `${p.id}.${slug}`),
 }))
 
 export const lessonMetas: LessonMeta[] = seeds.flatMap(p =>
-	p.lessons.map(([slug, title]) => {
+	p.lessons.map(slug => {
 		const checkpoint = slug === "checkpoint"
 		return {
 			id: `${p.id}.${slug}`,
 			pathId: p.id,
 			slug,
-			title,
 			xp: checkpoint ? CHECKPOINT_XP : LESSON_XP,
 			virtualCashReward: checkpoint ? CHECKPOINT_REWARD : LESSON_REWARD,
 			minScore: checkpoint ? CHECKPOINT_MIN_SCORE : 0,
@@ -220,3 +181,14 @@ export const getLessonMeta = (id: string): LessonMeta | undefined =>
 	lessonById.get(id)
 export const pathLessons = (id: PathId): LessonMeta[] =>
 	(pathById.get(id)?.lessonIds ?? []).flatMap(l => lessonById.get(l) ?? [])
+
+/** Translator accepting any key (dynamic catalog keys can't be statically typed). */
+type Translate = (key: never) => string
+
+export const pathTitle = (t: Translate, pathId: string) =>
+	t(`paths.${pathId}.title` as never)
+export const pathDescription = (t: Translate, pathId: string) =>
+	t(`paths.${pathId}.description` as never)
+/** `lessonId` is `<pathId>.<slug>`; keys are nested because ids contain a dot. */
+export const lessonTitle = (t: Translate, lessonId: string) =>
+	t(`lessons.${lessonId}.title` as never)

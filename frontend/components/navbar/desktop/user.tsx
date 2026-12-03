@@ -1,6 +1,7 @@
 "use client"
 import { LogOut, Settings, UserIcon } from "lucide-react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { logout } from "@/app/(auth)/actions"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"
@@ -27,8 +28,9 @@ export default function User({
 	/** name of the user's (non-public) space */
 	spaceName?: string | null
 }) {
+	const t = useTranslations("nav.user")
 	const [confirmOpen, setConfirmOpen] = useState(false)
-	const userData = isGuest ? { name: "Gast", email: null } : user
+	const userData = isGuest ? { name: t("guestName"), email: null } : user
 	const trigger = collapsed ? (
 		<DropdownMenuTrigger className="aspect-square rounded-lg flex flex-row outline-none text-sm border-input gap-1 items-center overflow-hidden">
 			<UserIcon className="size-6 mx-auto my-auto" />
@@ -62,14 +64,14 @@ export default function User({
 						<DropdownMenuSeparator />
 						<DropdownMenuItem render={<Link href="/settings" />}>
 							<Settings />
-							Einstellungen
+							{t("settings")}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							variant="destructive"
 							onClick={() => (isGuest ? setConfirmOpen(true) : logout())}
 						>
 							<LogOut />
-							Logout
+							{t("logout")}
 						</DropdownMenuItem>
 					</DropdownMenuGroup>
 				</DropdownMenuContent>
@@ -77,11 +79,11 @@ export default function User({
 			<SimpleAlertDialog
 				open={confirmOpen}
 				onOpenChange={setConfirmOpen}
-				title="Als Gast abmelden?"
-				description="Dein Gast-Depot geht verloren, wenn du dich abmeldest. Erstelle zuerst ein Konto, um es zu behalten."
-				confirm="Abmelden"
+				title={t("guestDialog.title")}
+				description={t("guestDialog.description")}
+				confirm={t("guestDialog.confirm")}
 				destructive
-				cancel="Abbrechen"
+				cancel={t("guestDialog.cancel")}
 				onConfirm={() => {
 					// close first: Cache Components keeps the layout's client state
 					// across navigations, so an open dialog reappears after next login

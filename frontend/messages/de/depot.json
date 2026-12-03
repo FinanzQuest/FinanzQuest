@@ -1,0 +1,31 @@
+{
+	"home": {
+		"valueLabel": "Depotwert · {name}",
+		"asOf": "Stand: {time}",
+		"today": "Heute",
+		"month": "Monat",
+		"year": "Jahr",
+		"cash": "Cash",
+		"notFound": "Depot nicht gefunden"
+	},
+	"chart": {
+		"intervals": {
+			"1d": "1T",
+			"5d": "5T",
+			"1m": "1M",
+			"1y": "1J"
+		}
+	},
+	"pie": {
+		"marketValue": "Marktwert",
+		"unknown": "Unbekannt"
+	},
+	"positions": {
+		"columns": {
+			"security": "Wertpapier",
+			"value": "Wert",
+			"profitLoss": "Gewinn / Verlust",
+			"price": "Kurs"
+		}
+	}
+}

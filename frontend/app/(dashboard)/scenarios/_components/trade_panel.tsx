@@ -1,26 +1,17 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
-import {
-	floorTo,
-	formatDecimalInput,
-	parseDecimalInput,
-	sharesFormat,
-} from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
+import { floorTo } from "@/lib/util"
 import type { ScenarioRunState } from "../_lib/scenario_types"
 import { tradeScenario } from "../actions"
 
 const PERCENTS = [25, 50, 75, 100]
-
-function parseAmount(text: string): number | null {
-	const n = parseDecimalInput(text)
-	return Number.isFinite(n) && n > 0 ? n : null
-}
 
 export function TradePanel({
 	run,
@@ -29,6 +20,17 @@ export function TradePanel({
 	run: ScenarioRunState
 	onTraded: () => void
 }) {
+	const t = useTranslations("scenarios.trade")
+	const {
+		currencyFormatFixedLength,
+		formatDecimalInput,
+		parseDecimalInput,
+		sharesFormat,
+	} = useFormatters()
+	const parseAmount = (text: string): number | null => {
+		const n = parseDecimalInput(text)
+		return Number.isFinite(n) && n > 0 ? n : null
+	}
 	const [side, setSide] = useState<"buy" | "sell">("buy")
 	const [text, setText] = useState("")
 	// "all" sends NULL so rounding never leaves dust behind
@@ -75,17 +77,17 @@ export function TradePanel({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Handeln (virtuell)</CardTitle>
+				<CardTitle>{t("title")}</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				<dl className="grid grid-cols-3 gap-2 text-sm">
 					<Stat
-						label="Guthaben"
+						label={t("cash")}
 						value={currencyFormatFixedLength.format(cash)}
 					/>
-					<Stat label="Anteile" value={sharesFormat.format(units)} />
+					<Stat label={t("shares")} value={sharesFormat.format(units)} />
 					<Stat
-						label="Wert"
+						label={t("value")}
 						value={currencyFormatFixedLength.format(units * close)}
 					/>
 				</dl>
@@ -99,20 +101,22 @@ export function TradePanel({
 					}}
 				>
 					<TabsList className="w-full">
-						<TabsTrigger value="buy">Kaufen</TabsTrigger>
-						<TabsTrigger value="sell">Verkaufen</TabsTrigger>
+						<TabsTrigger value="buy">{t("buy")}</TabsTrigger>
+						<TabsTrigger value="sell">{t("sell")}</TabsTrigger>
 					</TabsList>
 				</Tabs>
 				<div className="flex flex-col gap-2">
 					<label htmlFor="trade-amount" className="text-sm font-medium">
-						{side === "buy" ? "Betrag in €" : "Anteile"}
+						{side === "buy" ? t("amountEur") : t("amountShares")}
 					</label>
 					<Input
 						id="trade-amount"
 						inputMode="decimal"
 						autoComplete="off"
 						value={text}
-						placeholder={side === "buy" ? "z. B. 500" : "z. B. 1,5"}
+						placeholder={
+							side === "buy" ? t("placeholderBuy") : t("placeholderSell")
+						}
 						onChange={e => {
 							setText(e.target.value)
 							setAll(false)
@@ -139,7 +143,7 @@ export function TradePanel({
 					disabled={pending || atEnd || (!all && amount === null)}
 					variant={side === "buy" ? "default" : "destructive"}
 				>
-					{side === "buy" ? "Kaufen" : "Verkaufen"}
+					{side === "buy" ? t("buy") : t("sell")}
 				</Button>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
@@ -147,8 +151,7 @@ export function TradePanel({
 					</p>
 				)}
 				<p className="text-xs text-muted-foreground">
-					Ausführung zum Schlusskurs des aktuellen Tages (
-					{currencyFormatFixedLength.format(close)}). Teilanteile sind erlaubt.
+					{t("execution", { price: currencyFormatFixedLength.format(close) })}
 				</p>
 			</CardContent>
 		</Card>

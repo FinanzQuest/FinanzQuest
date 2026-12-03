@@ -1,7 +1,8 @@
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import React from "react"
 import { toast } from "sonner"
-import { tutorialGateMessage } from "@/lib/asset_tutorial"
+import { tutorialGateMessageT } from "@/lib/asset_tutorial"
 import { Button } from "../ui/button"
 import {
 	Dialog,
@@ -69,6 +70,8 @@ export default function PrimitiveDialog({
 	triggerSize,
 	triggerClassName,
 }: props) {
+	const t = useTranslations("trade.dialog")
+	const tTutorial = useTranslations("tutorial")
 	const router = useRouter()
 	const [isOpen, setOpen] = React.useState(false)
 	const handleSubmit = async ({ worth, shares }: onSubmitValues) => {
@@ -81,17 +84,17 @@ export default function PrimitiveDialog({
 		)
 
 		if (error) {
-			const gate = tutorialGateMessage(error)
-			toast.error(gate ? "Kurs erforderlich" : "Failed Transaction", {
+			const gate = tutorialGateMessageT(error, tTutorial)
+			toast.error(gate ? t("gateTitle") : t("failed"), {
 				description: gate ?? error?.message,
 				action: gate
-					? { label: "Zum Tutorial", onClick: () => router.push("/tutorial") }
+					? { label: t("gateAction"), onClick: () => router.push("/tutorial") }
 					: undefined,
 			})
 			return
 		}
 
-		toast("Successfull Transaction", {
+		toast(t("succeeded"), {
 			description: success?.message,
 		})
 		setOpen(false)

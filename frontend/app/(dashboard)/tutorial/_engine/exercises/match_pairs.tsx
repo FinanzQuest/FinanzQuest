@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 import type { MatchExercise } from "../types"
@@ -32,6 +33,7 @@ interface Props {
 }
 
 export function MatchPairs({ exercise, value, onChange, locked }: Props) {
+	const t = useTranslations("tutorial.exercises")
 	const [selectedLeft, setSelectedLeft] = useState<number | null>(null)
 	const rightOrder = shuffledIndices(exercise.pairs.length, exercise.question)
 	const leftOfRight = (r: number) =>
@@ -68,9 +70,7 @@ export function MatchPairs({ exercise, value, onChange, locked }: Props) {
 	return (
 		<div className="flex flex-col gap-4">
 			<h2 className="text-xl font-bold leading-snug">{exercise.question}</h2>
-			<p className="text-sm text-muted-foreground">
-				Tippe links einen Begriff an und dann rechts den passenden Partner.
-			</p>
+			<p className="text-sm text-muted-foreground">{t("matchHint")}</p>
 			<div className="grid grid-cols-2 gap-3">
 				<div className="flex flex-col gap-2">
 					{exercise.pairs.map((p, l) => {

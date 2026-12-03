@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache"
 import Link from "next/link"
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { PageShell } from "@/components/page_shell"
 import { ResultRow } from "@/components/search/result_row"
@@ -15,7 +16,10 @@ import { createPublicClient } from "@/utils/supabase/public"
 import { SearchFilters } from "./filters"
 import { ResultsSkeleton } from "./loading"
 
-export const metadata = { title: "Wertpapiersuche · FinanzQuest" }
+export async function generateMetadata() {
+	const t = await getTranslations("trade.search")
+	return { title: t("metaTitle") }
+}
 
 /** Filter options change when the updater adds data: cached for hours. */
 async function getFacets() {
@@ -45,11 +49,12 @@ export default async function Page(props: {
 	searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
 	const filter = parseSearchParams(await props.searchParams)
+	const t = await getTranslations("trade.search")
 	const { facets } = await getFacets()
 	const query = toQueryString(filter)
 	return (
 		<PageShell className="gap-6">
-			<h1 className="text-2xl font-bold tracking-tight">Wertpapiersuche</h1>
+			<h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
 			<SearchFilters filter={filter} facets={facets} />
 			<Suspense key={query} fallback={<ResultsSkeleton />}>
 				<Results filter={filter} query={query} />
@@ -65,19 +70,19 @@ async function Results({
 	filter: SearchFilter
 	query: string
 }) {
+	const t = await getTranslations("trade.search")
 	const { hits, total, error } = await getResults(query)
 	if (error) {
 		return (
 			<p className="text-sm text-muted-foreground">
-				Die Suche ist gerade nicht verfügbar ({error}).
+				{t("unavailable", { error })}
 			</p>
 		)
 	}
 	if (hits.length === 0) {
 		return (
 			<p className="text-sm text-muted-foreground py-10 text-center">
-				Keine Wertpapiere gefunden. Versuche einen anderen Suchbegriff oder
-				entferne Filter.
+				{t("empty")}
 			</p>
 		)
 	}
@@ -88,9 +93,9 @@ async function Results({
 		return qs ? `/search?${qs}` : "/search"
 	}
 	return (
-		<section className="flex flex-col gap-3" aria-label="Suchergebnisse">
+		<section className="flex flex-col gap-3" aria-label={t("resultsLabel")}>
 			<p className="text-sm text-muted-foreground tabular-nums">
-				{from}–{to} von {total} Wertpapieren
+				{t("range", { from, to, total })}
 			</p>
 			<ul className="flex flex-col rounded-2xl border divide-y divide-border/60 overflow-hidden">
 				{hits.map(hit => (
@@ -102,7 +107,7 @@ async function Results({
 			{total > PAGE_SIZE && (
 				<nav
 					className="flex flex-row justify-between items-center"
-					aria-label="Seiten"
+					aria-label={t("pagination")}
 				>
 					<Button
 						variant="outline"
@@ -115,10 +120,13 @@ async function Results({
 							) : undefined
 						}
 					>
-						Zurück
+						{t("previous")}
 					</Button>
 					<span className="text-sm text-muted-foreground tabular-nums">
-						Seite {filter.page} von {Math.ceil(total / PAGE_SIZE)}
+						{t("page", {
+							page: filter.page,
+							pages: Math.ceil(total / PAGE_SIZE),
+						})}
 					</span>
 					<Button
 						variant="outline"
@@ -129,7 +137,7 @@ async function Results({
 							to < total ? <Link href={pageHref(filter.page + 1)} /> : undefined
 						}
 					>
-						Weiter
+						{t("next")}
 					</Button>
 				</nav>
 			)}

@@ -1,35 +1,14 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { sellStock } from "@/database/stock_transactions"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { playSound } from "@/lib/sounds"
-import { sharesFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import PrimitiveDialog, {
 	type TDepot,
 	type TStock,
 	type TTransactionHandler,
 } from "./primitive_dialog"
-
-const handleStockSale: TTransactionHandler = async (
-	stock,
-	worth,
-	commission,
-	depot,
-	shares
-) => {
-	const { error } = await sellStock(stock.id, depot.id, worth)
-	if (error) {
-		return { error: error, success: null }
-	}
-
-	playSound("sell")
-	return {
-		error: null,
-		success: {
-			message: `${sharesFormat.format(shares)} × ${stock.name} für ${currencyFormatFixedLength.format(worth - commission)} verkauft`,
-		},
-	}
-}
 
 export default function SellStockDialog(props: {
 	stock: TStock
@@ -41,15 +20,41 @@ export default function SellStockDialog(props: {
 	triggerSize?: "xs" | "sm" | "default" | "lg"
 	triggerClassName?: string
 }) {
+	const t = useTranslations("trade.dialog.sell")
+	const { currencyFormatFixedLength, sharesFormat } = useFormatters()
+	const handleTransaction: TTransactionHandler = async (
+		stock,
+		worth,
+		commission,
+		depot,
+		shares
+	) => {
+		const { error } = await sellStock(stock.id, depot.id, worth)
+		if (error) {
+			return { error: error, success: null }
+		}
+
+		playSound("sell")
+		return {
+			error: null,
+			success: {
+				message: t("success", {
+					shares: sharesFormat.format(shares),
+					name: stock.name,
+					amount: currencyFormatFixedLength.format(worth - commission),
+				}),
+			},
+		}
+	}
 	return (
 		<PrimitiveDialog
-			title="Verkaufen"
-			action="Verkaufen"
+			title={t("title")}
+			action={t("action")}
 			reload
 			side="sell"
 			triggerVariant="outline"
 			{...props}
-			handleTransaction={handleStockSale}
+			handleTransaction={handleTransaction}
 		/>
 	)
 }

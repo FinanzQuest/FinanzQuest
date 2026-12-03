@@ -1,12 +1,15 @@
 import "server-only"
 import { geoEqualEarth, geoPath } from "d3-geo"
 import type { Feature, Geometry } from "geojson"
+import { useLocale, useTranslations } from "next-intl"
 import { feature } from "topojson-client"
 import type { GeometryCollection, Topology } from "topojson-specification"
 import world from "world-atlas/countries-110m.json"
+import type { Locale } from "@/i18n/locales"
 import { isoNumeric } from "@/lib/iso_numeric"
+import { getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
-import { countryName, fmtPercent } from "./format"
+import { countryName } from "./format"
 
 // Rendered on the server: the page gets plain SVG paths, no map code or
 // shapes are sent to the browser. 1:110m shapes (Natural Earth via
@@ -51,6 +54,9 @@ export function WorldMap({
 	weights: { country: string; weight: number }[]
 	className?: string
 }) {
+	const t = useTranslations("asset")
+	const locale = useLocale() as Locale
+	const { fmtPercent } = getFormatters(locale)
 	const byNumeric = new Map<string, { code: string; weight: number }>()
 	for (const { country, weight } of weights) {
 		const numeric = isoNumeric.get(country)
@@ -81,7 +87,7 @@ export function WorldMap({
 			<svg
 				viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
 				role="img"
-				aria-label="Weltkarte der Länderanteile"
+				aria-label={t("details.map.aria")}
 				className="w-full h-auto"
 			>
 				{/* base layer: every country in the muted colour */}
@@ -104,7 +110,7 @@ export function WorldMap({
 								className="transition-opacity duration-150 ease-out hover:opacity-70"
 							>
 								<title>
-									{`${countryName(held.code)}: ${fmtPercent(held.weight)}`}
+									{`${countryName(held.code, locale, t("countries.other"))}: ${fmtPercent(held.weight)}`}
 								</title>
 							</path>
 						)
@@ -118,7 +124,7 @@ export function WorldMap({
 					className="h-2 w-32 rounded-full bg-linear-to-r from-primary/25 to-primary"
 				/>
 				<span>{fmtPercent(max)}</span>
-				<span className="ml-auto">Kleine Länder stehen nur in der Liste.</span>
+				<span className="ml-auto">{t("details.map.smallCountries")}</span>
 			</figcaption>
 		</figure>
 	)

@@ -4,7 +4,7 @@ import { Treemap } from "recharts"
 import type { TreemapNode } from "recharts/types/chart/Treemap"
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart"
 import type { PositionSummary } from "@/database/custom_types"
-import { currencyFormat } from "@/lib/cash_display_string"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 
 interface props<T extends Record<string, number | string | null>>
@@ -24,6 +24,7 @@ function calculateOpacity(profit: number) {
 }
 
 function CustomContent(props: ContentProps) {
+	const { currencyFormat } = useFormatters()
 	const {
 		depth = 0,
 		x = 0,

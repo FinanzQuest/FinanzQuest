@@ -1,17 +1,12 @@
 "use client"
+import { useTranslations } from "next-intl"
 import type React from "react"
 import { Cell, Pie, PieChart as RechartsPieChart, Tooltip } from "recharts"
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart"
 import type { PositionSummary } from "@/database/custom_types"
-import { currencyFormat } from "@/lib/cash_display_string"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 import { Separator } from "../ui/separator"
-
-const shareFormat = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	minimumFractionDigits: 1,
-	maximumFractionDigits: 1,
-})
 
 interface props<T extends Record<string, number | string | null>>
 	extends React.ComponentPropsWithoutRef<"div"> {
@@ -29,9 +24,11 @@ function colorFor(position: PositionSummary | undefined): string {
 export default function PieChart<
 	T extends Record<string, number | string | null>,
 >({ data, dataKey, className }: props<T>) {
+	const t = useTranslations("depot.pie")
+	const { signedPercentFormat } = useFormatters()
 	const chartConfig = {
 		value: {
-			label: "Marktwert",
+			label: t("marketValue"),
 		},
 	} satisfies ChartConfig
 
@@ -88,7 +85,7 @@ export default function PieChart<
 							/>
 							<span className="text-muted-foreground">{position.symbol}</span>
 							<span className="number tabular-nums">
-								{shareFormat.format(share / 100)}
+								{signedPercentFormat.format(share / 100).replace(/^\+/, "")}
 							</span>
 						</div>
 					)
@@ -107,6 +104,8 @@ type CustomTooltipProps = {
 }
 
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
+	const t = useTranslations("depot.pie")
+	const { currencyFormat } = useFormatters()
 	if (!active || !payload?.length) {
 		return null
 	}
@@ -120,7 +119,9 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 					className="size-2.5 rounded-full"
 					style={{ backgroundColor: colorFor(position) }}
 				/>
-				<span className="font-semibold">{position?.symbol ?? "Unbekannt"}</span>
+				<span className="font-semibold">
+					{position?.symbol ?? t("unknown")}
+				</span>
 			</h1>
 			<Separator orientation="horizontal" className="my-2 col-span-2" />
 			<p className="label inline-flex flex-row gap-2">

@@ -4,6 +4,7 @@ import {
 	PieChart as PieChartIcon,
 	TableCellsMerge,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import type React from "react"
 import { useEffect, useMemo, useState } from "react"
 import {
@@ -21,13 +22,6 @@ import {
 	toISODateOnly,
 } from "@/lib/util"
 import { supabase } from "@/utils/supabase/client"
-
-const depotIntervals: IntervalOption[] = [
-	{ name: "1d", display: "1T", days: 1, intradayOnly: true },
-	{ name: "5d", display: "5T", days: 5, intradayOnly: true },
-	{ name: "1m", display: "1M", days: 30 },
-	{ name: "1y", display: "1J", days: 365 },
-]
 
 interface DepotValueChartProps {
 	depotId: number
@@ -49,6 +43,13 @@ export default function DepotValueChart({
 	treeChart,
 	pieChart,
 }: DepotValueChartProps) {
+	const t = useTranslations("depot.chart")
+	const depotIntervals: IntervalOption[] = [
+		{ name: "1d", display: t("intervals.1d"), days: 1, intradayOnly: true },
+		{ name: "5d", display: t("intervals.5d"), days: 5, intradayOnly: true },
+		{ name: "1m", display: t("intervals.1m"), days: 30 },
+		{ name: "1y", display: t("intervals.1y"), days: 365 },
+	]
 	const [days, setDays] = useState(30)
 	// without intraday prices 1T/5T are not offered: fall back to 1M
 	const range = !hasIntraday && days <= 5 ? 30 : days

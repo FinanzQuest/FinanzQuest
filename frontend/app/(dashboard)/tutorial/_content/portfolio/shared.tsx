@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { useFormatters } from "@/lib/use_formatters"
 
 export const GOOD = "#10b981"
 export const BAD = "#f43f5e"
@@ -54,13 +55,17 @@ export function Labeled({
 	)
 }
 
-export const num = (v: number, d = 1) =>
-	v.toLocaleString("de-DE", {
-		minimumFractionDigits: d,
-		maximumFractionDigits: d,
-	})
-
-export const pct = (v: number, d = 1) => `${num(v, d)} %`
+/**
+ * Active-locale formatters with exactly d decimals: `num(1.5, 2)` -> "1,50",
+ * `pct` takes a percent value (7.1 -> "7,1 %").
+ */
+export function useNum() {
+	const { fmtFixed } = useFormatters()
+	return {
+		num: (v: number, d = 1) => fmtFixed(v, d),
+		pct: (v: number, d = 1) => fmtFixed(v / 100, d, "percent"),
+	}
+}
 
 export const first = (v: number | readonly number[]) =>
 	Array.isArray(v) ? (v[0] as number) : (v as number)

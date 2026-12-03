@@ -1,5 +1,6 @@
 "use client"
 import { ArrowDownAZ, Euro, Layers3, SortAsc, SortDesc } from "lucide-react"
+import { useTranslations } from "next-intl"
 import type React from "react"
 import { useMemo, useState } from "react"
 import type { AssetType, PositionSummary } from "@/database/custom_types"
@@ -32,6 +33,7 @@ function ToolBar(props: {
 	value: returnT
 	onValueChange?: (value: returnT) => void
 }) {
+	const t = useTranslations("nav.tabView.sort")
 	// const intervals = {
 	// 	1: "1d",
 	// 	5: "1w",
@@ -40,12 +42,12 @@ function ToolBar(props: {
 	const orders = [
 		{
 			type: "profit",
-			display: "Performance",
+			display: t("performance"),
 			icon: <Euro />,
 		},
 		{
 			type: "alphabetical",
-			display: "Name",
+			display: t("name"),
 			icon: <ArrowDownAZ />,
 		},
 	]
@@ -132,6 +134,8 @@ export default function PositionTabView({
 }: {
 	positions_raw: PositionSummary[]
 }) {
+	const t = useTranslations("nav.tabView")
+	const tAsset = useTranslations("asset")
 	const [modes, setModes] = useState<returnT>({
 		descending: true,
 		interval: 1,
@@ -143,12 +147,12 @@ export default function PositionTabView({
 		[positions_raw, modes.order, modes.descending]
 	)
 	const displays: Map<AssetType | "other", string> = new Map([
-		["stock", "Aktien"],
-		["fund", "ETFs"],
-		["bond", "Anleihen"],
-		["crypto", "Krypto"],
-		["commodity", "Rohstoffe"],
-		["other", "Andere"],
+		["stock", tAsset("typeGroups.stock")],
+		["fund", tAsset("typeGroups.fund")],
+		["bond", tAsset("typeGroups.bond")],
+		["crypto", tAsset("typeGroups.crypto")],
+		["commodity", tAsset("typeGroups.commodity")],
+		["other", tAsset("typeGroups.other")],
 	])
 
 	const { sortedStocks, counts } = useMemo(
@@ -164,7 +168,7 @@ export default function PositionTabView({
 				<div className="border rounded-full p-1.5 bg-muted/50 max-w-full overflow-x-auto">
 					<TabsList className="p-0 bg-transparent">
 						<TabsTrigger className="h-full" value="all">
-							Alle {Object.values(sortedStocks).flat().length}
+							{t("all", { count: Object.values(sortedStocks).flat().length })}
 						</TabsTrigger>
 						{types.map(asset_type => {
 							const count = counts.get(asset_type as AssetTypeWithOther) ?? 0
@@ -176,7 +180,7 @@ export default function PositionTabView({
 									key={asset_type}
 									value={asset_type}
 								>
-									{name} {count}
+									{t("tab", { name, count })}
 								</TabsTrigger>
 							)
 						})}
@@ -203,22 +207,19 @@ export default function PositionTabView({
 }
 
 export function PositionsEmpty() {
+	const t = useTranslations("nav.tabView.empty")
 	return (
 		<Empty>
 			<EmptyHeader>
 				<EmptyMedia variant="icon">
 					<Layers3 />
 				</EmptyMedia>
-				<EmptyTitle>Leeres Depot</EmptyTitle>
-				<EmptyDescription>
-					Investiere in dein erstes Wertpapier
-				</EmptyDescription>
+				<EmptyTitle>{t("title")}</EmptyTitle>
+				<EmptyDescription>{t("description")}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
 				<SearchBarPopOut
-					triggerRender={props => (
-						<Button {...props}>Finde ein Wertpapier</Button>
-					)}
+					triggerRender={props => <Button {...props}>{t("cta")}</Button>}
 					doRedirect
 				/>
 			</EmptyContent>
@@ -236,6 +237,7 @@ function SortSelector(props: {
 	value?: string
 	descending?: boolean
 }) {
+	const t = useTranslations("nav.tabView.sort")
 	// controlled: always report the current props plus the one changed value
 	const descending = props.descending ?? false
 	return (
@@ -250,9 +252,9 @@ function SortSelector(props: {
 			>
 				<SelectTrigger
 					className="w-fit bg-background h-8 rounded-full"
-					aria-label="Sortieren nach"
+					aria-label={t("sortBy")}
 				>
-					<SelectValue placeholder="Sortieren" />
+					<SelectValue placeholder={t("placeholder")} />
 				</SelectTrigger>
 				<SelectContent sideOffset={10}>
 					{props.orders.map(order => (
@@ -272,8 +274,8 @@ function SortSelector(props: {
 				size="icon-sm"
 				className="rounded-full"
 				onClick={() => props.onValueChange?.(props.value ?? "", !descending)}
-				aria-label={descending ? "Absteigend sortiert" : "Aufsteigend sortiert"}
-				title={descending ? "Absteigend" : "Aufsteigend"}
+				aria-label={descending ? t("descendingAria") : t("ascendingAria")}
+				title={descending ? t("descending") : t("ascending")}
 			>
 				{descending ? <SortDesc /> : <SortAsc />}
 			</Button>

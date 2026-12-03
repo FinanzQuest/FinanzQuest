@@ -1,0 +1,88 @@
+{
+	"crashTimeline": {
+		"crashes": {
+			"dotcom": {
+				"label": "Dotcom",
+				"period": "2000 bis 2003",
+				"cause": "Internet-Aktien waren völlig überbewertet, die Blase platzte."
+			},
+			"fin": {
+				"label": "Finanzkrise",
+				"period": "2007 bis 2009",
+				"cause": "Platzende US-Immobilienkredite brachten Banken ins Wanken."
+			},
+			"euro": {
+				"label": "Euro-Krise",
+				"period": "2011",
+				"cause": "Angst vor Staatspleiten in Südeuropa und US-Schuldenstreit."
+			},
+			"covid": {
+				"label": "Covid",
+				"period": "2020",
+				"cause": "Lockdowns weltweit. Ein sehr schneller Absturz mit schneller Erholung."
+			},
+			"zins": {
+				"label": "Zinswende",
+				"period": "2022",
+				"cause": "Hohe Inflation, die Notenbanken erhöhten die Zinsen stark."
+			}
+		},
+		"trough": "Tiefster Stand",
+		"troughValue": "ca. {value} %",
+		"crash": "Absturz",
+		"crashValue": "ca. {months} Mon.",
+		"recovery": "Bis zum alten Hoch",
+		"recoveryValue": "ca. {months} Mon.",
+		"chartLabel": "Schematischer Verlauf: Absturz um ca. {drop} Prozent, danach Erholung nach ca. {months} Monaten",
+		"note": "Schematisch, x-Achse in Monaten ab Hoch. Gerundete Näherungswerte für einen Welt-Aktienindex (MSCI World, USD); Quelle: Größenordnungen nach öffentlichen Indexdaten von MSCI, keine exakten Werte."
+	},
+	"bestDays": {
+		"title": "Rendite pro Jahr (ca.)",
+		"chartLabel": "Rendite pro Jahr, je mehr der besten Börsentage fehlen, desto niedriger",
+		"percentUnit": " %",
+		"tickAll": "Immer",
+		"note": "Gerundete Größenordnung für den S&P 500 über ca. 20 Jahre, nach Auswertungen von J.P. Morgan Asset Management. Genaue Werte hängen vom Zeitraum ab. Balken: Immer dabei, 10, 20, 30, 40 beste Tage verpasst."
+	},
+	"lump": {
+		"up": "Steigend",
+		"crash": "Crash, dann Erholung",
+		"flat": "Seitwärts",
+		"chartLabel": "Kursverlauf des gewählten Szenarios",
+		"lumpSum": "Einmalanlage {amount}",
+		"plan": "Sparplan {rate} x {months}",
+		"note": "Vereinfachte Szenarien, keine Prognose. Beide investieren insgesamt {total}."
+	},
+	"rebalance": {
+		"stockReturn": "Aktien-Rendite im Jahr:",
+		"percent": "{value} %",
+		"chartLabel": "Aktienanteil {pct} Prozent",
+		"stocksShare": "Aktien {pct} %",
+		"bondsShare": "Anleihen {pct} %",
+		"summary": "Start: {stocks} Aktien und {bonds} Anleihen (70/30). Anleihen bringen {rate} %. Depotwert jetzt: {total}.",
+		"backToDrift": "Zurück zum Drift",
+		"rebalanceTo": "Rebalancen auf 70/30",
+		"sellStocks": "Verkaufe Aktien für {amount} und kaufe Anleihen.",
+		"sellBonds": "Verkaufe Anleihen für {amount} und kaufe Aktien."
+	},
+	"panic": {
+		"month": "Monat {month} von {months}",
+		"chartLabel": "Kursverlauf der Crash-Simulation",
+		"sold": "Verkauft",
+		"start": "Start",
+		"nextMonth": "Nächster Monat",
+		"plusSix": "+6 Monate",
+		"pause": "Pause",
+		"resume": "Weiter",
+		"sell": "Verkaufen",
+		"intro": "Du hast {amount} (virtuell) in einen Welt-Index investiert. Halte durch oder verkaufe, wann Du willst.",
+		"you": "Du",
+		"held": "Gehalten",
+		"soldInMonth": "Verkauft in Monat {month}",
+		"justHold": "Nur halten",
+		"monthEnd": "Monat {months}",
+		"resultHeld": "Du hast durchgehalten. Die Erholung hat den Absturz mehr als ausgeglichen. Das fühlt sich im Tief unmöglich an.",
+		"resultProfit": "Du hast mit Gewinn verkauft, aber den späteren Anstieg verpasst.",
+		"resultLoss": "Verlust realisiert: Du hast den Kurs-Rückgang endgültig gemacht und die Erholung verpasst. Verluste schmerzen etwa doppelt so stark wie gleich große Gewinne freuen (Verlustaversion).",
+		"playAgain": "Nochmal spielen"
+	}
+}

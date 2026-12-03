@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import {
 	Card,
@@ -7,7 +8,8 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import { getServerClient, getUser } from "@/lib/auth"
-import { msPerDay, numberFormat, signedPercentFormat } from "@/lib/util"
+import { getServerFormatters } from "@/lib/server_formatters"
+import { msPerDay } from "@/lib/util"
 import { MembersTable, type MemberTableRow } from "./members_table"
 import { parseSpaceId } from "./space_id"
 
@@ -19,8 +21,10 @@ function median(values: number[]): number | null {
 }
 
 export default async function Page(props: { params: Promise<{ id: string }> }) {
+	const t = await getTranslations("space")
+	const { numberFormat, signedPercentFormat } = await getServerFormatters()
 	const spaceId = parseSpaceId((await props.params).id)
-	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
+	if (spaceId === null) return <ErrorCard error={new Error(t("invalidId"))} />
 
 	const client = await getServerClient()
 	const [members, ownerRights, { user }] = await Promise.all([
@@ -34,7 +38,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	])
 	if (members.error || !members.data) {
 		return (
-			<ErrorCard error={new Error(members.error?.message ?? "Keine Daten")} />
+			<ErrorCard error={new Error(members.error?.message ?? t("noData"))} />
 		)
 	}
 	const all = members.data
@@ -61,7 +65,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 		...m,
 		depots: m.depot_ids.map(id => ({
 			id,
-			name: depotNames.get(id) ?? `Depot ${id}`,
+			name: depotNames.get(id) ?? t("depotFallback", { id }),
 		})),
 	}))
 
@@ -77,25 +81,25 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 
 	const kpis: { label: string; value: string; hint: string }[] = [
 		{
-			label: "Mitglieder",
+			label: t("kpis.members.label"),
 			value: numberFormat.format(students.length),
-			hint: "Schülerinnen und Schüler im Space",
+			hint: t("kpis.members.hint"),
 		},
 		{
-			label: "Aktiv (7 Tage)",
+			label: t("kpis.active.label"),
 			value: numberFormat.format(active),
-			hint: "Zuletzt im Tutorial aktiv",
+			hint: t("kpis.active.hint"),
 		},
 		{
-			label: "Median Rendite",
+			label: t("kpis.medianReturn.label"),
 			value:
 				medianReturn === null ? "–" : signedPercentFormat.format(medianReturn),
-			hint: "Aktives Depot seit Start",
+			hint: t("kpis.medianReturn.hint"),
 		},
 		{
-			label: "Abgeschlossene Lektionen",
+			label: t("kpis.lessons.label"),
 			value: numberFormat.format(lessons),
-			hint: "Summe über alle Mitglieder",
+			hint: t("kpis.lessons.hint"),
 		},
 	]
 

@@ -1,13 +1,14 @@
 import { Minus, TriangleIcon } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import ChangeStat from "@/components/stat/change_stat"
 import type { LeaderboardRow, SearchParams } from "@/database/custom_types"
 import { getServerClient, getUser } from "@/lib/auth"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
+import { getServerFormatters } from "@/lib/server_formatters"
 import { cn } from "@/lib/utils"
 import { Sparkline } from "./sparkline"
 
@@ -15,6 +16,8 @@ export default async function Page(props: {
 	searchParams: Promise<SearchParams>
 }) {
 	const searchParams = await props.searchParams
+	const t = await getTranslations("trade.leaderboard")
+	const { currencyFormatFixedLength } = await getServerFormatters()
 	const { depotId, error: depotIdError } =
 		await getDepotIdWithInspect(searchParams)
 	if (depotIdError) {
@@ -65,16 +68,17 @@ export default async function Page(props: {
 		<PageShell>
 			{isGuest ? (
 				<p className="text-sm text-muted-foreground">
-					Als Gast erscheinst du nicht in der Rangliste.{" "}
+					{t("guestNote")}{" "}
 					<Link href="/signup" className="underline underline-offset-2">
-						Konto erstellen
+						{t("createAccount")}
 					</Link>
 				</p>
 			) : (
 				<div className="flex flex-col gap-4">
 					<div className="flex flex-col gap-2">
 						<span className="text-sm text-muted-foreground">
-							Deine Position{depot.data?.name && ` · ${depot.data.name}`}
+							{t("yourPosition")}
+							{depot.data?.name && ` · ${depot.data.name}`}
 						</span>
 						<span className="text-[clamp(2.5rem,6vw,4rem)] leading-none font-extrabold number tabular-nums tracking-tight">
 							#{depot.data?.rank}
@@ -82,13 +86,13 @@ export default async function Page(props: {
 					</div>
 					<div className="flex flex-row gap-x-10 gap-y-4 flex-wrap">
 						<ChangeStat
-							label="Depotwert"
+							label={t("portfolioValue")}
 							value={depot.data?.value ?? 0}
 							neutral
 						/>
 						<div className="flex flex-col gap-1">
 							<span className="text-sm uppercase tracking-wide text-muted-foreground">
-								Veränderung
+								{t("change")}
 							</span>
 							{rankIndicator}
 						</div>
@@ -101,6 +105,9 @@ export default async function Page(props: {
 						key={row.id}
 						row={row}
 						own={row.id === depot.data?.id}
+						newLabel={t("new")}
+						youLabel={t("you")}
+						formatCurrency={value => currencyFormatFixedLength.format(value)}
 					/>
 				))}
 			</div>
@@ -111,10 +118,16 @@ export default async function Page(props: {
 function LeaderboardEntry({
 	row,
 	own,
+	newLabel,
+	youLabel,
+	formatCurrency,
 }: {
 	row: LeaderboardRow
 	/** the viewer's active depot: highlighted */
 	own: boolean
+	newLabel: string
+	youLabel: string
+	formatCurrency: (value: number) => string
 }) {
 	const rankChange = row.prev_rank && row.rank ? row.prev_rank - row.rank : null
 	const isRising = rankChange != null && rankChange > 0
@@ -124,7 +137,7 @@ function LeaderboardEntry({
 			return (
 				<div
 					className="size-2 rounded-full self-center bg-overlay-1"
-					title="Neu"
+					title={newLabel}
 				/>
 			)
 		if (rankChange === 0)
@@ -163,7 +176,10 @@ function LeaderboardEntry({
 				<span className="truncate font-medium">
 					{row.name}
 					{own && (
-						<span className="text-muted-foreground font-normal"> · du</span>
+						<span className="text-muted-foreground font-normal">
+							{" "}
+							· {youLabel}
+						</span>
 					)}
 				</span>
 				{userNames && (
@@ -173,7 +189,7 @@ function LeaderboardEntry({
 				)}
 			</div>
 			<div className="number text-right tabular-nums text-sm md:text-base">
-				{row.value != null && currencyFormatFixedLength.format(row.value)}
+				{row.value != null && formatCurrency(row.value)}
 			</div>
 			<div className="hidden sm:block">
 				{row.sparkline && (

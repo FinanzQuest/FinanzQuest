@@ -1,0 +1,41 @@
+{
+	"bondCashflow": {
+		"note": "Example: face value {face}, coupon 3%, 5-year maturity. The price is quoted as a % of face value.",
+		"purchase": "Buy",
+		"yearShort": "Y{year}",
+		"purchasePrice": "Purchase price",
+		"totalProfit": "Total profit",
+		"yieldPa": "Yield p.a.",
+		"sliderLabel": "Purchase price as a percentage of face value"
+	},
+	"ratePriceCurve": {
+		"note": "10-year bond, coupon 3%, face value 100. The market rate is the yield that new bonds currently offer.",
+		"marketRate": "Market rate",
+		"price": "Price",
+		"priceChange": "Price change",
+		"sliderLabel": "Market rate in percent"
+	},
+	"durationBars": {
+		"note": "Price change when rates rise from 3% to 4%, coupon 3%. The longer the maturity, the bigger the lever.",
+		"years": "{n} yrs"
+	},
+	"crash2022": {
+		"note": "Approximate figures for calendar year 2022, rounded; slightly different depending on the index. A look back, not a forecast.",
+		"govLong": "Euro gov. bonds (long)",
+		"bondsAll": "Euro bonds overall",
+		"stocksWorld": "Global stocks (EUR)",
+		"savings": "Savings account"
+	},
+	"spreadBars": {
+		"note": "Illustrative risk premium (spread) over safe government bonds in percentage points, approximate figures; varies a lot with market conditions.",
+		"legend": "Green = investment grade (BBB and above), red = high yield."
+	},
+	"mixSlider": {
+		"note": "Heavily simplified assumptions: stocks about 7% p.a., bonds about 3% p.a.; worst year for stocks about -35%, for bonds about -15%, simply weighted. Not a promise, just intuition.",
+		"stocksBonds": "Stocks / bonds",
+		"expected": "Expected p.a.",
+		"worstYear": "Worst year",
+		"sliderLabel": "Stock share in percent",
+		"legend": "Green = expected return, red = worst year."
+	}
+}

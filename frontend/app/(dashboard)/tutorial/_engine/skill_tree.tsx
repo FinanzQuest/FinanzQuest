@@ -1,3 +1,5 @@
+"use client"
+
 import {
 	Bitcoin,
 	BookOpen,
@@ -19,10 +21,10 @@ import {
 	Trophy,
 } from "lucide-react"
 import Link from "next/link"
-import { assetKindLabel } from "@/lib/asset_tutorial"
-import { numberFormat } from "@/lib/util"
+import { useTranslations } from "next-intl"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
-import { pathLessons } from "./catalog"
+import { lessonTitle, pathDescription, pathLessons, pathTitle } from "./catalog"
 import type {
 	LearnerProgress,
 	LessonMeta,
@@ -106,17 +108,17 @@ export function SkillTree({
 }
 
 function Header({ progress }: { progress: LearnerProgress }) {
+	const t = useTranslations("tutorial.skillTree")
+	const { numberFormat } = useFormatters()
 	return (
 		<div className="flex items-center justify-between gap-3">
 			<div className="min-w-0">
-				<h1 className="text-2xl font-bold">Lernpfad</h1>
-				<p className="text-sm text-muted-foreground">
-					Schritt für Schritt zum sicheren Anleger.
-				</p>
+				<h1 className="text-2xl font-bold">{t("title")}</h1>
+				<p className="text-sm text-muted-foreground">{t("subtitle")}</p>
 			</div>
 			<div className="flex shrink-0 items-center gap-2">
 				<Chip icon={<Sparkles className="size-4 text-primary" />}>
-					{numberFormat.format(progress.xpTotal)} XP
+					{t("xp", { xp: numberFormat.format(progress.xpTotal) })}
 				</Chip>
 				<Chip
 					icon={
@@ -178,13 +180,15 @@ function PathSection({
 	lessonStates: Record<string, LessonState>
 	progress: LearnerProgress
 }) {
+	const t = useTranslations("tutorial.skillTree")
+	const tc = useTranslations("tutorial")
 	const Icon = icons[path.icon]
 	const soon = state === "soon"
 	const locked = state === "locked"
 	const lessons = pathLessons(path.id)
 	return (
 		<section
-			aria-label={path.title}
+			aria-label={pathTitle(tc, path.id)}
 			className={cn(
 				"flex flex-col items-center gap-5",
 				(soon || locked) && "opacity-70"
@@ -207,28 +211,28 @@ function PathSection({
 					<Icon className="size-5" />
 				</span>
 				<div className="min-w-0">
-					<h2 className="font-bold leading-tight">{path.title}</h2>
-					<p className="text-sm text-muted-foreground">{path.description}</p>
+					<h2 className="font-bold leading-tight">{pathTitle(tc, path.id)}</h2>
+					<p className="text-sm text-muted-foreground">
+						{pathDescription(tc, path.id)}
+					</p>
 					{path.asset && (
 						<span className="mt-1 inline-block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
 							{path.asset.tier === "base"
-								? `Pflicht für ${assetKindLabel[path.asset.kind]}`
-								: "Optional"}
+								? t("requiredFor", {
+										kind: tc(`assetKinds.${path.asset.kind}`),
+									})
+								: t("optional")}
 						</span>
 					)}
 					{soon && (
 						<span className="mt-1 inline-block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-							bald verfügbar
+							{t("soon")}
 						</span>
 					)}
 					{locked && (
 						<span className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
 							<Lock className="size-3" />
-							Schließe zuerst{" "}
-							{path.requires.length > 1
-								? "die vorherigen Pfade"
-								: "den vorherigen Pfad"}{" "}
-							ab
+							{path.requires.length > 1 ? t("lockedMany") : t("lockedOne")}
 						</span>
 					)}
 				</div>
@@ -263,6 +267,9 @@ function Node({
 	state: LessonState
 	mastery: number
 }) {
+	const t = useTranslations("tutorial.skillTree")
+	const tc = useTranslations("tutorial")
+	const title = lessonTitle(tc, meta.id)
 	const locked = state === "locked"
 	const Glyph = meta.checkpoint
 		? Trophy
@@ -299,7 +306,7 @@ function Node({
 			{locked ? (
 				<span
 					role="img"
-					aria-label={`${meta.title}, gesperrt`}
+					aria-label={t("lessonLocked", { title })}
 					className="relative"
 				>
 					{body}
@@ -307,7 +314,7 @@ function Node({
 			) : (
 				<Link
 					href={`/tutorial/${meta.pathId}/${meta.slug}`}
-					aria-label={meta.title}
+					aria-label={title}
 					className="relative rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95 active:translate-y-px"
 				>
 					{body}
@@ -319,13 +326,13 @@ function Node({
 					locked && "text-muted-foreground"
 				)}
 			>
-				{meta.title}
+				{title}
 			</span>
 			{state === "done" && (
 				<span
 					role="img"
 					className="flex gap-0.5"
-					aria-label={`Meisterschaft ${mastery} von 3`}
+					aria-label={t("mastery", { mastery })}
 				>
 					{[1, 2, 3].map(n => (
 						<Crown

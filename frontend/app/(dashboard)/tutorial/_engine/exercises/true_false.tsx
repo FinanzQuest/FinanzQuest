@@ -1,6 +1,7 @@
 "use client"
 
 import { Check, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import type { TrueFalseExercise } from "../types"
 
@@ -15,13 +16,16 @@ interface Props {
 }
 
 export function TrueFalse({ exercise, value, onChange, locked }: Props) {
+	const t = useTranslations("tutorial.exercises")
 	const options = [
-		{ v: true, label: "Stimmt", Icon: Check },
-		{ v: false, label: "Stimmt nicht", Icon: X },
+		{ v: true, label: t("true"), Icon: Check },
+		{ v: false, label: t("false"), Icon: X },
 	]
 	return (
 		<div className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold leading-snug">Stimmt das?</h2>
+			<h2 className="text-xl font-bold leading-snug">
+				{t("trueFalseQuestion")}
+			</h2>
 			<p className="rounded-2xl border bg-card p-4 text-base leading-relaxed">
 				{exercise.statement}
 			</p>

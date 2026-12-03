@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import {
 	Area,
 	ComposedChart,
@@ -14,15 +15,12 @@ import {
 	ChartTooltip,
 } from "@/components/ui/chart"
 import { Separator } from "@/components/ui/separator"
-import { currencyFormat } from "@/lib/cash_display_string"
-import { dayFormat, sharesFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 import type {
 	ScenarioDay,
 	ScenarioEvent,
 	ScenarioTrade,
 } from "../_lib/scenario_types"
-
-const chartConfig = { close: { label: "Kurs" } } satisfies ChartConfig
 
 /** Day index an event appears on: the first revealed day on or after its date. */
 export function eventDayIndex(days: ScenarioDay[], ev: ScenarioEvent) {
@@ -47,6 +45,9 @@ export function ReplayChart({
 	events: ScenarioEvent[]
 	lastDayIndex: number
 }) {
+	const t = useTranslations("scenarios.chart")
+	const { dayFormat } = useFormatters()
+	const chartConfig = { close: { label: t("price") } } satisfies ChartConfig
 	const dateByIndex = new Map(days.map(d => [d.day_index, d.tstamp]))
 	const priceByIndex = new Map(days.map(d => [d.day_index, d.close]))
 	const startValue = days[0]?.close ?? 0
@@ -71,7 +72,7 @@ export function ReplayChart({
 			config={chartConfig}
 			className="h-64 w-full md:h-80"
 			role="img"
-			aria-label="Kursverlauf des Szenarios mit Nachrichten, Käufen und Verkäufen"
+			aria-label={t("ariaLabel")}
 		>
 			<ComposedChart accessibilityLayer data={days}>
 				<defs>
@@ -103,8 +104,8 @@ export function ReplayChart({
 					domain={[0, lastDayIndex]}
 					allowDecimals={false}
 					tickFormatter={(i: number) => {
-						const t = dateByIndex.get(i)
-						return t ? dayFormat.format(new Date(t)) : ""
+						const ts = dateByIndex.get(i)
+						return ts ? dayFormat.format(new Date(ts)) : ""
 					}}
 				/>
 				<YAxis
@@ -202,7 +203,7 @@ export function ReplayChart({
 										fontWeight={700}
 										fill="var(--background)"
 									>
-										{buy ? "K" : "V"}
+										{buy ? t("markerBuy") : t("markerSell")}
 									</text>
 								</g>
 							)}
@@ -227,6 +228,8 @@ function ReplayTooltip({
 	eventsByDay: Map<number, ScenarioEvent[]>
 	tradesByDay: Map<number, ScenarioTrade[]>
 }) {
+	const t = useTranslations("scenarios.chart")
+	const { currencyFormat, dayFormat, sharesFormat } = useFormatters()
 	const row = payload?.[0]?.payload
 	if (!active || !row) return null
 	const tstamp = dateByIndex.get(row.day_index)
@@ -241,15 +244,17 @@ function ReplayTooltip({
 			<div className="number">{currencyFormat.format(row.close)}</div>
 			{evs.map(ev => (
 				<div key={ev.id} className="mt-2 text-xs">
-					<span className="font-medium text-primary">Nachricht: </span>
+					<span className="font-medium text-primary">{t("news")}</span>
 					{ev.title}
 				</div>
 			))}
-			{ts.map(t => (
-				<div key={t.id} className="mt-1 text-xs">
-					{t.side === "buy" ? "Kauf" : "Verkauf"}:{" "}
-					{sharesFormat.format(t.units)} Stk. à{" "}
-					<span className="number">{currencyFormat.format(t.price)}</span>
+			{ts.map(tr => (
+				<div key={tr.id} className="mt-1 text-xs">
+					{t("trade", {
+						side: tr.side,
+						units: sharesFormat.format(tr.units),
+						price: currencyFormat.format(tr.price),
+					})}
 				</div>
 			))}
 		</div>

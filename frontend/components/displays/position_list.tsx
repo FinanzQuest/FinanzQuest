@@ -1,25 +1,13 @@
 import Link from "next/link"
+import { useLocale, useTranslations } from "next-intl"
 import type React from "react"
 import type { PositionSummary } from "@/database/custom_types"
-import { currencyFormat } from "@/lib/cash_display_string"
+import type { Locale } from "@/i18n/locales"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
+import { getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
 import URLIcon from "../icon"
-
-const signedPercent = new Intl.NumberFormat("de-DE", {
-	style: "percent",
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-	signDisplay: "exceptZero",
-})
-const signedCurrency = new Intl.NumberFormat("de-DE", {
-	style: "currency",
-	currency: "EUR",
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-	signDisplay: "exceptZero",
-})
 
 // Fixed column widths: every row lines up, whatever its name length or icon.
 // Phones: icon | name | value with the profit below it.
@@ -31,6 +19,7 @@ export default function PositionList({
 }: {
 	positions: PositionSummary[]
 }) {
+	const t = useTranslations("depot.positions.columns")
 	return (
 		<div className="flex flex-col gap-2 py-2">
 			<div
@@ -41,10 +30,10 @@ export default function PositionList({
 				aria-hidden
 			>
 				<span />
-				<span>Wertpapier</span>
-				<span className="text-right">Wert</span>
-				<span className="text-right">Gewinn / Verlust</span>
-				<span className="text-right">Kurs</span>
+				<span>{t("security")}</span>
+				<span className="text-right">{t("value")}</span>
+				<span className="text-right">{t("profitLoss")}</span>
+				<span className="text-right">{t("price")}</span>
 			</div>
 			{positions.map(position => (
 				<PositionRow key={position.asset_id} position={position} />
@@ -71,6 +60,8 @@ export function PositionRow({
 	},
 	className,
 }: PositionRowProps) {
+	const { currencyFormat, signedCurrencyFormat, signedPercentFormat } =
+		getFormatters(useLocale() as Locale)
 	const iconURL = symbol ? getIconURL(symbol, asset_type ?? "stock", 80) : null
 	const profit = total_profit ?? 0
 	const invested = total_invested ?? 0
@@ -115,10 +106,10 @@ export function PositionRow({
 					)}
 				>
 					<span className="hidden md:inline">
-						{signedCurrency.format(profit)}
+						{signedCurrencyFormat.format(profit)}
 					</span>
 					<span className="text-xs md:text-sm">
-						{signedPercent.format(profitRatio)}
+						{signedPercentFormat.format(profitRatio)}
 					</span>
 				</span>
 			</div>

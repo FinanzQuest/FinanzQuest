@@ -1,0 +1,161 @@
+{
+	"invalidId": "Invalid ID",
+	"noData": "No data",
+	"spaceNotFound": "Space not found",
+	"depotFallback": "Portfolio {id}",
+	"header": {
+		"tabs": {
+			"overview": "Overview",
+			"learning": "Learning",
+			"settings": "Settings"
+		},
+		"archived": "Archived",
+		"archivedSuffix": " (archived)",
+		"switchSpace": "Switch space"
+	},
+	"kpis": {
+		"members": {
+			"label": "Members",
+			"hint": "Students in the space"
+		},
+		"active": {
+			"label": "Active (7 days)",
+			"hint": "Last active in the tutorial"
+		},
+		"medianReturn": {
+			"label": "Median return",
+			"hint": "Active portfolio since start"
+		},
+		"lessons": {
+			"label": "Completed lessons",
+			"hint": "Total across all members"
+		}
+	},
+	"members": {
+		"done": {
+			"remove": "{name} was removed",
+			"makeAdmin": "{name} is now an admin",
+			"removeAdmin": "{name} is no longer an admin",
+			"transfer": "{name} is now the owner of the space"
+		},
+		"confirm": {
+			"remove": {
+				"title": "Remove member",
+				"description": "{name} moves to the public space with all portfolios. Progress is kept.",
+				"confirm": "Remove"
+			},
+			"makeAdmin": {
+				"title": "Make admin",
+				"description": "{name} will be able to help manage the space (members, settings, rewards).",
+				"confirm": "Make admin"
+			},
+			"removeAdmin": {
+				"title": "Revoke admin rights",
+				"description": "{name} loses management rights for this space.",
+				"confirm": "Revoke rights"
+			},
+			"transfer": {
+				"title": "Transfer ownership",
+				"description": "{name} becomes the owner of the space and can manage admins and permanently delete the space. {role, select, owner {You will become a co-admin.} other {The previous owner will become a co-admin.}} This can only be changed again by the new owner.",
+				"confirm": "Transfer ownership"
+			}
+		},
+		"title": "Members",
+		"description": "Active portfolio (most recently created): value and return since start, rank by portfolio value among members.",
+		"searchPlaceholder": "Search name or email",
+		"searchLabel": "Search members",
+		"empty": "No members found.",
+		"columns": {
+			"rank": "Rank",
+			"name": "Name",
+			"value": "Portfolio value",
+			"return": "Return",
+			"xp": "XP",
+			"streak": "Streak",
+			"lessons": "Lessons",
+			"lastActive": "Last active"
+		},
+		"admin": "Admin",
+		"actionsFor": "Actions for {name}",
+		"actions": {
+			"reward": "Grant reward",
+			"makeAdmin": "Make admin",
+			"removeAdmin": "Revoke admin rights",
+			"transfer": "Transfer ownership",
+			"remove": "Remove from space"
+		},
+		"cancel": "Cancel",
+		"reward": {
+			"title": "Grant reward",
+			"description": "Virtual cash for {name} (added to one of their portfolios).",
+			"success": "Reward granted",
+			"depot": "Portfolio",
+			"activeSuffix": " (active)",
+			"amount": "Amount",
+			"submitting": "Granting …",
+			"submit": "Grant"
+		}
+	},
+	"settings": {
+		"form": {
+			"saved": "Settings saved",
+			"title": "Settings",
+			"description": "Changes to the email domains do not remove existing members.",
+			"saving": "Saving …",
+			"save": "Save"
+		},
+		"invite": {
+			"rotated": "New invite link created",
+			"title": "Invite link",
+			"description": "Anyone who opens the link and has a confirmed account can join the space.",
+			"noLink": "No link yet. Create one with “New link”.",
+			"copied": "Link copied",
+			"copyFailed": "Could not copy",
+			"copy": "Copy link",
+			"newLink": "New link",
+			"joinAllowed": "Joining allowed",
+			"confirmTitle": "Create new link",
+			"confirmDescription": "The previous link will stop working. Existing members stay in the space.",
+			"cancel": "Cancel"
+		},
+		"danger": {
+			"archived": "Space moved to trash",
+			"title": "Move space to trash",
+			"description": "All members move to the public space with their portfolios and the invite link is disabled. You can restore the space later.",
+			"toTrash": "Move to trash",
+			"dialogTitle": "Really move the space to trash?",
+			"dialogDescription": "Members move to the public space immediately and do not come back automatically if you restore it.",
+			"typeName": "Type the name to confirm: <b>{name}</b>",
+			"moving": "Moving …"
+		},
+		"trash": {
+			"restored": "Space restored",
+			"deleted": "Space permanently deleted",
+			"title": "This space is in the trash",
+			"description": "Members have moved to the public space and do not come back automatically after a restore. The invite link stays disabled until you allow it again.",
+			"restoring": "Restoring …",
+			"restore": "Restore",
+			"delete": "Delete permanently",
+			"dialogTitle": "Delete space permanently?",
+			"dialogDescription": "The space and its settings will be deleted irreversibly.",
+			"deleting": "Deleting …",
+			"typeName": "Type the name to confirm: <b>{name}</b>"
+		}
+	},
+	"actions": {
+		"noPermission": "No permission.",
+		"notFound": "Not found.",
+		"invalidInput": "Invalid input.",
+		"invalidSpaceId": "Invalid space ID.",
+		"integerAmount": "Please enter a whole-number amount.",
+		"invalidSettings": "Invalid space settings.",
+		"rotateFailed": "Could not renew the link."
+	},
+	"adminActions": {
+		"invalidInput": "Invalid input",
+		"invalidExpiry": "Invalid expiry date",
+		"expiryPast": "The expiry date is in the past",
+		"invalidKeyId": "Invalid key ID",
+		"invalidSpaceId": "Invalid space ID"
+	}
+}

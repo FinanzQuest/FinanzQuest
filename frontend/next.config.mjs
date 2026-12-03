@@ -1,3 +1,8 @@
+import createNextIntlPlugin from "next-intl/plugin"
+
+// next-intl without i18n routing: locale resolution lives in i18n/request.ts
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts")
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
 	images: {
@@ -29,4 +34,4 @@ const nextConfig = {
 		},
 	},
 }
-export default nextConfig
+export default withNextIntl(nextConfig)

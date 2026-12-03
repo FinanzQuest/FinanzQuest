@@ -1,9 +1,8 @@
-import { getLessonMeta } from "../_engine/catalog"
 import type { LessonDef } from "../_engine/types"
 
 /** Placeholder lesson (2 cards + 1 exercise) until a content step replaces it. */
 export function placeholderLesson(id: string): LessonDef {
-	const title = getLessonMeta(id)?.title ?? id
+	const title = id
 	return {
 		id,
 		title,

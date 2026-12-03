@@ -1,19 +1,10 @@
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-	currencyFormat,
-	currencyFormatFixedLength,
-} from "@/lib/cash_display_string"
-import {
-	ceilTo,
-	floorTo,
-	formatDecimalInput,
-	parseDecimalInput,
-	percentFormat,
-	sharesFormat,
-} from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
+import { ceilTo, floorTo } from "@/lib/util"
 
 export type TradeSide = "buy" | "sell"
 type Mode = "shares" | "eur" | "percent"
@@ -51,6 +42,15 @@ export default function TradeForm({
 	depotValue,
 	held,
 }: formProps) {
+	const t = useTranslations("trade.form")
+	const {
+		currencyFormat,
+		currencyFormatFixedLength,
+		formatDecimalInput,
+		parseDecimalInput,
+		percentFormat,
+		sharesFormat,
+	} = useFormatters()
 	const buy = side === "buy"
 	const [mode, setMode] = useState<Mode>("shares")
 	const [text, setText] = useState("")
@@ -65,7 +65,7 @@ export default function TradeForm({
 	const maxWorth = buy ? Math.max(0, cash - commission) : heldWorth
 	// percent mode: share of the depot when buying, of the position when selling
 	const percentBase = buy ? depotValue : heldWorth
-	const percentLabel = buy ? "Anteil des Portfolios" : "Anteil der Position"
+	const percentLabel = buy ? t("percentBuy") : t("percentSell")
 	const value = parseDecimalInput(text)
 	const valid = Number.isFinite(value) && value > 0
 	const wholePosition = !buy && sellAll
@@ -87,12 +87,13 @@ export default function TradeForm({
 				: worth / price
 
 	let error: string | null = null
-	if (text.trim() !== "" && !valid && !wholePosition)
-		error = "Keine gültige Zahl"
+	if (text.trim() !== "" && !valid && !wholePosition) error = t("invalidNumber")
 	else if (valid && buy && worth > maxWorth + EPS)
-		error = `Das Guthaben reicht nur für ${currencyFormatFixedLength.format(maxWorth)} zuzüglich Kommission`
+		error = t("insufficientCash", {
+			amount: currencyFormatFixedLength.format(maxWorth),
+		})
 	else if (valid && !buy && shares > held * (1 + EPS))
-		error = `Du hältst nur ${sharesFormat.format(held)} Anteile`
+		error = t("insufficientShares", { shares: sharesFormat.format(held) })
 
 	// what actually changes hands (a sell never exceeds the position)
 	const effWorth = buy ? worth : Math.min(worth, heldWorth)
@@ -151,7 +152,7 @@ export default function TradeForm({
 					variant={mode === "shares" ? "secondary" : "outline"}
 					onClick={() => switchMode("shares")}
 				>
-					Anteile
+					{t("modeShares")}
 				</Button>
 				<Button
 					type="button"
@@ -159,7 +160,7 @@ export default function TradeForm({
 					variant={mode === "eur" ? "secondary" : "outline"}
 					onClick={() => switchMode("eur")}
 				>
-					Betrag in €
+					{t("modeAmount")}
 				</Button>
 				<Button
 					type="button"
@@ -174,10 +175,12 @@ export default function TradeForm({
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="trade-value">
 					{mode === "shares"
-						? "Anzahl Anteile"
+						? t("labelShares")
 						: mode === "eur"
-							? "Betrag in Euro"
-							: `${percentLabel} in %`}
+							? t("labelAmount")
+							: buy
+								? t("labelPercentBuy")
+								: t("labelPercentSell")}
 				</Label>
 				<Input
 					id="trade-value"
@@ -193,12 +196,20 @@ export default function TradeForm({
 				) : (
 					<p className="text-sm text-muted-foreground number tabular-nums">
 						{mode === "shares"
-							? `≈ ${currencyFormatFixedLength.format(worth)}`
+							? t("hintShares", {
+									amount: currencyFormatFixedLength.format(worth),
+									price: currencyFormatFixedLength.format(price),
+								})
 							: mode === "eur"
-								? `≈ ${sharesFormat.format(shares)} Anteile`
-								: `≈ ${currencyFormatFixedLength.format(worth)} · ${sharesFormat.format(shares)} Anteile`}
-						{" · Kurs "}
-						{currencyFormatFixedLength.format(price)}
+								? t("hintAmount", {
+										shares: sharesFormat.format(shares),
+										price: currencyFormatFixedLength.format(price),
+									})
+								: t("hintPercent", {
+										amount: currencyFormatFixedLength.format(worth),
+										shares: sharesFormat.format(shares),
+										price: currencyFormatFixedLength.format(price),
+									})}
 					</p>
 				)}
 			</div>
@@ -225,13 +236,11 @@ export default function TradeForm({
 							disabled={maxWorth <= 0}
 							onClick={setMax}
 						>
-							Max
+							{t("max")}
 						</Button>
 					</div>
 					<p className="text-xs text-muted-foreground">
-						{buy
-							? "Prozentwerte beziehen sich auf den Gesamtwert des Depots."
-							: "Prozentwerte beziehen sich auf deine Position in diesem Wert."}
+						{buy ? t("percentNoteBuy") : t("percentNoteSell")}
 					</p>
 				</div>
 			) : (
@@ -245,7 +254,7 @@ export default function TradeForm({
 							onClick={() => enter(formatDecimalInput(step, 0))}
 						>
 							{mode === "shares"
-								? `${sharesFormat.format(step)}×`
+								? t("sharesStep", { shares: sharesFormat.format(step) })
 								: currencyFormat.format(step)}
 						</Button>
 					))}
@@ -256,27 +265,27 @@ export default function TradeForm({
 						disabled={maxWorth <= 0}
 						onClick={setMax}
 					>
-						Max
+						{t("max")}
 					</Button>
 				</div>
 			)}
 
 			<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 rounded-lg bg-muted p-3 text-sm number tabular-nums">
-				<dt className="text-muted-foreground">Kommission</dt>
+				<dt className="text-muted-foreground">{t("commission")}</dt>
 				<dd>{currencyFormatFixedLength.format(commission)}</dd>
-				<dt className="text-muted-foreground">Anteil am Depot danach</dt>
+				<dt className="text-muted-foreground">{t("shareAfter")}</dt>
 				<dd>{percentFormat.format(shareAfter)}</dd>
-				<dt className="text-muted-foreground">Guthaben danach</dt>
+				<dt className="text-muted-foreground">{t("cashAfter")}</dt>
 				<dd className={cashAfter < 0 ? "text-destructive" : undefined}>
 					{currencyFormatFixedLength.format(cashAfter)}
 				</dd>
 			</dl>
 
 			<Button type="submit" disabled={!canSubmit}>
-				{buy ? "Jetzt kaufen" : "Jetzt verkaufen"}
+				{buy ? t("submitBuy") : t("submitSell")}
 			</Button>
 			<p className="-mt-3 text-center text-xs text-muted-foreground">
-				Virtuelles Geld, keine echte Transaktion.
+				{t("virtualNote")}
 			</p>
 		</form>
 	)

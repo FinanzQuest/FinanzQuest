@@ -1,0 +1,318 @@
+{
+	"paths": {
+		"grundlagen": {
+			"title": "Basics",
+			"description": "Why save for retirement, compound interest and the path to your first ETF."
+		},
+		"aktien": {
+			"title": "Stocks",
+			"description": "Valuing companies and reading key figures correctly."
+		},
+		"etfs": {
+			"title": "ETFs",
+			"description": "Indices, countries, sectors and costs compared."
+		},
+		"psychologie": {
+			"title": "Psychology",
+			"description": "Keep a cool head during crashes, timing and rebalancing."
+		},
+		"anleihen": {
+			"title": "Bonds",
+			"description": "Coupon, interest rates, credit quality and the risk buffer in your portfolio."
+		},
+		"portfolio": {
+			"title": "Portfolio theory",
+			"description": "The math behind return, risk and diversification."
+		},
+		"krypto": {
+			"title": "Cryptocurrencies",
+			"description": "Bitcoin & co.: basics, volatility and risks."
+		},
+		"krypto-vertiefung": {
+			"title": "Crypto in depth",
+			"description": "Optional: blockchain technology and crypto in your portfolio."
+		},
+		"rohstoffe": {
+			"title": "Commodities",
+			"description": "Gold, oil & co.: basics and what moves prices."
+		},
+		"rohstoffe-vertiefung": {
+			"title": "Commodities in depth",
+			"description": "Optional: futures, roll costs and commodities in your portfolio."
+		},
+		"steuern": {
+			"title": "Retirement & taxes",
+			"description": "Taxes and retirement planning in Germany."
+		},
+		"spekulation": {
+			"title": "Speculation & pitfalls",
+			"description": "Leverage, hype and typical investor traps."
+		}
+	},
+	"lessons": {
+		"grundlagen": {
+			"warum-vorsorgen": {
+				"title": "Why save for retirement?"
+			},
+			"rendite-zinseszins": {
+				"title": "Return & compound interest"
+			},
+			"risiko-streuung": {
+				"title": "Risk & diversification"
+			},
+			"etf-sparplan": {
+				"title": "ETFs & savings plans"
+			},
+			"checkpoint": {
+				"title": "Basics checkpoint"
+			}
+		},
+		"aktien": {
+			"unternehmen-bewerten": {
+				"title": "Valuing companies"
+			},
+			"kgv-kbv-dividende": {
+				"title": "P/E, P/B & dividends"
+			},
+			"risiko-kennzahlen": {
+				"title": "Risk metrics"
+			},
+			"charts-lesen": {
+				"title": "Reading charts"
+			},
+			"checkpoint": {
+				"title": "Stocks checkpoint"
+			}
+		},
+		"etfs": {
+			"index-bauen": {
+				"title": "Building an index"
+			},
+			"indizes-vergleich": {
+				"title": "Comparing indices"
+			},
+			"laender-sektoren": {
+				"title": "Countries & sectors"
+			},
+			"kosten-varianten": {
+				"title": "Costs & variants"
+			},
+			"checkpoint": {
+				"title": "ETFs checkpoint"
+			}
+		},
+		"psychologie": {
+			"crashs": {
+				"title": "Understanding crashes"
+			},
+			"panik-simulation": {
+				"title": "Panic simulation"
+			},
+			"time-in-market": {
+				"title": "Time in the market"
+			},
+			"einmal-vs-sparplan": {
+				"title": "Lump sum vs. savings plan"
+			},
+			"rebalancing": {
+				"title": "Rebalancing"
+			},
+			"checkpoint": {
+				"title": "Psychology checkpoint"
+			}
+		},
+		"anleihen": {
+			"wie-anleihen-funktionieren": {
+				"title": "How bonds work"
+			},
+			"zinsen-und-kurse": {
+				"title": "Interest rates & prices"
+			},
+			"bonitaet": {
+				"title": "Credit quality"
+			},
+			"anleihen-im-portfolio": {
+				"title": "Bonds in a portfolio"
+			},
+			"checkpoint": {
+				"title": "Bonds checkpoint"
+			}
+		},
+		"portfolio": {
+			"rendite-volatilitaet-mathe": {
+				"title": "Return & volatility"
+			},
+			"kovarianz-korrelation": {
+				"title": "Covariance & correlation"
+			},
+			"sharpe-alpha-beta": {
+				"title": "Sharpe, alpha & beta"
+			},
+			"efficient-frontier": {
+				"title": "Efficient frontier"
+			},
+			"capm": {
+				"title": "CAPM"
+			},
+			"optionen-griechen": {
+				"title": "Options & Greeks"
+			},
+			"checkpoint": {
+				"title": "Portfolio checkpoint"
+			}
+		},
+		"krypto": {
+			"was-ist-krypto": {
+				"title": "What are cryptocurrencies?"
+			},
+			"schwankungen": {
+				"title": "Extreme volatility"
+			},
+			"risiken-fallen": {
+				"title": "Risks & traps"
+			},
+			"checkpoint": {
+				"title": "Crypto checkpoint"
+			}
+		},
+		"krypto-vertiefung": {
+			"krypto-im-portfolio": {
+				"title": "Crypto in a portfolio"
+			},
+			"blockchain-technik": {
+				"title": "Blockchain technology"
+			},
+			"checkpoint": {
+				"title": "Crypto in depth checkpoint"
+			}
+		},
+		"rohstoffe": {
+			"was-sind-rohstoffe": {
+				"title": "What are commodities?"
+			},
+			"gold-safe-haven": {
+				"title": "Gold & safe havens"
+			},
+			"angebot-nachfrage": {
+				"title": "Supply, demand & prices"
+			},
+			"checkpoint": {
+				"title": "Commodities checkpoint"
+			}
+		},
+		"rohstoffe-vertiefung": {
+			"rohstoffe-im-portfolio": {
+				"title": "Commodities in a portfolio"
+			},
+			"futures-contango": {
+				"title": "Futures & contango"
+			},
+			"checkpoint": {
+				"title": "Commodities in depth checkpoint"
+			}
+		}
+	},
+	"assetKinds": {
+		"stock": "Stocks",
+		"fund": "ETFs",
+		"bond": "Bonds",
+		"crypto": "Cryptocurrencies",
+		"commodity": "Commodities"
+	},
+	"gate": {
+		"withKind": "Complete the “{kind}” course in the tutorial first to buy this.",
+		"generic": "Complete the matching course in the tutorial first."
+	},
+	"skillTree": {
+		"title": "Learning path",
+		"subtitle": "Step by step to becoming a confident investor.",
+		"xp": "{xp} XP",
+		"requiredFor": "Required for {kind}",
+		"optional": "Optional",
+		"soon": "coming soon",
+		"lockedOne": "Complete the previous path first",
+		"lockedMany": "Complete the previous paths first",
+		"lessonLocked": "{title}, locked",
+		"mastery": "Mastery {mastery} of 3"
+	},
+	"player": {
+		"exit": "Leave lesson",
+		"progress": "Progress",
+		"back": "Back",
+		"check": "Check",
+		"next": "Continue",
+		"exitTitle": "Leave lesson?",
+		"exitDescription": "Your progress in this lesson will be lost.",
+		"keepLearning": "Keep learning",
+		"leave": "Leave",
+		"toOverview": "Back to overview",
+		"loadFailed": "This lesson could not be loaded.",
+		"loading": "Loading lesson …"
+	},
+	"actions": {
+		"unknownLesson": "Unknown lesson",
+		"locked": "Lesson locked",
+		"rateLimited": "You have already started many lessons today. Take a break and try again tomorrow.",
+		"startFailed": "The lesson could not be started.",
+		"invalidInput": "Invalid input",
+		"tooFast": "Too fast – take a bit more time for the lesson",
+		"noPermission": "You don't have permission for this action.",
+		"saveFailed": "The result could not be saved."
+	},
+	"complete": {
+		"almostThere": "Almost there",
+		"done": "Lesson complete!",
+		"firstTryScore": "{percent}% correct on the first try",
+		"saving": "Saving result …",
+		"needMore": "You need more correct answers to pass this checkpoint. Give it another try.",
+		"xp": "XP",
+		"streak": "Streak",
+		"streakDays": "{count, plural, one {# day} other {# days}}",
+		"mastery": "Mastery",
+		"rewardCredited": "<b>{amount}</b> of virtual money was credited to your portfolio.",
+		"rewardPending": "You haven't selected a portfolio. Your virtual money will be credited later once you've chosen one.",
+		"nextLesson": "Next lesson",
+		"toOverview": "Back to overview",
+		"retry": "Try again"
+	},
+	"exercises": {
+		"orderHint": "Tap the cards in the correct order. Tap a placed card to put it back.",
+		"trueFalseQuestion": "True or false?",
+		"true": "True",
+		"false": "False",
+		"sliderCorrect": "Correct:",
+		"matchHint": "Tap a term on the left, then its matching partner on the right."
+	},
+	"learning": {
+		"invalidId": "Invalid ID",
+		"invalidInput": "Invalid input.",
+		"noPermission": "No permission.",
+		"loadFailed": "Progress could not be loaded.",
+		"sortName": "Name",
+		"sortXp": "XP",
+		"sortStreak": "Streak",
+		"sortLessons": "Lessons",
+		"sortActive": "Last active",
+		"allDone": "All completed",
+		"searchPlaceholder": "Search by name or email",
+		"searchLabel": "Search students",
+		"noStudents": "No students found.",
+		"xp": "{xp} XP",
+		"streakDays": "{count, plural, one {# day} other {# days}} streak",
+		"lessonsCount": "{count, plural, one {# lesson} other {# lessons}}",
+		"currentAndActive": "Current: {lesson} · Last active: {active}",
+		"colStudent": "Student",
+		"colCurrentLesson": "Current lesson",
+		"colLastActive": "Last active",
+		"streakBest": "{streak, plural, one {# day} other {# days}} (best: {best})",
+		"loading": "Loading …",
+		"open": "open",
+		"completions": "{count}×",
+		"noData": "No data found."
+	},
+	"feedback": {
+		"correct": "Correct!",
+		"incorrect": "Not quite",
+		"next": "Continue"
+	}
+}

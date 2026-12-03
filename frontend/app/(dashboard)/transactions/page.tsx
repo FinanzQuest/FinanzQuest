@@ -1,6 +1,7 @@
 import { MoveRight } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PositionRow } from "@/components/displays/position_list"
 import URLIcon from "@/components/icon"
@@ -16,27 +17,12 @@ import type {
 	Transaction,
 } from "@/database/custom_types"
 import { getServerClient, getUser } from "@/lib/auth"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
-import {
-	parseDate,
-	relativeDateString,
-	toAbsoluteTimeString,
-	toISODateOnly,
-} from "@/lib/util"
+import { getServerFormatters } from "@/lib/server_formatters"
+import { parseDate, toISODateOnly } from "@/lib/util"
 import { cn } from "@/lib/utils"
-
-const timeFormat = new Intl.DateTimeFormat("de-DE", {
-	hour: "2-digit",
-	minute: "2-digit",
-	timeZone: "Europe/Berlin",
-})
-
-const amountFormat = new Intl.NumberFormat("de-DE", {
-	maximumFractionDigits: 4,
-})
 
 type TransactionWithAssetPosition = Transaction & PositionSummary
 
@@ -44,6 +30,7 @@ export default async function Page(props: {
 	searchParams: Promise<SearchParams>
 }) {
 	const searchParams = await props.searchParams
+	const t = await getTranslations("trade.transactions")
 	const { depotId, error: depotIdError } =
 		await getDepotIdWithInspect(searchParams)
 	if (depotIdError) {
@@ -59,11 +46,9 @@ export default async function Page(props: {
 
 	return (
 		<PageShell>
-			<h1 className="text-2xl font-bold tracking-tight">Transaktionen</h1>
+			<h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
 			{groupedTransactions.length === 0 && (
-				<p className="text-sm text-muted-foreground">
-					Noch keine Transaktionen. Kaufe dein erstes Wertpapier über die Suche.
-				</p>
+				<p className="text-sm text-muted-foreground">{t("empty")}</p>
 			)}
 			{groupedTransactions.map(group => (
 				<TransactionGroup key={group.day} {...group} />
@@ -113,10 +98,13 @@ function groupTransactionsPerDay<T extends object>(
 	return groupedTransactions
 }
 
-function TransactionGroup({
+async function TransactionGroup({
 	day,
 	transactions,
 }: GroupedTransactions<PositionSummary>) {
+	const t = await getTranslations("trade.transactions")
+	const { toAbsoluteTimeString, relativeDateString } =
+		await getServerFormatters()
 	const date = parseDate(day)
 	return (
 		<div className="overflow-hidden flex flex-col gap-3">
@@ -125,7 +113,7 @@ function TransactionGroup({
 					{date ? toAbsoluteTimeString(date) : ""}
 				</span>
 				<span className="text-sm text-muted-foreground align-bottom">
-					{date ? relativeDateString(date, "never") : "Ohne Datum"}
+					{date ? relativeDateString(date, "never") : t("noDate")}
 				</span>
 			</div>
 			<div className="flex flex-col border rounded-2xl overflow-hidden divide-y divide-border/50">
@@ -137,11 +125,14 @@ function TransactionGroup({
 	)
 }
 
-function Description({
+async function Description({
 	transaction,
 }: {
 	transaction: TransactionWithAssetPosition
 }) {
+	const t = await getTranslations("trade.transactions")
+	const { currencyFormatFixedLength, sharesFormat } =
+		await getServerFormatters()
 	const buy = transaction.amount > 0
 	const worth =
 		Math.abs(transaction.amount * (transaction.price ?? 0)) +
@@ -177,7 +168,7 @@ function Description({
 								Math.abs(transaction.commission)
 							)}
 						</span>
-						<span className="text-muted-foreground">(Gebühren)</span>
+						<span className="text-muted-foreground">{t("fees")}</span>
 					</div>
 				</HoverCardContent>
 			</HoverCard>
@@ -196,7 +187,7 @@ function Description({
 							/>
 							{transaction.symbol}
 							<span className="number tabular-nums text-muted-foreground">
-								×{amountFormat.format(Math.abs(transaction.amount))}
+								×{sharesFormat.format(Math.abs(transaction.amount))}
 							</span>
 						</Link>
 					}
@@ -212,11 +203,13 @@ function Description({
 	)
 }
 
-function TransactionItem({
+async function TransactionItem({
 	transaction,
 }: {
 	transaction: TransactionWithAssetPosition
 }) {
+	const t = await getTranslations("trade.transactions")
+	const { toTimeString } = await getServerFormatters()
 	const buy = transaction.amount > 0
 	const is_savings_plan = transaction.type === "savings_plan"
 
@@ -235,9 +228,9 @@ function TransactionItem({
 			/>
 			<div className="flex flex-col gap-1.5 min-w-0 grow">
 				<span className="text-xs text-muted-foreground">
-					{is_savings_plan ? "Sparplan" : buy ? "Kauf" : "Verkauf"}
+					{is_savings_plan ? t("savingsPlan") : buy ? t("buy") : t("sell")}
 					{" · "}
-					{timeFormat.format(date)}
+					{toTimeString(date)}
 				</span>
 				<span className="font-semibold text-md min-w-0 overflow-x-auto">
 					<Description transaction={transaction} />

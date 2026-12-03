@@ -1,6 +1,7 @@
 "use client"
 
 import { X } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,6 +18,7 @@ export function DomainsSlide({
 	value: string[]
 	onChange: (domains: string[]) => void
 }) {
+	const t = useTranslations("auth.spaces.domainsSlide")
 	const [text, setText] = useState("")
 	const [error, setError] = useState<string | null>(null)
 
@@ -27,13 +29,13 @@ export function DomainsSlide({
 		for (const part of parts) {
 			const d = normalizeDomain(part)
 			if (!d) {
-				setError(`"${part}" ist keine gültige Domain.`)
+				setError(t("invalid", { part }))
 				return
 			}
 			if (!next.includes(d)) next.push(d)
 		}
 		if (next.length > MAX_DOMAINS) {
-			setError(`Maximal ${MAX_DOMAINS} Domains.`)
+			setError(t("max", { max: MAX_DOMAINS }))
 			return
 		}
 		setError(null)
@@ -43,12 +45,12 @@ export function DomainsSlide({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<Label htmlFor="space-domains">Erlaubte E-Mail-Domains</Label>
+			<Label htmlFor="space-domains">{t("label")}</Label>
 			<div className="flex gap-2">
 				<Input
 					id="space-domains"
 					value={text}
-					placeholder="schule.de"
+					placeholder={t("placeholder")}
 					onChange={e => setText(e.target.value)}
 					onKeyDown={e => {
 						if (e.key === "Enter" || e.key === ",") {
@@ -59,7 +61,7 @@ export function DomainsSlide({
 					onBlur={() => commit(text)}
 				/>
 				<Button type="button" variant="outline" onClick={() => commit(text)}>
-					Hinzufügen
+					{t("add")}
 				</Button>
 			</div>
 			{error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -69,7 +71,7 @@ export function DomainsSlide({
 						{d}
 						<button
 							type="button"
-							aria-label={`${d} entfernen`}
+							aria-label={t("remove", { domain: d })}
 							onClick={() => onChange(value.filter(x => x !== d))}
 						>
 							<X className="size-3" />
@@ -78,9 +80,7 @@ export function DomainsSlide({
 				))}
 			</div>
 			<p className="text-sm text-muted-foreground">
-				{value.length === 0
-					? "Keine Einschränkung: alle E-Mail-Adressen dürfen beitreten."
-					: "Nur Adressen dieser Domains dürfen beitreten."}
+				{value.length === 0 ? t("none") : t("restricted")}
 			</p>
 		</div>
 	)

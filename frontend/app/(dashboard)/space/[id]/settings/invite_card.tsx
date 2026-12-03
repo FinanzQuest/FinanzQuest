@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"
@@ -29,6 +30,7 @@ export function InviteCard({
 	invite: SpaceInviteRow | null
 	archived: boolean
 }) {
+	const t = useTranslations("space.settings.invite")
 	const [confirmRotate, setConfirmRotate] = useState(false)
 	const [origin, setOrigin] = useState("")
 	const [pending, startTransition] = useTransition()
@@ -41,7 +43,7 @@ export function InviteCard({
 			const { error } = await rotateSpaceInvite(spaceId)
 			if (error) toast.error(error.message)
 			else {
-				toast.success("Neuer Einladungslink erstellt")
+				toast.success(t("rotated"))
 				router.refresh()
 			}
 		})
@@ -58,11 +60,8 @@ export function InviteCard({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Einladungslink</CardTitle>
-				<CardDescription>
-					Wer den Link öffnet und ein bestätigtes Konto hat, kann dem Space
-					beitreten.
-				</CardDescription>
+				<CardTitle>{t("title")}</CardTitle>
+				<CardDescription>{t("description")}</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				{link ? (
@@ -70,9 +69,7 @@ export function InviteCard({
 						{link}
 					</code>
 				) : (
-					<p className="text-sm text-muted-foreground">
-						Noch kein Link. Erstelle einen mit „Neuer Link“.
-					</p>
+					<p className="text-sm text-muted-foreground">{t("noLink")}</p>
 				)}
 				<div className="flex flex-wrap items-center gap-3">
 					<Button
@@ -82,21 +79,21 @@ export function InviteCard({
 							if (!link) return
 							navigator.clipboard
 								.writeText(link)
-								.then(() => toast.success("Link kopiert"))
-								.catch(() => toast.error("Kopieren nicht möglich"))
+								.then(() => toast.success(t("copied")))
+								.catch(() => toast.error(t("copyFailed")))
 						}}
 					>
-						Link kopieren
+						{t("copy")}
 					</Button>
 					<Button
 						variant="outline"
 						disabled={archived || pending}
 						onClick={() => (invite ? setConfirmRotate(true) : rotate())}
 					>
-						Neuer Link
+						{t("newLink")}
 					</Button>
 					<div className="ml-auto flex items-center gap-2">
-						<Label htmlFor="invite-enabled">Beitritt erlaubt</Label>
+						<Label htmlFor="invite-enabled">{t("joinAllowed")}</Label>
 						<Switch
 							id="invite-enabled"
 							checked={invite?.enabled ?? false}
@@ -109,10 +106,10 @@ export function InviteCard({
 			<SimpleAlertDialog
 				open={confirmRotate}
 				onOpenChange={setConfirmRotate}
-				title="Neuen Link erstellen"
-				description="Der bisherige Link funktioniert danach nicht mehr. Bestehende Mitglieder bleiben im Space."
-				cancel="Abbrechen"
-				confirm="Neuer Link"
+				title={t("confirmTitle")}
+				description={t("confirmDescription")}
+				cancel={t("cancel")}
+				confirm={t("newLink")}
 				onConfirm={rotate}
 			/>
 		</Card>

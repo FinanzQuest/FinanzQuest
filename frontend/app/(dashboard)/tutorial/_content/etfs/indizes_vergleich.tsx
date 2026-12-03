@@ -19,7 +19,7 @@ export const indizesVergleich: LessonDef = {
 			diagram: (
 				<HBars
 					height={150}
-					unit=""
+					plain
 					data={[
 						{ name: "S&P 500", value: 500 },
 						{ name: "MSCI World", value: 1400 },

@@ -9,7 +9,8 @@
 --   'finished' here (lazily; final_value = cash + units x last close, clock
 --   frozen, no payout).
 -- * Returns jsonb {run, days, trades, events}; events are the scenario_events with
---   event_date <= the current day's date (all of them, not only new ones).
+--   event_date <= the current day's date (all of them, not only new ones),
+--   each with its translations ({"en": {title, body}}, German fallback).
 --   (Formerly {run, days, trades}.) days holds only days with
 --   p_after_index < day_index <= current day (NULL = from the start): the
 --   future is never sent. trades lists all trades of the run. run.day_index is
@@ -92,7 +93,8 @@ BEGIN
 
   -- events up to the current day's date only (never future news)
   SELECT COALESCE(jsonb_agg(jsonb_build_object('id', e.id, 'event_date', e.event_date, 'title', e.title,
-                                               'body', e.body, 'source_url', e.source_url, 'kind', e.kind)
+                                               'body', e.body, 'source_url', e.source_url, 'kind', e.kind,
+                                               'translations', e.translations)
                             ORDER BY e.event_date, e.id), '[]'::jsonb)
   INTO v_events
   FROM depots.scenario_events e

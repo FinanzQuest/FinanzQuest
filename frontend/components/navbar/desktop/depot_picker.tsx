@@ -1,6 +1,7 @@
 "use client"
 import { Briefcase } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useOptimistic, useTransition } from "react"
 import { toast } from "sonner"
 import {
@@ -27,6 +28,7 @@ export default function DepotPicker({
 	depots: { id: number; name: string }[]
 	activeDepotId: number | null
 }) {
+	const t = useTranslations("nav.depotPicker")
 	const router = useRouter()
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
@@ -39,7 +41,7 @@ export default function DepotPicker({
 		</SelectTrigger>
 	) : (
 		<SelectTrigger className="rounded-t-none! focus:ring-transparent! w-full">
-			<SelectValue placeholder="Depot wählen" />
+			<SelectValue placeholder={t("placeholder")} />
 		</SelectTrigger>
 	)
 

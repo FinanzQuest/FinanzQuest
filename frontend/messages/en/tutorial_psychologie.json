@@ -1,0 +1,88 @@
+{
+	"crashTimeline": {
+		"crashes": {
+			"dotcom": {
+				"label": "Dot-com",
+				"period": "2000 to 2003",
+				"cause": "Internet stocks were wildly overvalued and the bubble burst."
+			},
+			"fin": {
+				"label": "Financial crisis",
+				"period": "2007 to 2009",
+				"cause": "Collapsing US mortgage loans pushed banks to the brink."
+			},
+			"euro": {
+				"label": "Euro crisis",
+				"period": "2011",
+				"cause": "Fear of government defaults in Southern Europe and the US debt-ceiling dispute."
+			},
+			"covid": {
+				"label": "Covid",
+				"period": "2020",
+				"cause": "Lockdowns worldwide. A very fast crash with a fast recovery."
+			},
+			"zins": {
+				"label": "Rate hikes",
+				"period": "2022",
+				"cause": "High inflation; central banks raised interest rates sharply."
+			}
+		},
+		"trough": "Lowest point",
+		"troughValue": "approx. {value}%",
+		"crash": "Crash",
+		"crashValue": "approx. {months} mo.",
+		"recovery": "Until the old high",
+		"recoveryValue": "approx. {months} mo.",
+		"chartLabel": "Schematic path: a fall of approx. {drop} percent, then recovery after approx. {months} months",
+		"note": "Schematic, x-axis in months from the high. Rounded approximate values for a global stock index (MSCI World, USD); source: orders of magnitude based on public MSCI index data, not exact values."
+	},
+	"bestDays": {
+		"title": "Return per year (approx.)",
+		"chartLabel": "Return per year: the more of the best market days are missed, the lower it gets",
+		"percentUnit": "%",
+		"tickAll": "Always",
+		"note": "Rounded order of magnitude for the S&P 500 over about 20 years, based on analyses by J.P. Morgan Asset Management. Exact values depend on the period. Bars: always invested, missed the 10, 20, 30, 40 best days."
+	},
+	"lump": {
+		"up": "Rising",
+		"crash": "Crash, then recovery",
+		"flat": "Sideways",
+		"chartLabel": "Price path of the selected scenario",
+		"lumpSum": "Lump sum {amount}",
+		"plan": "Savings plan {rate} x {months}",
+		"note": "Simplified scenarios, not a forecast. Both invest {total} in total."
+	},
+	"rebalance": {
+		"stockReturn": "Stock return for the year:",
+		"percent": "{value}%",
+		"chartLabel": "Stock share {pct} percent",
+		"stocksShare": "Stocks {pct}%",
+		"bondsShare": "Bonds {pct}%",
+		"summary": "Start: {stocks} in stocks and {bonds} in bonds (70/30). Bonds return {rate}%. Portfolio value now: {total}.",
+		"backToDrift": "Back to drift",
+		"rebalanceTo": "Rebalance to 70/30",
+		"sellStocks": "Sell {amount} of stocks and buy bonds.",
+		"sellBonds": "Sell {amount} of bonds and buy stocks."
+	},
+	"panic": {
+		"month": "Month {month} of {months}",
+		"chartLabel": "Price path of the crash simulation",
+		"sold": "Sold",
+		"start": "Start",
+		"nextMonth": "Next month",
+		"plusSix": "+6 months",
+		"pause": "Pause",
+		"resume": "Resume",
+		"sell": "Sell",
+		"intro": "You have invested {amount} (virtual) in a world index. Hold on or sell whenever you like.",
+		"you": "You",
+		"held": "Held",
+		"soldInMonth": "Sold in month {month}",
+		"justHold": "Just hold",
+		"monthEnd": "Month {months}",
+		"resultHeld": "You held on. The recovery more than made up for the crash. In the trough, that feels impossible.",
+		"resultProfit": "You sold at a profit, but missed the later rise.",
+		"resultLoss": "Loss locked in: you made the price drop final and missed the recovery. Losses hurt about twice as much as equal gains feel good (loss aversion).",
+		"playAgain": "Play again"
+	}
+}

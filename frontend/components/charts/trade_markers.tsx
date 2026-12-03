@@ -1,12 +1,12 @@
+import { useTranslations } from "next-intl"
 import { ReferenceDot } from "recharts"
-import { currencyFormat } from "@/lib/cash_display_string"
 import {
 	type Trade,
 	type TradesByX,
 	tradeKind,
 	tradeTotal,
 } from "@/lib/data/trades"
-import { dayFormat, formatDateString, numberFormat } from "@/lib/util"
+import { useFormatters } from "@/lib/use_formatters"
 
 export interface TradeMarker {
 	x: string
@@ -63,6 +63,9 @@ export function TradeTooltipRows({
 	trades?: TradesByX
 	x: string
 }) {
+	const { currencyFormat, dayFormat, formatDateString, numberFormat } =
+		useFormatters()
+	const tr = useTranslations("trade.transactions")
 	const list = trades?.[x]
 	if (!list?.length) return null
 	return (
@@ -70,7 +73,7 @@ export function TradeTooltipRows({
 			{list.map(t => (
 				<div key={t.id} className="flex flex-col">
 					<span className="font-semibold">
-						{tradeKind(t) === "buy" ? "Kauf" : "Verkauf"}
+						{tradeKind(t) === "buy" ? tr("buy") : tr("sell")}
 						<span className="font-normal text-muted-foreground">
 							{" "}
 							{formatDateString(t.tstamp) ||

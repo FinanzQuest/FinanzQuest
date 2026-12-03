@@ -1,0 +1,86 @@
+{
+	"guestBanner": {
+		"text": "Du testest als Gast. Erstelle ein Konto, damit dein Depot erhalten bleibt – inaktive Gast-Zugänge werden nach 30 Tagen gelöscht.",
+		"cta": "Konto erstellen"
+	},
+	"error": {
+		"title": "Da ist etwas schiefgelaufen",
+		"message": "Bitte versuche es noch einmal. Wenn der Fehler bleibt, melde dich bei deiner Lehrkraft."
+	},
+	"notFound": {
+		"title": "Seite nicht gefunden",
+		"message": "Diese Seite gibt es nicht (mehr). Vielleicht hilft dir die Startseite weiter."
+	},
+	"depotPicker": {
+		"placeholder": "Depot wählen"
+	},
+	"user": {
+		"guestName": "Gast",
+		"settings": "Einstellungen",
+		"logout": "Logout",
+		"guestDialog": {
+			"title": "Als Gast abmelden?",
+			"description": "Dein Gast-Depot geht verloren, wenn du dich abmeldest. Erstelle zuerst ein Konto, um es zu behalten.",
+			"confirm": "Abmelden",
+			"cancel": "Abbrechen"
+		}
+	},
+	"sidebar": {
+		"groups": {
+			"depot": "Depot",
+			"market": "Markt",
+			"knowledge": "Wissen",
+			"competition": "Wettbewerb",
+			"space": "Space",
+			"admin": "Administration"
+		},
+		"items": {
+			"myDepot": "Mein Depot",
+			"transactions": "Transaktionen",
+			"savingsPlan": "Sparplan",
+			"securitySearch": "Wertpapiersuche",
+			"tutorial": "Tutorial",
+			"scenarios": "Szenarien",
+			"leaderboard": "Leaderboard",
+			"mySpace": "Mein Space",
+			"mySpaces": "Meine Spaces",
+			"adminDashboard": "Dashboard",
+			"adminSpaces": "Spaces",
+			"scenarioEditor": "Szenarien-Editor"
+		},
+		"tabs": {
+			"depot": "Depot",
+			"search": "Suche",
+			"transactions": "Umsätze",
+			"savingsPlan": "Sparplan",
+			"more": "Mehr"
+		},
+		"searchPlaceholder": "Wertpapiersuche...",
+		"searchTooltip": "Suche",
+		"myDepotAria": "Mein Depot",
+		"mainNavigation": "Hauptnavigation",
+		"moreTitle": "Mehr"
+	},
+	"tabView": {
+		"sort": {
+			"performance": "Performance",
+			"name": "Name",
+			"sortBy": "Sortieren nach",
+			"placeholder": "Sortieren",
+			"descendingAria": "Absteigend sortiert",
+			"ascendingAria": "Aufsteigend sortiert",
+			"descending": "Absteigend",
+			"ascending": "Aufsteigend"
+		},
+		"all": "Alle {count}",
+		"tab": "{name} {count}",
+		"empty": {
+			"title": "Leeres Depot",
+			"description": "Investiere in dein erstes Wertpapier",
+			"cta": "Finde ein Wertpapier"
+		}
+	},
+	"statusPage": {
+		"home": "Zur Startseite"
+	}
+}

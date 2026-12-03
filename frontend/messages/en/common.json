@@ -1,0 +1,23 @@
+{
+	"saveFailed": "Saving failed",
+	"errors": {
+		"generic": "Something went wrong"
+	},
+	"sorts": {
+		"relevance": "Relevance",
+		"name": "Name",
+		"return_3m": "3-month return",
+		"return_1y": "1-year return",
+		"cagr_5y": "Avg. annual return (5 yr)",
+		"market_cap": "Market cap",
+		"fund_size": "Fund size",
+		"ter": "Costs (TER)",
+		"dividend_yield": "Dividend yield"
+	},
+	"frequencies": {
+		"daily": "Daily",
+		"weekly": "Weekly",
+		"monthly": "Monthly",
+		"annually": "Yearly"
+	}
+}
