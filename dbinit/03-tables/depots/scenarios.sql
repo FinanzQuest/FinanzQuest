@@ -7,6 +7,8 @@
 -- status: draft (editable) -> published (mechanics frozen by scenarios_guard,
 -- days snapshotted by publish_scenario) -> archived. reward_virtual_cash /
 -- bonus_virtual_cash are virtual money only. space_id is added later.
+-- translations: {"en": {"title", "summary", "description_md"}}; the German
+-- text columns are the source and the fallback. Editable after publish.
 -- =============================================================================
 
 CREATE TABLE IF NOT EXISTS depots.scenarios (
@@ -29,7 +31,10 @@ CREATE TABLE IF NOT EXISTS depots.scenarios (
   created_by          uuid    DEFAULT auth.uid(),
   published_at        timestamptz,
   updated_at          timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT scenarios_dates_check CHECK (start_date < end_date)
+  translations        jsonb   NOT NULL DEFAULT '{}',
+  CONSTRAINT scenarios_dates_check CHECK (start_date < end_date),
+  CONSTRAINT scenarios_translations_check
+    CHECK (jsonb_typeof(translations) = 'object' AND translations - 'en' = '{}'::jsonb)
 );
 
 CREATE INDEX IF NOT EXISTS idx_scenarios_status ON depots.scenarios (status);
