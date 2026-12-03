@@ -1,1 +1,271 @@
-{}
+{
+	"list": {
+		"title": "Szenarien",
+		"intro": "Erlebe echte Marktphasen im Zeitraffer und entscheide selbst, wann Du kaufst oder verkaufst. Alles mit virtuellem Geld.",
+		"loadError": "Die Szenarien konnten nicht geladen werden.",
+		"empty": "Noch keine Szenarien verfügbar.",
+		"earned": "{kind, select, bonus {Bonus} other {Belohnung}} erhalten: {amount}{paid, select, true {} other { (ausstehend)}}",
+		"rewardUpTo": "Belohnung bis {amount}",
+		"view": "Ansehen",
+		"resume": "Fortsetzen",
+		"viewResult": "Ergebnis ansehen"
+	},
+	"detail": {
+		"back": "← Alle Szenarien",
+		"security": "Wertpapier",
+		"period": "Zeitraum",
+		"startCash": "Startkapital",
+		"pace": "Tempo",
+		"paceValue": "{seconds} s pro Handelstag",
+		"virtualNote": "Du handelst nur mit virtuellem Geld. Die Zeit läuft von allein weiter, Du kannst jederzeit pausieren. Für ein gutes Ergebnis und eine sinnvolle Strategie gibt es virtuelle Belohnungen.",
+		"resume": "Fortsetzen",
+		"viewResult": "Ergebnis ansehen"
+	},
+	"player": {
+		"fallbackTitle": "Szenario",
+		"dayOf": "Tag {day} von {last}",
+		"resume": "Weiter",
+		"pause": "Pause",
+		"confirmAbandon": "Wirklich abbrechen?",
+		"abandon": "Abbrechen",
+		"portfolioValue": "Depotwert",
+		"priceSinceStart": "Kurs seit Start",
+		"pausedHint": "Pausiert. Die Zeit steht, Du kannst in Ruhe handeln. Mit der Leertaste geht es weiter."
+	},
+	"chart": {
+		"price": "Kurs",
+		"ariaLabel": "Kursverlauf des Szenarios mit Nachrichten, Käufen und Verkäufen",
+		"markerBuy": "K",
+		"markerSell": "V",
+		"news": "Nachricht: ",
+		"trade": "{side, select, buy {Kauf} other {Verkauf}}: {units} Stk. à {price}"
+	},
+	"trade": {
+		"title": "Handeln (virtuell)",
+		"cash": "Guthaben",
+		"shares": "Anteile",
+		"value": "Wert",
+		"buy": "Kaufen",
+		"sell": "Verkaufen",
+		"amountEur": "Betrag in €",
+		"amountShares": "Anteile",
+		"placeholderBuy": "z. B. 500",
+		"placeholderSell": "z. B. 1,5",
+		"execution": "Ausführung zum Schlusskurs des aktuellen Tages ({price}). Teilanteile sind erlaubt."
+	},
+	"result": {
+		"retry": "Erneut versuchen",
+		"heading": "{title}: Ergebnis",
+		"reached": "Du bist am Ende des Szenarios angekommen.",
+		"yourResult": "Dein Ergebnis",
+		"buyHold": "Nur kaufen und halten",
+		"score": "Strategie-Score",
+		"scoreSub": "Gewichteter Erfüllungsgrad der Regeln",
+		"ahead": "Du warst besser als Kaufen und Halten.",
+		"behind": "Kaufen und Halten wäre besser gewesen. Das passiert den meisten, die oft handeln.",
+		"comparisonTitle": "Depotwert im Vergleich",
+		"comparisonAria": "Dein Depotwert im Vergleich zu Kaufen und Halten",
+		"seriesYou": "Du",
+		"seriesBenchmark": "Kaufen und halten",
+		"legend": "Durchgezogen: Du. Gestrichelt: Kaufen und halten.",
+		"feedbackTitle": "Feedback zu Deiner Strategie",
+		"passed": "Geschafft",
+		"failed": "Verfehlt",
+		"rewardsTitle": "Belohnungen",
+		"noRewards": "Diesmal gab es keine Belohnung. Versuche es noch einmal.",
+		"kindBase": "Belohnung",
+		"kindBonus": "Strategie-Bonus",
+		"newlyEarned": "Neu verdient: {list}",
+		"paid": "{amount} (virtuell) wurden Deinem aktiven Depot gutgeschrieben.",
+		"pending": "{amount} warten auf ein Depot. Lege ein Depot an oder wähle eines aus, dann werden sie beim nächsten Abschluss gutgeschrieben.",
+		"more": "Weitere Szenarien",
+		"toDepot": "Zu meinem Depot"
+	},
+	"actions": {
+		"generic": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+		"invalidScenario": "Ungültiges Szenario.",
+		"scenarioMissing": "Dieses Szenario gibt es nicht (mehr).",
+		"loginRequired": "Bitte melde Dich an, um ein Szenario zu spielen.",
+		"rateLimited": "Du hast heute schon viele Szenarien gestartet. Probiere es morgen wieder.",
+		"startFailed": "Das Szenario konnte nicht gestartet werden.",
+		"invalidState": "Ungültiger Spielstand.",
+		"stateFailed": "Der Spielstand konnte nicht geladen werden.",
+		"invalidAmount": "Bitte gib eine gültige Menge größer als 0 ein.",
+		"notEnoughCash": "Dafür reicht Dein virtuelles Guthaben nicht.",
+		"notEnoughUnits": "So viele Anteile besitzt Du nicht.",
+		"nothingToTrade": "Bitte gib eine Menge größer als 0 ein.",
+		"scenarioOver": "Das Szenario ist zu Ende, es kann nicht mehr gehandelt werden.",
+		"orderFailed": "Die Order konnte nicht ausgeführt werden.",
+		"invalidRun": "Ungültiger Durchlauf.",
+		"abandonFailed": "Der Durchlauf konnte nicht beendet werden.",
+		"finishFailed": "Das Ergebnis konnte nicht gespeichert werden.",
+		"resultFailed": "Das Ergebnis konnte nicht geladen werden."
+	},
+	"start": {
+		"starting": "Wird gestartet…",
+		"start": "Szenario starten"
+	},
+	"admin": {
+		"actions": {
+			"generic": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+			"noAdmin": "Dafür brauchst Du Admin-Rechte.",
+			"published": "Veröffentlichte Szenarien lassen sich nur noch in ihren Texten ändern.",
+			"invalidValues": "Ungültige Werte: Prüfe Datum, Prozentwerte und Geschwindigkeit.",
+			"invalidSave": "Ungültige Werte: Prüfe Titel, Datum, Prozentwerte und Geschwindigkeit.",
+			"invalidId": "Ungültige Szenario-ID.",
+			"missing": "Dieses Szenario gibt es nicht (mehr).",
+			"copyTitle": "{title} (Kopie)"
+		},
+		"listTitle": "Szenarien-Editor",
+		"newTitle": "Neues Szenario",
+		"back": "← Alle Szenarien",
+		"loadError": "Die Szenarien konnten nicht geladen werden.",
+		"status": {
+			"draft": "Entwurf",
+			"published": "Veröffentlicht",
+			"archived": "Archiviert"
+		},
+		"ruleKinds": {
+			"exposure_band": {
+				"label": "Investitionsquote",
+				"hint": "Anteil der Tage, an denen die Aktienquote im Band liegt"
+			},
+			"net_buy": {
+				"label": "Nachkaufen",
+				"hint": "Netto-Käufe im Zeitraum mindestens X % des Depotwerts zu Beginn"
+			},
+			"no_sell": {
+				"label": "Nicht verkaufen",
+				"hint": "Im Zeitraum darf nichts verkauft werden"
+			}
+		},
+		"confirm": {
+			"publish": {
+				"title": "Szenario veröffentlichen?",
+				"description": "Danach sind Kurse, Zeitraum und Regeln fest.",
+				"confirm": "Veröffentlichen"
+			},
+			"archive": {
+				"title": "Szenario archivieren?",
+				"description": "Es verschwindet aus dem Katalog.",
+				"confirm": "Archivieren"
+			},
+			"unarchive": {
+				"title": "Als Entwurf wiederherstellen?",
+				"description": "Das Szenario wird wieder ein Entwurf und ist bearbeitbar.",
+				"confirm": "Wiederherstellen"
+			},
+			"delete": {
+				"title": "Szenario löschen?",
+				"description": "Das Szenario wird endgültig gelöscht.",
+				"descriptionRuns": "Das Szenario wird endgültig gelöscht. {runs, plural, one {# Durchlauf wird} other {# Durchläufe werden}} ebenfalls gelöscht.",
+				"confirm": "Löschen"
+			}
+		},
+		"toast": {
+			"published": "Veröffentlicht.",
+			"archived": "Archiviert.",
+			"unarchived": "Als Entwurf wiederhergestellt.",
+			"deleted": "Gelöscht.",
+			"copied": "Kopie als Entwurf angelegt.",
+			"saved": "Gespeichert.",
+			"pickAsset": "Bitte wähle ein Wertpapier.",
+			"pickDates": "Bitte gib Start- und Enddatum an."
+		},
+		"table": {
+			"title": "Szenarien",
+			"new": "Neues Szenario",
+			"searchPlaceholder": "Titel oder Symbol suchen",
+			"searchLabel": "Szenarien suchen",
+			"filterStatus": "Status filtern",
+			"allStatus": "Alle Status",
+			"none": "Noch keine Szenarien.",
+			"noMatch": "Keine Szenarien gefunden.",
+			"cancel": "Abbrechen",
+			"colTitle": "Titel",
+			"colStatus": "Status",
+			"colRuns": "Durchläufe",
+			"colUpdated": "Aktualisiert",
+			"edit": "Bearbeiten",
+			"duplicate": "Duplizieren",
+			"publish": "Veröffentlichen",
+			"archive": "Archivieren",
+			"restore": "Wiederherstellen als Entwurf",
+			"delete": "Löschen"
+		},
+		"form": {
+			"lockedNote": "Nach der Veröffentlichung sind nur Texte, Belohnungen und Regel-Feedback änderbar.",
+			"textsTitle": "Texte",
+			"fieldTitle": "Titel",
+			"fieldSummary": "Kurzbeschreibung",
+			"fieldDescription": "Beschreibung (Markdown)",
+			"english": "Englisch (optional)",
+			"englishHint": "Leere Felder fallen auf den deutschen Text zurück.",
+			"periodTitle": "Zeitraum und Spielregeln",
+			"periodDesc": "Die Kurse werden beim Veröffentlichen aus den Tageskursen übernommen.",
+			"security": "Wertpapier",
+			"start": "Start",
+			"end": "Ende",
+			"secondsPerDay": "Sekunden pro Tag",
+			"secondsHint": "mindestens 0,25",
+			"startCash": "Startkapital (virtuell)",
+			"startExposure": "Start-Investitionsquote (%)",
+			"zeroToHundred": "0 bis 100",
+			"rewardsTitle": "Belohnungen",
+			"rewardsDesc": "Virtuelles Geld, einmalig pro Schüler und Szenario.",
+			"minReturn": "Mindestrendite (%)",
+			"minReturnHint": "ab dieser Rendite gibt es die Belohnung, z. B. -15",
+			"reward": "Belohnung (virtuell)",
+			"minScore": "Mindest-Strategiescore (%)",
+			"bonus": "Bonus (virtuell)",
+			"rulesTitle": "Strategie-Regeln",
+			"eventsTitle": "Ereignisse",
+			"save": "Speichern",
+			"saveAndPublish": "Speichern und veröffentlichen",
+			"archive": "Archivieren",
+			"restore": "Wiederherstellen als Entwurf",
+			"duplicate": "Duplizieren",
+			"delete": "Löschen",
+			"cancel": "Abbrechen",
+			"pricesError": "Die Kurse konnten nicht geladen werden.",
+			"pricesLoading": "Lade Kurse …",
+			"pricesEmpty": "Wähle Wertpapier und Zeitraum für die Kursvorschau.",
+			"previewAria": "Kursvorschau des gewählten Zeitraums",
+			"tradingDays": "{count} Handelstage",
+			"tradingDaysShort": "{count} Handelstage (zum Veröffentlichen sind mindestens 20 nötig)"
+		},
+		"rules": {
+			"none": "Keine Regeln.",
+			"kind": "Art",
+			"from": "Von",
+			"to": "Bis",
+			"bandFrom": "Quote ab (%)",
+			"atLeast": "Mindestens (%)",
+			"bandTo": "Quote bis (%)",
+			"weight": "Gewicht",
+			"feedbackOk": "Feedback bei Erfolg",
+			"feedbackFail": "Feedback bei Verfehlen",
+			"remove": "Regel entfernen",
+			"add": "Regel hinzufügen"
+		},
+		"events": {
+			"none": "Keine Ereignisse.",
+			"date": "Datum",
+			"title": "Titel",
+			"kind": "Art",
+			"text": "Text",
+			"source": "Quelle (URL)",
+			"remove": "Ereignis entfernen",
+			"add": "Ereignis hinzufügen",
+			"kinds": {
+				"news": "Nachricht",
+				"macro": "Makro",
+				"company": "Unternehmen"
+			}
+		}
+	},
+	"news": {
+		"title": "Nachrichten",
+		"empty": "Noch keine Nachrichten. Sie erscheinen, sobald sie passieren."
+	}
+}

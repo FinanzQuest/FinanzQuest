@@ -1,16 +1,21 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import { getServerClient } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
-import { positiveId } from "@/lib/validation"
+import { firstZodError, positiveId } from "@/lib/validation"
 import type { EventWrite, RuleWrite, ScenarioWrite } from "./_lib/admin_db"
+
+const translationsSchema = z
+	.object({ en: z.record(z.string(), z.string()) })
+	.optional()
 
 const saveScenarioSchema = z.object({
 	id: positiveId.nullable(),
 	scenario: z.object({
-		title: z.string().trim().min(1, { error: "Bitte gib einen Titel an." }),
+		title: z.string().trim().min(1),
 		summary: z.string(),
 		description_md: z.string(),
 		asset_id: positiveId,
@@ -23,6 +28,7 @@ const saveScenarioSchema = z.object({
 		min_bonus_score: z.number().finite().min(0).max(1),
 		reward_virtual_cash: z.number().finite().min(0),
 		bonus_virtual_cash: z.number().finite().min(0),
+		translations: translationsSchema,
 	}),
 	rules: z
 		.array(
@@ -36,6 +42,7 @@ const saveScenarioSchema = z.object({
 				weight: z.number().finite().min(0),
 				feedback_ok: z.string(),
 				feedback_fail: z.string(),
+				translations: translationsSchema,
 			})
 		)
 		.max(50),
@@ -47,6 +54,7 @@ const saveScenarioSchema = z.object({
 				body: z.string(),
 				source_url: z.string().nullable(),
 				kind: z.string(),
+				translations: translationsSchema,
 			})
 		)
 		.max(200),
@@ -54,26 +62,25 @@ const saveScenarioSchema = z.object({
 
 type ActionResult<T> = { res: T; error: null } | { res: null; error: string }
 
-const GENERIC = "Das hat nicht geklappt. Versuche es gleich noch einmal."
-const NO_ADMIN = "Dafür brauchst Du Admin-Rechte."
+type T = Awaited<ReturnType<typeof getTranslations<"scenarios.admin.actions">>>
 
 function fail(message: string): { res: null; error: string } {
 	return { res: null, error: message }
 }
 
-function mapError(error: { code?: string; message: string }): string {
+function mapError(error: { code?: string; message: string }, t: T): string {
 	switch (error.code) {
 		case "42501":
-			return NO_ADMIN
+			return t("noAdmin")
 		case "55000":
-			return "Veröffentlichte Szenarien lassen sich nur noch in ihren Texten ändern."
+			return t("published")
 		case "22023":
 			// publish_scenario explains what is wrong (price rows, rules, state)
 			return error.message
 		case "23514":
-			return "Ungültige Werte: Prüfe Datum, Prozentwerte und Geschwindigkeit."
+			return t("invalidValues")
 		default:
-			return GENERIC
+			return t("generic")
 	}
 }
 
@@ -95,15 +102,13 @@ export interface SaveInput {
 export async function saveScenario(
 	input: SaveInput
 ): Promise<ActionResult<{ id: number }>> {
+	const t = await getTranslations("scenarios.admin.actions")
 	const parsed = saveScenarioSchema.safeParse(input)
 	if (!parsed.success) {
-		return fail(
-			parsed.error.issues[0]?.message ??
-				"Ungültige Werte: Prüfe Titel, Datum, Prozentwerte und Geschwindigkeit."
-		)
+		return fail(await firstZodError(parsed.error, t("invalidSave")))
 	}
 	const db = await admin()
-	if (!db) return fail(NO_ADMIN)
+	if (!db) return fail(t("noAdmin"))
 
 	// one transaction in the DB; after publish it only takes texts, rewards
 	// and rule feedback
@@ -113,7 +118,8 @@ export async function saveScenario(
 		p_rules: rules,
 		p_events: events,
 	})
-	if (error || data === null) return fail(error ? mapError(error) : GENERIC)
+	if (error || data === null)
+		return fail(error ? mapError(error, t) : t("generic"))
 
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
@@ -123,29 +129,32 @@ export async function saveScenario(
 export async function publishScenario(
 	id: number
 ): Promise<ActionResult<{ days: number }>> {
+	const t = await getTranslations("scenarios.admin.actions")
 	const parsedId = positiveId.safeParse(id)
-	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
+	if (!parsedId.success) return fail(t("invalidId"))
 	const db = await admin()
-	if (!db) return fail(NO_ADMIN)
+	if (!db) return fail(t("noAdmin"))
 	const { data, error } = await db.rpc("publish_scenario", {
 		p_scenario_id: parsedId.data,
 	})
-	if (error || data === null) return fail(error ? mapError(error) : GENERIC)
+	if (error || data === null)
+		return fail(error ? mapError(error, t) : t("generic"))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
 	return { res: { days: data }, error: null }
 }
 
 export async function archiveScenario(id: number): Promise<ActionResult<null>> {
+	const t = await getTranslations("scenarios.admin.actions")
 	const parsedId = positiveId.safeParse(id)
-	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
+	if (!parsedId.success) return fail(t("invalidId"))
 	const db = await admin()
-	if (!db) return fail(NO_ADMIN)
+	if (!db) return fail(t("noAdmin"))
 	const { error } = await db
 		.from("scenarios")
 		.update({ status: "archived" })
 		.eq("id", parsedId.data)
-	if (error) return fail(mapError(error))
+	if (error) return fail(mapError(error, t))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
 	return { res: null, error: null }
@@ -155,15 +164,16 @@ export async function archiveScenario(id: number): Promise<ActionResult<null>> {
 export async function unarchiveScenario(
 	id: number
 ): Promise<ActionResult<null>> {
+	const t = await getTranslations("scenarios.admin.actions")
 	const parsedId = positiveId.safeParse(id)
-	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
+	if (!parsedId.success) return fail(t("invalidId"))
 	const db = await admin()
-	if (!db) return fail(NO_ADMIN)
+	if (!db) return fail(t("noAdmin"))
 	const { error } = await db
 		.from("scenarios")
 		.update({ status: "draft" })
 		.eq("id", parsedId.data)
-	if (error) return fail(mapError(error))
+	if (error) return fail(mapError(error, t))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
 	return { res: null, error: null }
@@ -171,12 +181,13 @@ export async function unarchiveScenario(
 
 /** Admins can always delete; runs go with the scenario (DB cascade). */
 export async function deleteScenario(id: number): Promise<ActionResult<null>> {
+	const t = await getTranslations("scenarios.admin.actions")
 	const parsedId = positiveId.safeParse(id)
-	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
+	if (!parsedId.success) return fail(t("invalidId"))
 	const db = await admin()
-	if (!db) return fail(NO_ADMIN)
+	if (!db) return fail(t("noAdmin"))
 	const { error } = await db.from("scenarios").delete().eq("id", parsedId.data)
-	if (error) return fail(mapError(error))
+	if (error) return fail(mapError(error, t))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
 	return { res: null, error: null }
@@ -186,21 +197,23 @@ export async function deleteScenario(id: number): Promise<ActionResult<null>> {
 export async function duplicateScenario(
 	id: number
 ): Promise<ActionResult<{ id: number }>> {
+	const t = await getTranslations("scenarios.admin.actions")
 	const parsedId = positiveId.safeParse(id)
-	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
+	if (!parsedId.success) return fail(t("invalidId"))
 	const db = await admin()
-	if (!db) return fail(NO_ADMIN)
+	if (!db) return fail(t("noAdmin"))
 	const [sc, rules, events] = await Promise.all([
 		db.from("scenarios").select("*").eq("id", parsedId.data).single(),
 		db.from("scenario_rules").select("*").eq("scenario_id", parsedId.data),
 		db.from("scenario_events").select("*").eq("scenario_id", parsedId.data),
 	])
-	if (sc.error || !sc.data) return fail("Dieses Szenario gibt es nicht (mehr).")
+	if (sc.error || !sc.data) return fail(t("missing"))
 	const s = sc.data
 	// atomic: scenario, rules and events in one transaction
 	const { data: newId, error } = await db.rpc("save_scenario", {
 		p_scenario: {
-			title: `${s.title} (Kopie)`,
+			title: t("copyTitle", { title: s.title }),
+			translations: s.translations,
 			summary: s.summary,
 			description_md: s.description_md,
 			asset_id: s.asset_id,
@@ -223,6 +236,7 @@ export async function duplicateScenario(
 			weight: r.weight,
 			feedback_ok: r.feedback_ok,
 			feedback_fail: r.feedback_fail,
+			translations: r.translations,
 		})),
 		p_events: (events.data ?? []).map(e => ({
 			event_date: e.event_date,
@@ -230,9 +244,11 @@ export async function duplicateScenario(
 			body: e.body,
 			source_url: e.source_url,
 			kind: e.kind,
+			translations: e.translations,
 		})),
 	})
-	if (error || newId === null) return fail(error ? mapError(error) : GENERIC)
+	if (error || newId === null)
+		return fail(error ? mapError(error, t) : t("generic"))
 	revalidatePath("/admin/scenarios")
 	return { res: { id: newId }, error: null }
 }
