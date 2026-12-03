@@ -1,1 +1,188 @@
-{}
+{
+	"leaderboard": {
+		"guestNote": "Als Gast erscheinst du nicht in der Rangliste.",
+		"createAccount": "Konto erstellen",
+		"yourPosition": "Deine Position",
+		"portfolioValue": "Depotwert",
+		"change": "Veränderung",
+		"new": "Neu",
+		"you": "du"
+	},
+	"savingsPlan": {
+		"monthlyBudget": "Monatliches Budget",
+		"remainingBudget": "Restbudget",
+		"expenses": "Ausgaben",
+		"emptyOwnTitle": "Dein Sparplan ist leer.",
+		"emptyInspectTitle": "Der Sparplan ist leer.",
+		"emptyOwnDescription": "Füge einen neuen Eintrag hinzu, um mit deinem Sparplan loszulegen.",
+		"emptyInspectDescription": "Die Schüler haben noch keine Einträge erstellt.",
+		"addEntry": "Eintrag hinzufügen",
+		"frequencies": {
+			"daily": "Täglich",
+			"weekly": "Wöchentlich",
+			"monthly": "Monatlich",
+			"annually": "Jährlich"
+		},
+		"table": {
+			"selectAll": "Alle auswählen",
+			"select": "Auswählen",
+			"asset": "Wertpapier",
+			"amount": "Betrag",
+			"frequency": "Frequenz",
+			"created": "Erstellt",
+			"selectedCount": "{selected} von {total} ausgewählt",
+			"create": "Sparplan anlegen",
+			"deleteCount": "Lösche {count}",
+			"previousPage": "Vorherige Seite",
+			"nextPage": "Nächste Seite"
+		},
+		"form": {
+			"assetLabel": "Wertpapier",
+			"assetHelp": "Wähle das Wertpapier aus, in das du investieren möchtest.",
+			"worthLabel": "Wert",
+			"worthHelp": "So viel Geld wird regelmäßig in das Wertpapier investiert.",
+			"frequencyLabel": "Frequenz",
+			"frequencyHelp": "In dieser Frequenz wird das Wertpapier regelmäßig investiert.",
+			"save": "Speichern",
+			"created": "Sparplan erfolgreich erstellt",
+			"createFailed": "Fehler beim Erstellen des Sparplans {message}",
+			"invalidAsset": "Bitte wähle ein gültiges Wertpapier aus",
+			"invalidNumber": "Bitte gib eine Zahl ein",
+			"negative": "Der Wert darf nicht negativ sein",
+			"limitExceeded": "Dir stehen nur {limit} zur Verfügung",
+			"invalidFrequency": "Bitte wähle eine gültige Frequenz aus"
+		}
+	},
+	"search": {
+		"title": "Wertpapiersuche",
+		"metaTitle": "Wertpapiersuche · FinanzQuest",
+		"placeholder": "Symbol, Name oder Beschreibung",
+		"queryLabel": "Suchbegriff",
+		"assetClass": "Anlageklasse",
+		"assetClasses": {
+			"stock": "Aktien",
+			"fund": "ETFs",
+			"bond": "Anleihen",
+			"crypto": "Krypto",
+			"commodity": "Rohstoffe"
+		},
+		"assetTypes": {
+			"stock": "Aktie",
+			"fund": "ETF",
+			"bond": "Anleihe",
+			"crypto": "Krypto",
+			"commodity": "Rohstoff"
+		},
+		"lists": {
+			"sector": "Sektor",
+			"country": "Land",
+			"issuer": "ETF-Anbieter",
+			"index": "Index"
+		},
+		"distribution": {
+			"label": "Ertragsverwendung",
+			"all": "Alle",
+			"accumulating": "Thesaurierend",
+			"distributing": "Ausschüttend"
+		},
+		"sortLabel": "Sortieren:",
+		"sorts": {
+			"relevance": "Relevanz",
+			"name": "Name",
+			"return_3m": "Rendite 3 Monate",
+			"return_1y": "Rendite 1 Jahr",
+			"cagr_5y": "Ø Rendite p. a. (5 J.)",
+			"market_cap": "Börsenwert",
+			"fund_size": "Fondsgröße",
+			"ter": "Kosten (TER)",
+			"dividend_yield": "Dividendenrendite"
+		},
+		"sortedDescending": "Absteigend sortiert",
+		"sortedAscending": "Aufsteigend sortiert",
+		"descending": "Absteigend",
+		"ascending": "Aufsteigend",
+		"removeFilter": "Filter {label} entfernen",
+		"clearFilters": "Alle Filter entfernen",
+		"unavailable": "Die Suche ist gerade nicht verfügbar ({error}).",
+		"empty": "Keine Wertpapiere gefunden. Versuche einen anderen Suchbegriff oder entferne Filter.",
+		"resultsLabel": "Suchergebnisse",
+		"range": "{from}–{to} von {total} Wertpapieren",
+		"pagination": "Seiten",
+		"previous": "Zurück",
+		"next": "Weiter",
+		"page": "Seite {page} von {pages}"
+	},
+	"picker": {
+		"choose": "Wähle ein Wertpapier aus",
+		"placeholder": "Suche nach Symbol, Name, Beschreibung",
+		"assetClass": "Anlageklasse",
+		"noResults": "Keine Wertpapiere gefunden.",
+		"startSearch": "Starte deine Suche...",
+		"return3m": "Rendite 3 Monate",
+		"showAllFor": "Alle Ergebnisse für „{query}“ mit Filtern & Sortierung",
+		"showAdvanced": "Erweiterte Suche mit Filtern & Sortierung"
+	},
+	"resultRow": {
+		"marketCap": "Börsenwert",
+		"priceHistory": "Kursverlauf 3 Monate: {change}",
+		"unknown": "unbekannt",
+		"months3": "3 Monate",
+		"year1": "1 Jahr"
+	},
+	"transactions": {
+		"title": "Transaktionen",
+		"empty": "Noch keine Transaktionen. Kaufe dein erstes Wertpapier über die Suche.",
+		"savingsPlan": "Sparplan",
+		"buy": "Kauf",
+		"sell": "Verkauf",
+		"noDate": "Ohne Datum",
+		"fees": "(Gebühren)"
+	},
+	"dialog": {
+		"buy": {
+			"title": "Kaufen",
+			"action": "Kaufen",
+			"success": "{shares} × {name} für {amount} gekauft"
+		},
+		"sell": {
+			"title": "Verkaufen",
+			"action": "Verkaufen",
+			"success": "{shares} × {name} für {amount} verkauft"
+		},
+		"failed": "Transaktion fehlgeschlagen",
+		"succeeded": "Transaktion erfolgreich",
+		"gateTitle": "Kurs erforderlich",
+		"gateAction": "Zum Tutorial"
+	},
+	"form": {
+		"modeShares": "Anteile",
+		"modeAmount": "Betrag in €",
+		"percentBuy": "Anteil des Portfolios",
+		"percentSell": "Anteil der Position",
+		"labelShares": "Anzahl Anteile",
+		"labelAmount": "Betrag in Euro",
+		"labelPercentBuy": "Anteil des Portfolios in %",
+		"labelPercentSell": "Anteil der Position in %",
+		"invalidNumber": "Keine gültige Zahl",
+		"insufficientCash": "Das Guthaben reicht nur für {amount} zuzüglich Kommission",
+		"insufficientShares": "Du hältst nur {shares} Anteile",
+		"hintShares": "≈ {amount} · Kurs {price}",
+		"hintAmount": "≈ {shares} Anteile · Kurs {price}",
+		"hintPercent": "≈ {amount} · {shares} Anteile · Kurs {price}",
+		"max": "Max",
+		"percentNoteBuy": "Prozentwerte beziehen sich auf den Gesamtwert des Depots.",
+		"percentNoteSell": "Prozentwerte beziehen sich auf deine Position in diesem Wert.",
+		"sharesStep": "{shares}×",
+		"commission": "Kommission",
+		"shareAfter": "Anteil am Depot danach",
+		"cashAfter": "Guthaben danach",
+		"submitBuy": "Jetzt kaufen",
+		"submitSell": "Jetzt verkaufen",
+		"virtualNote": "Virtuelles Geld, keine echte Transaktion."
+	},
+	"depotActions": {
+		"invalidDepot": "Ungültiges Depot",
+		"notSignedIn": "Nicht angemeldet",
+		"depotNotFound": "Depot nicht gefunden"
+	}
+}
