@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { AutoRefresh } from "@/components/auto_refresh"
 import { ErrorCard } from "@/components/cards/cards"
 import PieChart from "@/components/charts/pie"
@@ -11,9 +12,9 @@ import type { DepotValuePoint } from "@/database/depots"
 import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
+import { getServerFormatters } from "@/lib/server_formatters"
 import {
 	getDateCertainDaysAgo,
-	quoteTimeString,
 	startOfTradingDaysAgo,
 	toISODateOnly,
 } from "@/lib/util"
@@ -25,6 +26,8 @@ export default async function Page({
 	searchParams: Promise<SearchParams>
 }) {
 	const params = await searchParams
+	const t = await getTranslations("depot.home")
+	const { quoteTimeString } = await getServerFormatters()
 	const {
 		depotId,
 		error: depotIdError,
@@ -45,7 +48,7 @@ export default async function Page({
 	}
 
 	if (fres.depot === null) {
-		return <ErrorCard error={new Error("Depot nicht gefunden")} />
+		return <ErrorCard error={new Error(t("notFound"))} />
 	}
 
 	const treeData = fres.positions
@@ -57,34 +60,34 @@ export default async function Page({
 			<div className="flex flex-col gap-4">
 				<div className="flex flex-col gap-2">
 					<span className="text-sm text-muted-foreground">
-						Depotwert · {fres.depot.name}
+						{t("valueLabel", { name: fres.depot.name })}
 					</span>
 					<span className="text-[clamp(2.5rem,6vw,4rem)] leading-none font-extrabold number tabular-nums tracking-tight">
 						{currencyFormat.format(d?.total ?? 0)}
 					</span>
 					{fres.quoteTime && (
 						<span className="text-xs text-muted-foreground">
-							Stand: {quoteTimeString(new Date(fres.quoteTime))}
+							{t("asOf", { time: quoteTimeString(new Date(fres.quoteTime)) })}
 						</span>
 					)}
 				</div>
 				<div className="flex flex-row gap-x-10 gap-y-4 flex-wrap">
 					<ChangeStat
-						label="Heute"
+						label={t("today")}
 						value={d?.diff_1d ?? 0}
 						prev={d?.prev_1d_total}
 					/>
 					<ChangeStat
-						label="Monat"
+						label={t("month")}
 						value={d?.diff_1m ?? 0}
 						prev={d?.prev_1m_total}
 					/>
 					<ChangeStat
-						label="Jahr"
+						label={t("year")}
 						value={d?.diff_1y ?? 0}
 						prev={d?.prev_1y_total}
 					/>
-					<ChangeStat label="Cash" value={d?.cash ?? 0} neutral />
+					<ChangeStat label={t("cash")} value={d?.cash ?? 0} neutral />
 				</div>
 			</div>
 			<DepotValueChart

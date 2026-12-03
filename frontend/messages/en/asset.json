@@ -1,1 +1,234 @@
-{}
+{
+	"types": {
+		"bond": "Bond",
+		"commodity": "Commodity",
+		"crypto": "Crypto",
+		"fund": "ETF",
+		"stock": "Stock"
+	},
+	"error": {
+		"title": "Failed to fetch data"
+	},
+	"header": {
+		"currentValue": "Current value",
+		"today": "Today",
+		"sinceOpen": "Since open",
+		"asOf": "As of {time}"
+	},
+	"position": {
+		"title": "Your position",
+		"titleClosed": "Your position (closed)",
+		"quantity": "Quantity",
+		"avgPrice": "Average cost",
+		"invested": "Invested",
+		"currentValue": "Current value",
+		"unrealized": "Unrealized",
+		"realized": "Realized",
+		"portfolioShare": "Share of portfolio",
+		"firstBuy": "First purchase",
+		"transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
+		"transactions": "Transactions",
+		"showAll": "Show all",
+		"inPortfolio": "{count, plural, one {# transaction} other {# transactions}} in this portfolio",
+		"buy": "Buy",
+		"sell": "Sell",
+		"buyInitial": "B",
+		"sellInitial": "S"
+	},
+	"chart": {
+		"trades": "Buys/sells",
+		"overlays": {
+			"ma100": "100-day average",
+			"ma200": "200-day average",
+			"sp500": "S&P 500",
+			"world": "MSCI World",
+			"em": "Emerging markets",
+			"allworld": "FTSE All-World"
+		},
+		"picker": {
+			"compare": "Compare",
+			"movingAverages": "Moving averages",
+			"compareWithMarket": "Compare with the market",
+			"benchmarksUnavailable": "Available from 7 days (not for 1D and 5D)"
+		}
+	},
+	"countries": {
+		"other": "Other"
+	},
+	"sectors": {
+		"informationTechnology": "IT",
+		"technology": "Technology",
+		"financials": "Financials",
+		"healthCare": "Health care",
+		"consumerDiscretionary": "Consumer discretionary",
+		"consumerStaples": "Consumer staples",
+		"industrials": "Industrials",
+		"communication": "Communication",
+		"telecommunications": "Telecommunications",
+		"energy": "Energy",
+		"materials": "Materials",
+		"utilities": "Utilities",
+		"realEstate": "Real estate",
+		"treasury": "Government bonds",
+		"cashDerivatives": "Cash / derivatives"
+	},
+	"details": {
+		"loadError": "Further information could not be loaded.",
+		"sections": {
+			"aboutEtf": "About the ETF",
+			"aboutCompany": "About the company",
+			"topHoldings": "Largest holdings",
+			"countries": "Countries",
+			"worldMap": "World map"
+		},
+		"shareLabels": {
+			"holdings": "Largest holdings",
+			"countries": "Country weights"
+		},
+		"explanation": "Explanation: {label}",
+		"source": {
+			"provider": "Source: {name}",
+			"company": "Company data: Yahoo Finance",
+			"asOf": "As of {date}",
+			"returnsNote": "Returns calculated from this exchange's prices"
+		},
+		"providers": {
+			"ishares": "iShares (holdings list)",
+			"vanguard": "Vanguard",
+			"yahoo": "Yahoo Finance"
+		},
+		"distribution": {
+			"accumulating": "Accumulating",
+			"distributing": "Distributing"
+		},
+		"replication": {
+			"full": "Physical (full)",
+			"sampling": "Physical (optimized)",
+			"physical": "Physical",
+			"synthetic": "Synthetic"
+		},
+		"map": {
+			"aria": "World map of country weights",
+			"smallCountries": "Small countries only appear in the list."
+		},
+		"facts": {
+			"cagr5y": {
+				"label": "Avg. return p.a. (5 yrs)",
+				"hint": "Average yearly gain over the last 5 years (compounded), calculated from the prices."
+			},
+			"cagr3y": {
+				"label": "Avg. return p.a. (3 yrs)",
+				"hint": "Average yearly gain over the last 3 years."
+			},
+			"return1y": {
+				"label": "1-year return",
+				"hint": "Price change over the last 12 months."
+			},
+			"volatility": {
+				"label": "Volatility (1 yr)",
+				"hint": "How much the price fluctuates, annualized. Higher means riskier."
+			},
+			"maxDrawdown": {
+				"label": "Max. loss (5 yrs)",
+				"hint": "Largest drop from a peak to the lowest point over the last 5 years."
+			},
+			"range52w": {
+				"label": "52-week range",
+				"hint": "Lowest and highest price in the last year."
+			},
+			"ter": {
+				"label": "Costs (TER)",
+				"hint": "Ongoing costs per year as a percentage of the money invested. They are deducted from the fund's assets automatically."
+			},
+			"fundSize": {
+				"label": "Fund size",
+				"hint": "How much money is in the fund in total. Large funds are usually cheap and rarely closed."
+			},
+			"issuer": {
+				"label": "Provider"
+			},
+			"holdingsCount": {
+				"label": "Holdings",
+				"hint": "Number of securities in the fund. The more, the more widely the money is spread."
+			},
+			"index": {
+				"label": "Index",
+				"hint": "The list of companies the ETF tracks."
+			},
+			"distribution": {
+				"label": "Distribution policy"
+			},
+			"distributionHintDistributing": {
+				"hint": "Dividends are paid out regularly."
+			},
+			"distributionHintAccumulating": {
+				"hint": "Dividends are reinvested automatically."
+			},
+			"replication": {
+				"label": "Replication",
+				"hint": "Physical: the ETF really buys the stocks (optimized: a representative selection). Synthetic: it replicates the index through swaps."
+			},
+			"inception": {
+				"label": "Launched"
+			},
+			"domicile": {
+				"label": "Fund domicile",
+				"hint": "Country where the fund is legally based. Important for taxes."
+			},
+			"isin": {
+				"label": "ISIN"
+			},
+			"sector": {
+				"label": "Sector"
+			},
+			"industry": {
+				"label": "Industry"
+			},
+			"country": {
+				"label": "Country"
+			},
+			"employees": {
+				"label": "Employees"
+			},
+			"website": {
+				"label": "Website"
+			},
+			"marketCap": {
+				"label": "Market cap",
+				"hint": "Value of the whole company on the stock market: price × number of shares."
+			},
+			"pe": {
+				"label": "P/E ratio",
+				"hint": "Price-to-earnings ratio: share price divided by earnings per share. Shows how many years of profit the price equals."
+			},
+			"pb": {
+				"label": "P/B ratio",
+				"hint": "Price-to-book ratio: price compared with the equity on the balance sheet."
+			},
+			"dividendYield": {
+				"label": "Dividend yield",
+				"hint": "Annual dividend relative to the share price."
+			},
+			"payoutRatio": {
+				"label": "Payout ratio",
+				"hint": "Share of profit that is paid out as dividends."
+			},
+			"revenue": {
+				"label": "Revenue (12 months)",
+				"hint": "Income from selling products and services."
+			},
+			"profitMargin": {
+				"label": "Profit margin",
+				"hint": "How much of the revenue is left as profit."
+			},
+			"revenueGrowth": {
+				"label": "Revenue growth",
+				"hint": "Change in revenue compared with the same quarter last year."
+			},
+			"beta": {
+				"label": "Beta",
+				"hint": "How much the stock fluctuates compared with the overall market. 1 means: as much as the market."
+			}
+		}
+	}
+}

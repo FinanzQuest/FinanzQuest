@@ -1,4 +1,5 @@
 import { X } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import type { ComponentPropsWithoutRef } from "react"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -9,9 +10,10 @@ import {
 	CardTitle,
 } from "@/components/ui/card"
 import type { Asset, Depot, DepotPosition } from "@/database/custom_types"
+import type { Locale } from "@/i18n/locales"
 import { currencyFormat } from "@/lib/cash_display_string"
 import { getIconURL } from "@/lib/icon_url"
-import { quoteTimeString } from "@/lib/util"
+import { getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
 import URLIcon from "../icon"
 import ChangeStat from "../stat/change_stat"
@@ -49,6 +51,8 @@ export function StockHeader({
 	commission,
 	depotValue,
 }: StockHeaderProps) {
+	const t = useTranslations("asset.header")
+	const { quoteTimeString } = getFormatters(useLocale() as Locale)
 	const changeDay =
 		close != null && previousClose != null ? close - previousClose : null
 	const changeSinceOpen =
@@ -113,21 +117,29 @@ export function StockHeader({
 				)}
 			</div>
 			<div className="flex flex-col gap-1">
-				<span className="text-sm text-muted-foreground">Aktueller Wert</span>
+				<span className="text-sm text-muted-foreground">
+					{t("currentValue")}
+				</span>
 				<span className="text-[clamp(2rem,4vw,3.5rem)] leading-none font-extrabold number tabular-nums tracking-tight">
 					{currencyFormat.format(close ?? 0)}
 				</span>
 			</div>
 			<div className="flex flex-row gap-x-8 gap-y-3 flex-wrap">
-				<ChangeStat label="Heute" value={changeDay ?? 0} prev={previousClose} />
 				<ChangeStat
-					label="Seit Eröffnung"
+					label={t("today")}
+					value={changeDay ?? 0}
+					prev={previousClose}
+				/>
+				<ChangeStat
+					label={t("sinceOpen")}
 					value={changeSinceOpen ?? 0}
 					prev={dayOpen}
 				/>
 			</div>
 			<span className="text-xs text-muted-foreground">
-				{quoteTime ? `Stand: ${quoteTimeString(new Date(quoteTime))}` : ""}
+				{quoteTime
+					? t("asOf", { time: quoteTimeString(new Date(quoteTime)) })
+					: ""}
 			</span>
 		</header>
 	)
@@ -138,12 +150,13 @@ interface ErrorCardProps extends CardProps {
 }
 
 export function ErrorCard({ error, className }: ErrorCardProps) {
+	const t = useTranslations("asset.error")
 	return (
 		<Card className={cn(className)}>
 			<CardHeader>
 				<CardTitle className="flex flex-row gap-1">
 					<X className="stroke-destructive" />
-					Failed to fetch data
+					{t("title")}
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
