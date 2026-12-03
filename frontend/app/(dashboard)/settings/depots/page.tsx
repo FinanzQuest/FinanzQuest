@@ -1,11 +1,12 @@
 import { connection } from "next/server"
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient, getUser } from "@/lib/auth"
 import { getActiveDepot } from "@/lib/depots"
-import { formatDateString } from "@/lib/util"
+import { getServerFormatters } from "@/lib/server_formatters"
 import {
 	CreateDepotDialog,
 	DeleteDepotButton,
@@ -14,6 +15,10 @@ import {
 
 async function Depots() {
 	await connection()
+	const [t, { formatDateString }] = await Promise.all([
+		getTranslations("settings.depots"),
+		getServerFormatters(),
+	])
 	const { user } = await getUser()
 	if (!user) return null
 	const client = await getServerClient()
@@ -32,7 +37,7 @@ async function Depots() {
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Deine Depots</CardTitle>
+				<CardTitle>{t("yourDepots")}</CardTitle>
 				{!isGuest && <CreateDepotDialog />}
 			</CardHeader>
 			<CardContent className="flex flex-col">
@@ -49,12 +54,14 @@ async function Depots() {
 										{depot.name}
 									</span>
 									{depot.id === active?.id && (
-										<Badge variant="secondary">Aktiv</Badge>
+										<Badge variant="secondary">{t("active")}</Badge>
 									)}
 								</div>
 								<span className="text-xs text-muted-foreground">
-									Erstellt am {formatDateString(depot.created)}
-									{` · ${members} ${members === 1 ? "Mitglied" : "Mitglieder"}`}
+									{t("createdMeta", {
+										date: formatDateString(depot.created),
+										members,
+									})}
 								</span>
 							</div>
 							<div className="flex flex-row gap-2">
@@ -73,10 +80,11 @@ async function Depots() {
 	)
 }
 
-export default function Page() {
+export default async function Page() {
+	const t = await getTranslations("settings.depots")
 	return (
 		<>
-			<h1 className="text-2xl font-semibold">Depots</h1>
+			<h1 className="text-2xl font-semibold">{t("title")}</h1>
 			<Suspense fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
 				<Depots />
 			</Suspense>

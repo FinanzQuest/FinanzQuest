@@ -1,6 +1,8 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
+import { useMemo } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -18,39 +20,54 @@ import { Input } from "@/components/ui/input"
 import { updatePassword } from "../actions"
 import { EditDialog } from "../edit_dialog"
 
-const schema = z
-	.object({
-		current: z.string().min(1, { error: "Bitte gib dein Passwort ein" }),
-		password,
-		confirm: password,
-	})
-	.superRefine(({ password, confirm }, ctx) => {
-		if (password === confirm) return
-		ctx.addIssue({
-			code: "custom",
-			error: "Die Passwörter stimmen nicht überein",
-			path: ["confirm"],
+type Messages = { currentRequired: string; mismatch: string }
+
+const makeSchema = (messages: Messages) =>
+	z
+		.object({
+			current: z.string().min(1, { error: messages.currentRequired }),
+			password,
+			confirm: password,
 		})
-	})
+		.superRefine(({ password, confirm }, ctx) => {
+			if (password === confirm) return
+			ctx.addIssue({
+				code: "custom",
+				error: messages.mismatch,
+				path: ["confirm"],
+			})
+		})
+
+type Values = z.infer<ReturnType<typeof makeSchema>>
 
 function PasswordForm({ close }: { close: () => void }) {
-	const form = useForm<z.infer<typeof schema>>({
+	const t = useTranslations("settings.password")
+	const tEdit = useTranslations("settings.edit")
+	const schema = useMemo(
+		() =>
+			makeSchema({
+				currentRequired: t("currentRequired"),
+				mismatch: t("mismatch"),
+			}),
+		[t]
+	)
+	const form = useForm<Values>({
 		resolver: zodResolver(schema),
 		defaultValues: { current: "", password: "", confirm: "" },
 	})
-	async function onSubmit(data: z.infer<typeof schema>) {
+	async function onSubmit(data: Values) {
 		const res = await updatePassword(data.current, data.password)
 		if (res.error) {
-			toast("Speichern fehlgeschlagen", { description: res.error.message })
+			toast(tEdit("saveFailed"), { description: res.error.message })
 			return
 		}
-		toast("Passwort geändert")
+		toast(t("changed"))
 		close()
 	}
 	const fields = [
-		{ name: "current", label: "Aktuelles Passwort" },
-		{ name: "password", label: "Neues Passwort" },
-		{ name: "confirm", label: "Neues Passwort bestätigen" },
+		{ name: "current", label: t("current") },
+		{ name: "password", label: t("new") },
+		{ name: "confirm", label: t("confirm") },
 	] as const
 	return (
 		<Form {...form}>
@@ -79,7 +96,7 @@ function PasswordForm({ close }: { close: () => void }) {
 					className="w-full"
 					disabled={form.formState.isSubmitting}
 				>
-					Passwort ändern
+					{t("submit")}
 				</Button>
 			</form>
 		</Form>
@@ -87,8 +104,9 @@ function PasswordForm({ close }: { close: () => void }) {
 }
 
 export function PasswordDialog() {
+	const t = useTranslations("settings.password")
 	return (
-		<EditDialog title="Passwort ändern">
+		<EditDialog title={t("dialogTitle")}>
 			{close => <PasswordForm close={close} />}
 		</EditDialog>
 	)

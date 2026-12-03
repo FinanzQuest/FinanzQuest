@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -21,9 +22,10 @@ import { updateEmail, updateName } from "./actions"
 import { EditDialog } from "./edit_dialog"
 
 function SubmitRow({ busy }: { busy: boolean }) {
+	const t = useTranslations("settings.edit")
 	return (
 		<Button type="submit" className="w-full" disabled={busy}>
-			Speichern
+			{t("save")}
 		</Button>
 	)
 }
@@ -31,6 +33,8 @@ function SubmitRow({ busy }: { busy: boolean }) {
 const nameForm = z.object({ name })
 
 function NameForm({ initial, close }: { initial: string; close: () => void }) {
+	const t = useTranslations("settings.profile")
+	const tEdit = useTranslations("settings.edit")
 	const form = useForm<z.infer<typeof nameForm>>({
 		resolver: zodResolver(nameForm),
 		defaultValues: { name: initial },
@@ -38,10 +42,10 @@ function NameForm({ initial, close }: { initial: string; close: () => void }) {
 	async function onSubmit(data: z.infer<typeof nameForm>) {
 		const res = await updateName(data.name)
 		if (res.error) {
-			toast("Speichern fehlgeschlagen", { description: res.error.message })
+			toast(tEdit("saveFailed"), { description: res.error.message })
 			return
 		}
-		toast("Name geändert")
+		toast(t("nameChanged"))
 		close()
 	}
 	return (
@@ -55,7 +59,7 @@ function NameForm({ initial, close }: { initial: string; close: () => void }) {
 					name="name"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Name</FormLabel>
+							<FormLabel>{t("name")}</FormLabel>
 							<FormControl>
 								<Input type="text" {...field} />
 							</FormControl>
@@ -70,8 +74,9 @@ function NameForm({ initial, close }: { initial: string; close: () => void }) {
 }
 
 export function NameDialog({ initial }: { initial: string }) {
+	const t = useTranslations("settings.profile")
 	return (
-		<EditDialog title="Name ändern">
+		<EditDialog title={t("nameDialogTitle")}>
 			{close => <NameForm initial={initial} close={close} />}
 		</EditDialog>
 	)
@@ -80,6 +85,8 @@ export function NameDialog({ initial }: { initial: string }) {
 const emailForm = z.object({ email })
 
 function EmailForm({ close }: { close: () => void }) {
+	const t = useTranslations("settings.profile")
+	const tEdit = useTranslations("settings.edit")
 	const form = useForm<z.infer<typeof emailForm>>({
 		resolver: zodResolver(emailForm),
 		defaultValues: { email: "" },
@@ -87,11 +94,11 @@ function EmailForm({ close }: { close: () => void }) {
 	async function onSubmit(data: z.infer<typeof emailForm>) {
 		const res = await updateEmail(data.email)
 		if (res.error) {
-			toast("Speichern fehlgeschlagen", { description: res.error.message })
+			toast(tEdit("saveFailed"), { description: res.error.message })
 			return
 		}
-		toast("Bestätigung gesendet", {
-			description: "Öffne den Link in der E-Mail an die neue Adresse.",
+		toast(t("confirmationSent"), {
+			description: t("confirmationSentDescription"),
 		})
 		close()
 	}
@@ -106,7 +113,7 @@ function EmailForm({ close }: { close: () => void }) {
 					name="email"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Neue E-Mail-Adresse</FormLabel>
+							<FormLabel>{t("newEmail")}</FormLabel>
 							<FormControl>
 								<Input type="email" {...field} />
 							</FormControl>
@@ -121,30 +128,32 @@ function EmailForm({ close }: { close: () => void }) {
 }
 
 export function EmailDialog() {
+	const t = useTranslations("settings.profile")
 	return (
 		<EditDialog
-			title="E-Mail ändern"
-			description="Wir schicken einen Bestätigungslink an die neue Adresse. Erst danach wird sie übernommen."
+			title={t("emailDialogTitle")}
+			description={t("emailDialogDescription")}
 		>
 			{close => <EmailForm close={close} />}
 		</EditDialog>
 	)
 }
 
-/** "Bestätigung ausstehend" note with a resend button. */
+/** "Confirmation pending" note with a resend button. */
 export function PendingEmail({ newEmail }: { newEmail: string }) {
+	const t = useTranslations("settings.profile")
 	const [busy, setBusy] = useState(false)
 	async function resend() {
 		setBusy(true)
 		const res = await resendConfirmation(newEmail, "email_change")
 		setBusy(false)
-		toast(res.message ? "Senden fehlgeschlagen" : "E-Mail gesendet", {
-			description: res.message ?? "Prüfe dein Postfach.",
+		toast(res.message ? t("resendFailed") : t("resendSent"), {
+			description: res.message ?? t("checkInbox"),
 		})
 	}
 	return (
 		<div className="mt-1 flex flex-row flex-wrap items-center gap-2 text-xs text-muted-foreground">
-			<span>Bestätigung ausstehend für {newEmail}</span>
+			<span>{t("pending", { email: newEmail })}</span>
 			<Button
 				variant="link"
 				size="sm"
@@ -152,7 +161,7 @@ export function PendingEmail({ newEmail }: { newEmail: string }) {
 				disabled={busy}
 				onClick={resend}
 			>
-				Erneut senden
+				{t("resend")}
 			</Button>
 		</div>
 	)

@@ -1,4 +1,5 @@
 import { connection } from "next/server"
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import {
 	Card,
@@ -18,30 +19,25 @@ async function Form() {
 	return <DeleteAccountForm isGuest={user.is_anonymous === true} />
 }
 
-export default function Page() {
+export default async function Page() {
+	const t = await getTranslations("settings.account")
 	return (
 		<>
-			<h1 className="text-2xl font-semibold">Konto löschen</h1>
+			<h1 className="text-2xl font-semibold">{t("title")}</h1>
 			<Card className="border-destructive/50">
 				<CardHeader>
 					<CardTitle className="text-destructive">
-						Konto endgültig löschen
+						{t("cardTitle")}
 					</CardTitle>
 					<CardDescription>
-						Das kann nicht rückgängig gemacht werden.
+						{t("cardDescription")}
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-6">
 					<ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-						<li>
-							Depots, in denen du allein bist, werden mit allen Positionen und
-							Transaktionen gelöscht.
-						</li>
-						<li>Dein Lernfortschritt wird gelöscht.</li>
-						<li>
-							Aus gemeinsamen Depots wirst du entfernt; sie bleiben für die
-							anderen Mitglieder bestehen.
-						</li>
+						<li>{t("soloDepots")}</li>
+						<li>{t("progress")}</li>
+						<li>{t("sharedDepots")}</li>
 					</ul>
 					<Suspense fallback={<Skeleton className="h-24 w-full" />}>
 						<Form />
