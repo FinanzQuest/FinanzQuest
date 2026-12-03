@@ -24,6 +24,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import * as React from "react"
 import { toast } from "sonner"
 import { DataTableCard } from "@/components/data_table_card"
@@ -61,14 +62,12 @@ type DialogState = {
 	depot: DepotOverview & { id: number }
 }
 
-const formatCurrency = (value: number | null) => {
-	if (value === null) return "-"
-	return currencyFormat.format(value)
-}
-
 const depotName = (d: DepotOverview) => d.name || `#${d.id}`
 
 export function DepotTable({ data }: DepotTableProps) {
+	const t = useTranslations("admin.depots.table")
+	const formatCurrency = (value: number | null) =>
+		value === null ? "-" : currencyFormat.format(value)
 	const [sorting, setSorting] = React.useState<SortingState>([])
 	const [query, setQuery] = React.useState("")
 	const [dialog, setDialog] = React.useState<DialogState | null>(null)
@@ -100,7 +99,7 @@ export function DepotTable({ data }: DepotTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Depot
+					{t("columns.depot")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -124,7 +123,7 @@ export function DepotTable({ data }: DepotTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Bargeld
+					{t("columns.cash")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -141,7 +140,7 @@ export function DepotTable({ data }: DepotTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Startkapital
+					{t("columns.cashStart")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -166,7 +165,7 @@ export function DepotTable({ data }: DepotTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Monatliches Budget
+					{t("columns.monthlyBudget")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -183,7 +182,7 @@ export function DepotTable({ data }: DepotTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Positionen
+					{t("columns.positions")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -200,7 +199,7 @@ export function DepotTable({ data }: DepotTableProps) {
 					className="px-0 hover:bg-transparent"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Transaktionen
+					{t("columns.transactions")}
 					<ArrowUpDown />
 				</Button>
 			),
@@ -218,7 +217,7 @@ export function DepotTable({ data }: DepotTableProps) {
 		},
 		{
 			accessorKey: "user_names",
-			header: "Benutzer",
+			header: t("columns.users"),
 			cell: ({ row }) => {
 				const userNames = row.original.user_names
 				const userIds = row.original.user_ids
@@ -257,41 +256,41 @@ export function DepotTable({ data }: DepotTableProps) {
 					setDialog({ kind, depot: { ...d, id: depotId } })
 				return (
 					<RowActions
-						label={`Aktionen für ${depotName(d)}`}
+						label={t("actionsFor", { name: depotName(d) })}
 						items={[
 							{
-								label: "Depot anzeigen",
+								label: t("actions.view"),
 								icon: Vault,
 								href: `/?inspect_depot=${depotId}`,
 							},
 							{
-								label: "Transaktionen anzeigen",
+								label: t("actions.transactions"),
 								icon: ArrowLeftRight,
 								href: `/transactions?inspect_depot=${depotId}`,
 							},
 							{
-								label: "Sparplan anzeigen",
+								label: t("actions.savingsPlan"),
 								icon: PiggyBank,
 								href: `/savings_plan?inspect_depot=${depotId}`,
 							},
 							{
-								label: "Umbenennen",
+								label: t("actions.rename"),
 								icon: Edit,
 								onSelect: open("rename"),
 								separatorBefore: true,
 							},
 							{
-								label: "Budget ändern",
+								label: t("actions.budget"),
 								icon: Wallet,
 								onSelect: open("budget"),
 							},
 							{
-								label: "Belohnung erteilen",
+								label: t("actions.reward"),
 								icon: HandCoins,
 								onSelect: open("reward"),
 							},
 							{
-								label: "Löschen",
+								label: t("actions.delete"),
 								icon: Trash2,
 								destructive: true,
 								onSelect: open("delete"),
@@ -333,36 +332,36 @@ export function DepotTable({ data }: DepotTableProps) {
 
 	return (
 		<DataTableCard
-			title="Depots"
+			title={t("title")}
 			search={{
 				value: query,
 				onChange: setQuery,
-				placeholder: "Depot oder Benutzer suchen",
-				label: "Depots suchen",
+				placeholder: t("search.placeholder"),
+				label: t("search.label"),
 			}}
 			isEmpty={rows.length === 0}
-			empty="Keine Depots gefunden."
+			empty={t("empty")}
 			footer={
 				table.getPageCount() > 1 ? (
 					<ButtonGroup className="justify-end self-end">
-						<Tooltip name="Vorherige Seite">
+						<Tooltip name={t("previousPage")}>
 							<Button
 								onClick={() => table.previousPage()}
 								disabled={!table.getCanPreviousPage()}
 								variant="outline"
 								size="icon"
 							>
-								<ArrowLeft aria-label="Vorherige Seite" />
+								<ArrowLeft aria-label={t("previousPage")} />
 							</Button>
 						</Tooltip>
-						<Tooltip name="Nächste Seite">
+						<Tooltip name={t("nextPage")}>
 							<Button
 								onClick={() => table.nextPage()}
 								disabled={!table.getCanNextPage()}
 								variant="outline"
 								size="icon"
 							>
-								<ArrowRight aria-label="Nächste Seite" />
+								<ArrowRight aria-label={t("nextPage")} />
 							</Button>
 						</Tooltip>
 					</ButtonGroup>
@@ -373,8 +372,8 @@ export function DepotTable({ data }: DepotTableProps) {
 					<SimpleDialog
 						open={dialog?.kind === "rename"}
 						onOpenChange={o => !o && close()}
-						title="Depot umbenennen"
-						description={`Neuer Name für ${targetName} (1 bis 40 Zeichen).`}
+						title={t("rename.title")}
+						description={t("rename.description", { name: targetName })}
 					>
 						{dialog?.kind === "rename" && target && (
 							<RenameForm
@@ -382,7 +381,7 @@ export function DepotTable({ data }: DepotTableProps) {
 								pending={pending}
 								onSubmit={name => {
 									close()
-									run(() => renameDepot(target.id, name), "Depot umbenannt")
+									run(() => renameDepot(target.id, name), t("rename.success"))
 								}}
 							/>
 						)}
@@ -390,8 +389,8 @@ export function DepotTable({ data }: DepotTableProps) {
 					<SimpleDialog
 						open={dialog?.kind === "budget"}
 						onOpenChange={o => !o && close()}
-						title="Budget ändern"
-						description={`Monatliches Budget von ${targetName} festlegen.`}
+						title={t("budget.title")}
+						description={t("budget.description", { name: targetName })}
 					>
 						{dialog?.kind === "budget" && target && (
 							<BudgetForm
@@ -399,7 +398,10 @@ export function DepotTable({ data }: DepotTableProps) {
 								pending={pending}
 								onSubmit={budget => {
 									close()
-									run(() => changeBudget(target.id, budget), "Budget geändert")
+									run(
+										() => changeBudget(target.id, budget),
+										t("budget.success")
+									)
 								}}
 							/>
 						)}
@@ -407,14 +409,14 @@ export function DepotTable({ data }: DepotTableProps) {
 					<SimpleDialog
 						open={dialog?.kind === "reward"}
 						onOpenChange={o => !o && close()}
-						title="Belohnung erteilen"
-						description={`Bitte gib die Höhe der Belohnung für ${targetName} ein.`}
+						title={t("reward.title")}
+						description={t("reward.description", { name: targetName })}
 					>
 						{dialog?.kind === "reward" && target && (
 							<RewardForm
 								onSubmit={amount => {
 									close()
-									run(() => grantReward(target.id, amount), "Belohnung erteilt")
+									run(() => grantReward(target.id, amount), t("reward.success"))
 								}}
 							/>
 						)}
@@ -422,14 +424,17 @@ export function DepotTable({ data }: DepotTableProps) {
 					<SimpleAlertDialog
 						open={dialog?.kind === "delete"}
 						onOpenChange={o => !o && close()}
-						title="Depot löschen"
-						description={`${targetName} wird unwiderruflich gelöscht.`}
-						cancel="Abbrechen"
-						confirm="Löschen"
+						title={t("delete.title")}
+						description={t("delete.description", { name: targetName })}
+						cancel={t("delete.cancel")}
+						confirm={t("delete.confirm")}
 						destructive
 						onConfirm={() =>
 							target &&
-							run(() => deleteDepot(target.id), `${targetName} wurde gelöscht`)
+							run(
+								() => deleteDepot(target.id),
+								t("delete.success", { name: targetName })
+							)
 						}
 					/>
 				</>

@@ -1,18 +1,29 @@
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import type { Client } from "@/database/custom_types"
 import { getServerClient, getUser } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
-import { numberFormat } from "@/lib/util"
+import { getServerFormatters } from "@/lib/server_formatters"
 import { AdminUsersTable } from "./table"
 
 export default async function Page() {
+	const t = await getTranslations("admin")
+	const { numberFormat } = await getServerFormatters()
 	const client = await getServerClient()
 	{
 		const { error, hasPermission } = await hasSpecialRoles(["admin"], client)
 
 		if (error || !hasPermission) {
-			return <ErrorCard error={error || new Error("Permission denied")} />
+			return (
+				<ErrorCard
+					error={
+						error
+							? new Error(t("errors.detail", { message: error.message }))
+							: new Error(t("errors.permissionDenied"))
+					}
+				/>
+			)
 		}
 	}
 
@@ -22,14 +33,20 @@ export default async function Page() {
 	])
 
 	if (error) {
-		return <ErrorCard error={error} />
+		return (
+			<ErrorCard
+				error={new Error(t("errors.detail", { message: error.message }))}
+			/>
+		)
 	}
 
 	return (
 		<PageShell className="max-w-none">
 			<div className="flex flex-col gap-4">
 				<div className="flex flex-col gap-2">
-					<span className="text-sm text-muted-foreground">Nutzerzahl</span>
+					<span className="text-sm text-muted-foreground">
+						{t("page.userCount")}
+					</span>
 					<span className="text-[clamp(2.5rem,6vw,4rem)] leading-none font-extrabold number tabular-nums tracking-tight">
 						{numberFormat.format(stats.user_count)}
 					</span>
@@ -37,7 +54,7 @@ export default async function Page() {
 				<div className="flex flex-row gap-x-10 gap-y-4 flex-wrap">
 					<div className="flex flex-col gap-1">
 						<span className="text-sm uppercase tracking-wide text-muted-foreground">
-							Schüler
+							{t("page.students")}
 						</span>
 						<span className="text-xl font-semibold number tabular-nums">
 							{numberFormat.format(stats.student_count)}
@@ -45,7 +62,7 @@ export default async function Page() {
 					</div>
 					<div className="flex flex-col gap-1">
 						<span className="text-sm uppercase tracking-wide text-muted-foreground">
-							Lehrer
+							{t("page.teachers")}
 						</span>
 						<span className="text-xl font-semibold number tabular-nums">
 							{numberFormat.format(stats.teacher_count)}
