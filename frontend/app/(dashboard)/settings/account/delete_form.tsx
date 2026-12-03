@@ -31,9 +31,7 @@ export function DeleteAccountForm({ isGuest }: { isGuest: boolean }) {
 		<form onSubmit={onSubmit} className="flex flex-col gap-4">
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="confirm">
-					{isGuest
-						? t("guestLabel", { word })
-						: t("passwordLabel")}
+					{isGuest ? t("guestLabel", { word }) : t("passwordLabel")}
 				</Label>
 				<Input
 					id="confirm"

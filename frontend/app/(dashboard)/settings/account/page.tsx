@@ -26,12 +26,8 @@ export default async function Page() {
 			<h1 className="text-2xl font-semibold">{t("title")}</h1>
 			<Card className="border-destructive/50">
 				<CardHeader>
-					<CardTitle className="text-destructive">
-						{t("cardTitle")}
-					</CardTitle>
-					<CardDescription>
-						{t("cardDescription")}
-					</CardDescription>
+					<CardTitle className="text-destructive">{t("cardTitle")}</CardTitle>
+					<CardDescription>{t("cardDescription")}</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-6">
 					<ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">

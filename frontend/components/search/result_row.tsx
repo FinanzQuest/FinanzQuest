@@ -5,9 +5,9 @@ import URLIcon from "@/components/icon"
 import { Badge } from "@/components/ui/badge"
 import type { SearchHit } from "@/database/find_assets"
 import type { Locale } from "@/i18n/locales"
-import { type Formatters, getFormatters } from "@/lib/util"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
+import { type Formatters, getFormatters } from "@/lib/util"
 import { cn } from "@/lib/utils"
 import { Sparkline } from "./sparkline"
 
@@ -66,7 +66,9 @@ export async function ResultRow({ hit }: { hit: SearchHit }) {
 	const icon = getIconURL(hit.symbol, hit.asset_type, 64)
 	const context = [
 		hit.asset_type === "fund" ? hit.issuer : sectorName(hit.sector, tAsset),
-		hit.asset_type === "fund" ? hit.index_name : countryName(hit.country, locale, tAsset("countries.other")),
+		hit.asset_type === "fund"
+			? hit.index_name
+			: countryName(hit.country, locale, tAsset("countries.other")),
 	].filter(Boolean)
 	const figure = keyFigure(hit, t("marketCap"), formatters)
 	return (

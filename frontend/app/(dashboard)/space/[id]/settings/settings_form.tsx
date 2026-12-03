@@ -1,7 +1,7 @@
 "use client"
 
-import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { AssetListSlide } from "@/app/(auth)/spaces/new/_components/asset_list_slide"
@@ -59,9 +59,7 @@ export function SettingsForm({
 		<Card>
 			<CardHeader>
 				<CardTitle>{t("title")}</CardTitle>
-				<CardDescription>
-					{t("description")}
-				</CardDescription>
+				<CardDescription>{t("description")}</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<fieldset

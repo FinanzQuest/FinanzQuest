@@ -63,12 +63,8 @@ export function TradeTooltipRows({
 	trades?: TradesByX
 	x: string
 }) {
-	const {
-		currencyFormat,
-		dayFormat,
-		formatDateString,
-		numberFormat,
-	} = useFormatters()
+	const { currencyFormat, dayFormat, formatDateString, numberFormat } =
+		useFormatters()
 	const tr = useTranslations("trade.transactions")
 	const list = trades?.[x]
 	if (!list?.length) return null

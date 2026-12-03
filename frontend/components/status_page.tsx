@@ -1,6 +1,6 @@
 import Image from "next/image"
-import { getTranslations } from "next-intl/server"
 import Link from "next/link"
+import { getTranslations } from "next-intl/server"
 import { Button } from "@/components/ui/button"
 import de from "@/messages/de/nav.json"
 import logo_full from "@/public/logo_full.svg"

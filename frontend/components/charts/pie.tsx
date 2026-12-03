@@ -25,7 +25,6 @@ export default function PieChart<
 	T extends Record<string, number | string | null>,
 >({ data, dataKey, className }: props<T>) {
 	const t = useTranslations("depot.pie")
-	const { currencyFormat } = useFormatters()
 	const { signedPercentFormat } = useFormatters()
 	const chartConfig = {
 		value: {

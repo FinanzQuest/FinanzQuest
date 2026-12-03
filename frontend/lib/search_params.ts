@@ -69,7 +69,9 @@ export function parseSearchParams(params: RawParams): SearchFilter {
 		indexes: list(params.index),
 		distribution:
 			dist === "accumulating" || dist === "distributing" ? dist : null,
-		sort: (SORTS as readonly string[]).includes(sort) ? (sort as Sort) : "relevance",
+		sort: (SORTS as readonly string[]).includes(sort)
+			? (sort as Sort)
+			: "relevance",
 		descending: dir === "asc" ? false : dir === "desc" ? true : null,
 		page: Number.isInteger(page) && page > 1 ? page : 1,
 	}

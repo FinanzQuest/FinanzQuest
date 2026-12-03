@@ -24,8 +24,7 @@ export async function getStudentLessons(
 	if (error || !data) {
 		return {
 			rows: [],
-			error:
-				error?.code === "42501" ? t("noPermission") : t("loadFailed"),
+			error: error?.code === "42501" ? t("noPermission") : t("loadFailed"),
 		}
 	}
 	return { rows: data, error: null }

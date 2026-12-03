@@ -19,18 +19,10 @@ async function Content() {
 	const { data, error } = await client.schema("users").rpc("my_space")
 	const space = data?.[0]
 	if (error || !space) {
-		return (
-			<p className="text-sm text-muted-foreground">
-				{t("loadFailed")}
-			</p>
-		)
+		return <p className="text-sm text-muted-foreground">{t("loadFailed")}</p>
 	}
 	if (space.is_public) {
-		return (
-			<p className="text-sm text-muted-foreground">
-				{t("public")}
-			</p>
-		)
+		return <p className="text-sm text-muted-foreground">{t("public")}</p>
 	}
 	return (
 		<div className="flex flex-col gap-4">
@@ -53,9 +45,7 @@ export default async function Page() {
 			<Card>
 				<CardHeader>
 					<CardTitle>{t("cardTitle")}</CardTitle>
-					<CardDescription>
-						{t("cardDescription")}
-					</CardDescription>
+					<CardDescription>{t("cardDescription")}</CardDescription>
 				</CardHeader>
 				<CardContent>
 					<Suspense fallback={<Skeleton className="h-16 w-full" />}>

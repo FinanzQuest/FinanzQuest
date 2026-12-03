@@ -1,5 +1,5 @@
 import { PiggyBank } from "lucide-react"
-import { getLocale, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import ChangeStat from "@/components/stat/change_stat"
@@ -13,7 +13,6 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty"
 import type { SearchParams } from "@/database/custom_types"
-import type { Locale } from "@/i18n/locales"
 import { getServerClient } from "@/lib/auth"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
 import { getServerFormatters } from "@/lib/server_formatters"

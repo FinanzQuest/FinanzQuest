@@ -1,5 +1,5 @@
-import type React from "react"
 import { getTranslations } from "next-intl/server"
+import type React from "react"
 import { Suspense } from "react"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"

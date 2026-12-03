@@ -55,7 +55,10 @@ async function Profile() {
 				>
 					{display}
 				</SettingsRow>
-				<SettingsRow label={t("email")} action={isGuest ? null : <EmailDialog />}>
+				<SettingsRow
+					label={t("email")}
+					action={isGuest ? null : <EmailDialog />}
+				>
 					{user.email ?? "–"}
 					{user.new_email && <PendingEmail newEmail={user.new_email} />}
 				</SettingsRow>

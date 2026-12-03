@@ -44,13 +44,13 @@ import {
 	TableRow,
 } from "@/components/ui/table"
 import type { DepotOverview } from "@/database/custom_types"
-import { useFormatters } from "@/lib/use_formatters"
 import {
 	changeBudget,
 	deleteDepot,
 	grantReward,
 	renameDepot,
 } from "@/lib/admin_actions"
+import { useFormatters } from "@/lib/use_formatters"
 import { BudgetForm, RenameForm, RewardForm } from "./forms"
 
 interface DepotTableProps {

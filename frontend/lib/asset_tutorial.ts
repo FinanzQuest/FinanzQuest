@@ -36,8 +36,11 @@ export function tutorialGateMessageT(
 		k => assetBasePath[k] === error.hint
 	)
 	return kind
-		? t("gate.withKind" as never, {
-				kind: t(`assetKinds.${kind}` as never),
-			} as never)
+		? t(
+				"gate.withKind" as never,
+				{
+					kind: t(`assetKinds.${kind}` as never),
+				} as never
+			)
 		: t("gate.generic" as never)
 }

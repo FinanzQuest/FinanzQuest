@@ -215,15 +215,11 @@ export function PositionsEmpty() {
 					<Layers3 />
 				</EmptyMedia>
 				<EmptyTitle>{t("title")}</EmptyTitle>
-				<EmptyDescription>
-					{t("description")}
-				</EmptyDescription>
+				<EmptyDescription>{t("description")}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
 				<SearchBarPopOut
-					triggerRender={props => (
-						<Button {...props}>{t("cta")}</Button>
-					)}
+					triggerRender={props => <Button {...props}>{t("cta")}</Button>}
 					doRedirect
 				/>
 			</EmptyContent>
@@ -278,9 +274,7 @@ function SortSelector(props: {
 				size="icon-sm"
 				className="rounded-full"
 				onClick={() => props.onValueChange?.(props.value ?? "", !descending)}
-				aria-label={
-					descending ? t("descendingAria") : t("ascendingAria")
-				}
+				aria-label={descending ? t("descendingAria") : t("ascendingAria")}
 				title={descending ? t("descending") : t("ascending")}
 			>
 				{descending ? <SortDesc /> : <SortAsc />}

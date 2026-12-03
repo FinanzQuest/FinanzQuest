@@ -96,9 +96,7 @@ export async function updateEmail(email: string): Promise<ActionResult> {
 	const res = await client.auth.updateUser({ email: parsed.data })
 	if (res.error) {
 		return fail(
-			res.error.code === "email_exists"
-				? t("emailExists")
-				: res.error.message
+			res.error.code === "email_exists" ? t("emailExists") : res.error.message
 		)
 	}
 	refresh()

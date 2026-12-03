@@ -23,7 +23,9 @@ export function TrueFalse({ exercise, value, onChange, locked }: Props) {
 	]
 	return (
 		<div className="flex flex-col gap-4">
-			<h2 className="text-xl font-bold leading-snug">{t("trueFalseQuestion")}</h2>
+			<h2 className="text-xl font-bold leading-snug">
+				{t("trueFalseQuestion")}
+			</h2>
 			<p className="rounded-2xl border bg-card p-4 text-base leading-relaxed">
 				{exercise.statement}
 			</p>

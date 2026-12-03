@@ -61,7 +61,6 @@ export default function NewEntryForm({
 	onSuccessAction: onSuccess,
 	className,
 }: Props) {
-	const t = useTranslations("trade.savingsPlan")
 	const tForm = useTranslations("trade.savingsPlan.form")
 	const tFreq = useTranslations("common.frequencies")
 	const tTutorial = useTranslations("tutorial")

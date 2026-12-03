@@ -1,8 +1,8 @@
 "use client"
 
 import { Crown, Flame, Sparkles, Trophy, Wallet } from "lucide-react"
-import { useTranslations } from "next-intl"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { playSound } from "@/lib/sounds"
@@ -76,9 +76,7 @@ export function CompleteScreen({
 
 			{error && <p className="text-sm text-loss">{error}</p>}
 			{!result && !error && (
-				<p className="text-sm text-muted-foreground">
-					{t("saving")}
-				</p>
+				<p className="text-sm text-muted-foreground">{t("saving")}</p>
 			)}
 
 			{result && (

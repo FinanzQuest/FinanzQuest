@@ -1,8 +1,8 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMemo, useState } from "react"
 import { useTranslations } from "next-intl"
+import { useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
@@ -159,7 +159,9 @@ export function DeleteDepotButton({
 	async function confirm() {
 		const res = await deleteDepot(depotId)
 		if (res?.error) {
-			toast(shared ? t("leaveFailed") : t("deleteFailed"), { description: res.error.message })
+			toast(shared ? t("leaveFailed") : t("deleteFailed"), {
+				description: res.error.message,
+			})
 		}
 	}
 	return (
@@ -170,12 +172,8 @@ export function DeleteDepotButton({
 			<SimpleAlertDialog
 				open={open}
 				onOpenChange={setOpen}
-				title={
-					shared ? t("leaveTitle", { name }) : t("deleteTitle", { name })
-				}
-				description={
-					shared ? t("leaveDescription") : t("deleteDescription")
-				}
+				title={shared ? t("leaveTitle", { name }) : t("deleteTitle", { name })}
+				description={shared ? t("leaveDescription") : t("deleteDescription")}
 				confirm={label}
 				destructive
 				cancel={t("cancel")}

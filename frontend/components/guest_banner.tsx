@@ -1,5 +1,5 @@
-import { useTranslations } from "next-intl"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 
 /**
  * Shown to anonymous guests above the page content: a card in the content

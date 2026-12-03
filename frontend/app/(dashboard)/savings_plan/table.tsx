@@ -26,7 +26,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import * as React from "react"
 import { toast } from "sonner"
 import AssetPickerDialog from "@/components/asset_picker_dialog"
@@ -56,7 +56,6 @@ import type {
 	Frequency,
 	SavingsPlanWithAsset,
 } from "@/database/custom_types"
-import type { Locale } from "@/i18n/locales"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
 import { useFormatters } from "@/lib/use_formatters"

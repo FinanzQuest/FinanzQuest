@@ -1,7 +1,7 @@
 import { MoveRight } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { getLocale, getTranslations } from "next-intl/server"
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PositionRow } from "@/components/displays/position_list"
 import URLIcon from "@/components/icon"
@@ -16,7 +16,6 @@ import type {
 	SearchParams,
 	Transaction,
 } from "@/database/custom_types"
-import type { Locale } from "@/i18n/locales"
 import { getServerClient, getUser } from "@/lib/auth"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
 import { getStockPagePath } from "@/lib/get_stock_path"

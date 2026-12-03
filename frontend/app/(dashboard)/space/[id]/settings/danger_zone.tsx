@@ -1,7 +1,7 @@
 "use client"
 
-import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import SimpleDialog from "@/components/simple_dialog"
@@ -51,9 +51,7 @@ export function DangerZone({
 		<Card className="border-destructive/50">
 			<CardHeader>
 				<CardTitle>{t("title")}</CardTitle>
-				<CardDescription>
-					{t("description")}
-				</CardDescription>
+				<CardDescription>{t("description")}</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<Button variant="destructive" onClick={() => setOpen(true)}>
@@ -137,9 +135,7 @@ export function TrashState({
 		<Card className="border-destructive/50">
 			<CardHeader>
 				<CardTitle>{t("title")}</CardTitle>
-				<CardDescription>
-					{t("description")}
-				</CardDescription>
+				<CardDescription>{t("description")}</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-wrap gap-3">
 				<Button variant="outline" disabled={pending} onClick={restore}>

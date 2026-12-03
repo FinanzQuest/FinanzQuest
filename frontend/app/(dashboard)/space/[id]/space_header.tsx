@@ -1,8 +1,8 @@
 "use client"
 
-import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Badge } from "@/components/ui/badge"
 import {
 	Select,
@@ -31,7 +31,9 @@ export function SpaceHeader({
 	const pathname = usePathname()
 	const router = useRouter()
 	const base = `/space/${space.id}`
-	const active = TABS.find(tab => tab.value && pathname.startsWith(base + tab.value))
+	const active = TABS.find(
+		tab => tab.value && pathname.startsWith(base + tab.value)
+	)
 	// the current space also shows up for platform admins without an admin row
 	const options = spaces.some(s => s.id === space.id)
 		? spaces

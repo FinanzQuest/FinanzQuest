@@ -1,9 +1,8 @@
-import { useLocale, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { Locale } from "@/i18n/locales"
 import { useFormatters } from "@/lib/use_formatters"
 import { ceilTo, floorTo } from "@/lib/util"
 

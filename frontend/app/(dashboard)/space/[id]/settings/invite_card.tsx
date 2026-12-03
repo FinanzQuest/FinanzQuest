@@ -1,7 +1,7 @@
 "use client"
 
-import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"
@@ -61,9 +61,7 @@ export function InviteCard({
 		<Card>
 			<CardHeader>
 				<CardTitle>{t("title")}</CardTitle>
-				<CardDescription>
-					{t("description")}
-				</CardDescription>
+				<CardDescription>{t("description")}</CardDescription>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				{link ? (
@@ -71,9 +69,7 @@ export function InviteCard({
 						{link}
 					</code>
 				) : (
-					<p className="text-sm text-muted-foreground">
-						{t("noLink")}
-					</p>
+					<p className="text-sm text-muted-foreground">{t("noLink")}</p>
 				)}
 				<div className="flex flex-wrap items-center gap-3">
 					<Button

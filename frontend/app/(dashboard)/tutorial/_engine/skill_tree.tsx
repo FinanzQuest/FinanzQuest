@@ -20,16 +20,11 @@ import {
 	TrendingUp,
 	Trophy,
 } from "lucide-react"
-import { useTranslations } from "next-intl"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
-import {
-	lessonTitle,
-	pathDescription,
-	pathLessons,
-	pathTitle,
-} from "./catalog"
+import { lessonTitle, pathDescription, pathLessons, pathTitle } from "./catalog"
 import type {
 	LearnerProgress,
 	LessonMeta,
@@ -119,9 +114,7 @@ function Header({ progress }: { progress: LearnerProgress }) {
 		<div className="flex items-center justify-between gap-3">
 			<div className="min-w-0">
 				<h1 className="text-2xl font-bold">{t("title")}</h1>
-				<p className="text-sm text-muted-foreground">
-					{t("subtitle")}
-				</p>
+				<p className="text-sm text-muted-foreground">{t("subtitle")}</p>
 			</div>
 			<div className="flex shrink-0 items-center gap-2">
 				<Chip icon={<Sparkles className="size-4 text-primary" />}>
@@ -219,7 +212,9 @@ function PathSection({
 				</span>
 				<div className="min-w-0">
 					<h2 className="font-bold leading-tight">{pathTitle(tc, path.id)}</h2>
-					<p className="text-sm text-muted-foreground">{pathDescription(tc, path.id)}</p>
+					<p className="text-sm text-muted-foreground">
+						{pathDescription(tc, path.id)}
+					</p>
 					{path.asset && (
 						<span className="mt-1 inline-block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
 							{path.asset.tier === "base"

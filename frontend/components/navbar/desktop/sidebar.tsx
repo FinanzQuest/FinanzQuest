@@ -16,10 +16,10 @@ import {
 	Users,
 	UsersRound,
 } from "lucide-react"
-import { useTranslations } from "next-intl"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { Suspense, useState } from "react"
 import { LegalLinks } from "@/components/legal_links"
 import DepotPicker from "@/components/navbar/desktop/depot_picker"
@@ -100,8 +100,7 @@ function useNavTree(data: SidebarData | null): Record<string, Array<ItemT>> {
 	if (managed.length > 0) {
 		tree[t("groups.space")] = [
 			{
-				title:
-					managed.length === 1 ? t("items.mySpace") : t("items.mySpaces"),
+				title: managed.length === 1 ? t("items.mySpace") : t("items.mySpaces"),
 				url: `/space/${managed[0].id}`,
 				icon: UsersRound,
 			},
@@ -109,9 +108,17 @@ function useNavTree(data: SidebarData | null): Record<string, Array<ItemT>> {
 	}
 	if (data?.isAdmin) {
 		tree[t("groups.admin")] = [
-			{ title: t("items.adminDashboard"), url: "/admin", icon: LayoutDashboard },
+			{
+				title: t("items.adminDashboard"),
+				url: "/admin",
+				icon: LayoutDashboard,
+			},
 			{ title: t("items.adminSpaces"), url: "/admin/spaces", icon: Users },
-			{ title: t("items.scenarioEditor"), url: "/admin/scenarios", icon: FilePen },
+			{
+				title: t("items.scenarioEditor"),
+				url: "/admin/scenarios",
+				icon: FilePen,
+			},
 		]
 	}
 	return tree
@@ -281,7 +288,9 @@ function DesktopSidebar({
 /** Main sections in the bottom tab bar (short labels for ~72px wide tabs). */
 const tabItems: Array<{
 	key: "depot" | "search" | "transactions" | "savingsPlan"
-	url: string; icon: LucideIcon }> = [
+	url: string
+	icon: LucideIcon
+}> = [
 	{ key: "depot", url: "/", icon: Home },
 	{ key: "search", url: "/search", icon: ListFilter },
 	{ key: "transactions", url: "/transactions", icon: ArrowLeftRight },

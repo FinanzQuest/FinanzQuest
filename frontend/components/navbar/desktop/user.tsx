@@ -1,7 +1,7 @@
 "use client"
 import { LogOut, Settings, UserIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { logout } from "@/app/(auth)/actions"
 import SimpleAlertDialog from "@/components/simple_alert_dialog"

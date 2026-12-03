@@ -37,9 +37,7 @@ export function OrderItems({ exercise, value, onChange, locked }: Props) {
 	return (
 		<div className="flex flex-col gap-4">
 			<h2 className="text-xl font-bold leading-snug">{exercise.question}</h2>
-			<p className="text-sm text-muted-foreground">
-				{t("orderHint")}
-			</p>
+			<p className="text-sm text-muted-foreground">{t("orderHint")}</p>
 			<ol className="flex flex-col gap-2">
 				{exercise.items.map((_, slot) => {
 					const placed = value[slot]

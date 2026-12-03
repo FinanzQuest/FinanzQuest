@@ -1,8 +1,7 @@
 "use client"
 
-import { useLocale, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import { sellStock } from "@/database/stock_transactions"
-import type { Locale } from "@/i18n/locales"
 import { playSound } from "@/lib/sounds"
 import { useFormatters } from "@/lib/use_formatters"
 import PrimitiveDialog, {

@@ -53,6 +53,10 @@ export async function getSpace(
 		.eq("id", id)
 		.maybeSingle()
 	if (error) return { res: null, error }
-	if (!data) return { res: null, error: { message: (await getTranslations("space"))("spaceNotFound") } }
+	if (!data)
+		return {
+			res: null,
+			error: { message: (await getTranslations("space"))("spaceNotFound") },
+		}
 	return { res: data, error: null }
 }

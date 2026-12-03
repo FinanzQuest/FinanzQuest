@@ -105,12 +105,7 @@ const seeds: PathSeed[] = [
 		asset: { kind: "crypto", tier: "base" },
 		requires: ["aktien"],
 		status: "available",
-		lessons: [
-			"was-ist-krypto",
-			"schwankungen",
-			"risiken-fallen",
-			"checkpoint",
-		],
+		lessons: ["was-ist-krypto", "schwankungen", "risiken-fallen", "checkpoint"],
 	},
 	{
 		id: "krypto-vertiefung",
@@ -118,11 +113,7 @@ const seeds: PathSeed[] = [
 		asset: { kind: "crypto", tier: "advanced" },
 		requires: ["krypto"],
 		status: "available",
-		lessons: [
-			"krypto-im-portfolio",
-			"blockchain-technik",
-			"checkpoint",
-		],
+		lessons: ["krypto-im-portfolio", "blockchain-technik", "checkpoint"],
 	},
 	{
 		id: "rohstoffe",
@@ -143,11 +134,7 @@ const seeds: PathSeed[] = [
 		asset: { kind: "commodity", tier: "advanced" },
 		requires: ["rohstoffe"],
 		status: "available",
-		lessons: [
-			"rohstoffe-im-portfolio",
-			"futures-contango",
-			"checkpoint",
-		],
+		lessons: ["rohstoffe-im-portfolio", "futures-contango", "checkpoint"],
 	},
 	{
 		id: "steuern",
