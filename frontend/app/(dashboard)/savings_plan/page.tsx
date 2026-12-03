@@ -1,4 +1,5 @@
 import { PiggyBank } from "lucide-react"
+import { getLocale, getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import ChangeStat from "@/components/stat/change_stat"
@@ -12,16 +13,20 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty"
 import type { SearchParams } from "@/database/custom_types"
+import type { Locale } from "@/i18n/locales"
 import { getServerClient } from "@/lib/auth"
-import { currencyFormat } from "@/lib/cash_display_string"
+import { getCurrencyFormats } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
-import { formatDateString } from "@/lib/util"
+import { getServerFormatters } from "@/lib/server_formatters"
 import NewEntryDialog from "./new_dialog"
 import { SavingsPlanTable } from "./table"
 export default async function Page(props: {
 	searchParams: Promise<SearchParams>
 }) {
 	const searchParams = await props.searchParams
+	const t = await getTranslations("trade.savingsPlan")
+	const { formatDateString } = await getServerFormatters()
+	const { currencyFormat } = getCurrencyFormats((await getLocale()) as Locale)
 	const {
 		depotId,
 		error: depotIdError,
@@ -47,7 +52,7 @@ export default async function Page(props: {
 				<div className="flex flex-col gap-4">
 					<div className="flex flex-col gap-2">
 						<span className="text-sm text-muted-foreground">
-							Monatliches Budget
+							{t("monthlyBudget")}
 						</span>
 						<span className="text-[clamp(2.5rem,6vw,4rem)] leading-none font-extrabold number tabular-nums tracking-tight">
 							{currencyFormat.format(budget.budget ?? 0)}
@@ -60,11 +65,11 @@ export default async function Page(props: {
 					</div>
 					<div className="flex flex-row gap-x-10 gap-y-4 flex-wrap">
 						<ChangeStat
-							label="Restbudget"
+							label={t("remainingBudget")}
 							value={budget.remaining_budget ?? 0}
 						/>
 						<ChangeStat
-							label="Ausgaben"
+							label={t("expenses")}
 							value={budget.monthly_expenses ?? 0}
 							neutral
 						/>
@@ -79,12 +84,12 @@ export default async function Page(props: {
 								<PiggyBank />
 							</EmptyMedia>
 							<EmptyTitle>
-								{isInspect ? "Der" : "Dein"} Sparplan ist leer.
+								{isInspect ? t("emptyInspectTitle") : t("emptyOwnTitle")}
 							</EmptyTitle>
 							<EmptyDescription>
 								{isInspect
-									? "Die Schüler haben noch keine Einträge erstellt."
-									: "Füge einen neuen Eintrag hinzu, um mit deinem Sparplan loszulegen."}
+									? t("emptyInspectDescription")
+									: t("emptyOwnDescription")}
 							</EmptyDescription>
 						</EmptyHeader>
 						<EmptyContent>
@@ -92,7 +97,7 @@ export default async function Page(props: {
 								{!isInspect && (
 									<NewEntryDialog
 										depotId={depotId}
-										trigger={<Button>Eintrag hinzufügen</Button>}
+										trigger={<Button>{t("addEntry")}</Button>}
 									/>
 								)}
 							</EmptyContent>
