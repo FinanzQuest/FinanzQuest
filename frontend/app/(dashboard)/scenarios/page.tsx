@@ -48,7 +48,8 @@ async function Catalog() {
 				"id, title, summary, start_date, end_date, reward_virtual_cash, bonus_virtual_cash"
 			)
 			.eq("status", "published")
-			.order("id"),
+			.order("id")
+			.limit(200),
 		client
 			.from("scenario_runs")
 			.select("id, scenario_id, status, strategy_score")
@@ -57,10 +58,12 @@ async function Catalog() {
 			// running, or finished lazily without score/rewards yet
 			.in("status", ["running", "finished"])
 			.is("strategy_score", null)
-			.order("id"),
+			.order("id")
+			.limit(200),
 		client
 			.from("scenario_rewards")
-			.select("scenario_id, kind, virtual_amount, paid_at"),
+			.select("scenario_id, kind, virtual_amount, paid_at")
+			.limit(500),
 	])
 
 	if (scenarios.error) {

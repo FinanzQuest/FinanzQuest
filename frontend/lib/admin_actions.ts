@@ -5,10 +5,36 @@
 // RLS-bound server client), never with the service-role client — and only
 // then uses the service-role client for the GoTrue admin API.
 
+import { z } from "zod"
 import type { Client } from "@/database/custom_types"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
 import { hasSpecialRoles } from "./db"
 import { isLastPlatformAdmin, requireAdmin } from "./require_admin"
+import {
+	emailString,
+	firstZodError,
+	passwordString,
+	positiveId,
+	trimmedText,
+	uuidString,
+} from "./validation"
+
+const banDurationSchema = z.string().regex(/^(none|\d+[smh])$/)
+const updateUserSchema = z.object({
+	email: emailString.nullable().optional(),
+	user_name: z.string().nullable().optional(),
+})
+const newUserSchema = z.object({
+	email: emailString,
+	password: passwordString,
+	user_name: trimmedText(100),
+})
+const depotNameSchema = trimmedText(40)
+const budgetSchema = z.number().int().min(0).max(1_000_000_000)
+const rewardAmountSchema = z
+	.number()
+	.int()
+	.refine(n => n !== 0)
 
 type ActionResult = { error?: { message: string } | null }
 
@@ -57,15 +83,17 @@ function result(error: { message: string } | null | undefined): ActionResult {
 }
 
 export async function deleteUser(id: string): Promise<ActionResult> {
-	const { client, error } = await requireAdminFor(id)
+	const parsedId = uuidString.safeParse(id)
+	if (!parsedId.success) return { error: { message: "Ungültige Benutzer-ID" } }
+	const { client, error } = await requireAdminFor(parsedId.data)
 	if (error) return { error }
 	const { data: auth } = await client.auth.getUser()
-	if (auth.user?.id === id) {
+	if (auth.user?.id === parsedId.data) {
 		return {
 			error: { message: "Du kannst dein eigenes Konto hier nicht löschen" },
 		}
 	}
-	if (await isLastPlatformAdmin(id)) {
+	if (await isLastPlatformAdmin(parsedId.data)) {
 		return {
 			error: {
 				message: "Der letzte Plattform-Admin kann nicht gelöscht werden",
@@ -73,18 +101,27 @@ export async function deleteUser(id: string): Promise<ActionResult> {
 		}
 	}
 	const admin = await createAdminClient()
-	return result((await admin.auth.admin.deleteUser(id)).error)
+	return result((await admin.auth.admin.deleteUser(parsedId.data)).error)
 }
 
 export async function banUser(
 	id: string,
 	ban_duration: string
 ): Promise<ActionResult> {
-	const { error } = await requireAdminFor(id)
+	const parsedId = uuidString.safeParse(id)
+	const parsedDuration = banDurationSchema.safeParse(ban_duration)
+	if (!parsedId.success || !parsedDuration.success) {
+		return { error: { message: "Ungültige Eingabe" } }
+	}
+	const { error } = await requireAdminFor(parsedId.data)
 	if (error) return { error }
 	const admin = await createAdminClient()
 	return result(
-		(await admin.auth.admin.updateUserById(id, { ban_duration })).error
+		(
+			await admin.auth.admin.updateUserById(parsedId.data, {
+				ban_duration: parsedDuration.data,
+			})
+		).error
 	)
 }
 
@@ -94,31 +131,38 @@ export async function unbanUser(id: string): Promise<ActionResult> {
 
 export async function updateUser(
 	id: string,
-	{
-		email,
-		user_name,
-	}: Partial<{
+	payload: Partial<{
 		email: string | null
 		user_name: string | null
 	}>
 ): Promise<ActionResult> {
+	const parsedId = uuidString.safeParse(id)
+	const parsed = updateUserSchema.safeParse(payload)
+	if (!parsedId.success || !parsed.success) {
+		return { error: { message: "Ungültige Eingabe" } }
+	}
+	const { email, user_name } = parsed.data
 	if (!email && !user_name) {
 		return {}
 	}
 	if (user_name !== undefined && !user_name?.trim()) {
 		return { error: { message: "Der Name darf nicht leer sein" } }
 	}
-	const { error } = await requireAdminFor(id)
+	const { error } = await requireAdminFor(parsedId.data)
 	if (error) return { error }
 
+	const cleanName = user_name?.trim()
 	const admin = await createAdminClient()
-	const { error: updateError } = await admin.auth.admin.updateUserById(id, {
-		...(email && { email }),
-		user_metadata: {
+	const { error: updateError } = await admin.auth.admin.updateUserById(
+		parsedId.data,
+		{
 			...(email && { email }),
-			...(user_name && { name: user_name }),
-		},
-	})
+			user_metadata: {
+				...(email && { email }),
+				...(cleanName && { name: cleanName }),
+			},
+		}
+	)
 	return result(updateError)
 }
 
@@ -126,28 +170,46 @@ export async function changePassword(
 	id: string,
 	password: string
 ): Promise<ActionResult> {
-	const { error } = await requireAdminFor(id)
+	const parsedId = uuidString.safeParse(id)
+	const parsedPassword = passwordString.safeParse(password)
+	if (!parsedId.success) return { error: { message: "Ungültige Benutzer-ID" } }
+	if (!parsedPassword.success) {
+		return {
+			error: {
+				message: firstZodError(parsedPassword.error, "Ungültiges Passwort"),
+			},
+		}
+	}
+	const { error } = await requireAdminFor(parsedId.data)
 	if (error) return { error }
 	const admin = await createAdminClient()
-	return result((await admin.auth.admin.updateUserById(id, { password })).error)
+	return result(
+		(
+			await admin.auth.admin.updateUserById(parsedId.data, {
+				password: parsedPassword.data,
+			})
+		).error
+	)
 }
 
-export async function newUser({
-	email,
-	password,
-	user_name,
-}: {
+export async function newUser(input: {
 	email: string
 	password: string
 	user_name: string
 }): Promise<ActionResult> {
+	const parsed = newUserSchema.safeParse(input)
+	if (!parsed.success) {
+		return {
+			error: { message: firstZodError(parsed.error, "Ungültige Eingabe") },
+		}
+	}
 	const { error } = await requireAdmin()
 	if (error) return { error }
 	const admin = await createAdminClient()
 	const { error: createError } = await admin.auth.admin.createUser({
-		email,
-		password,
-		user_metadata: { name: user_name },
+		email: parsed.data.email,
+		password: parsed.data.password,
+		user_metadata: { name: parsed.data.user_name },
 	})
 	return result(createError)
 }
@@ -159,23 +221,36 @@ export async function changeBudget(
 	depot_id: number,
 	budget: number
 ): Promise<ActionResult> {
+	const parsedDepot = positiveId.safeParse(depot_id)
+	const parsedBudget = budgetSchema.safeParse(budget)
+	if (!parsedDepot.success || !parsedBudget.success) {
+		return { error: { message: "Ungültiges Budget oder Depot" } }
+	}
+	const { client, error } = await requireAdmin()
+	if (error) return { error }
+	return result(
+		(
+			await client.schema("depots").rpc("change_budget", {
+				p_depot_id: parsedDepot.data,
+				p_budget: parsedBudget.data,
+			})
+		).error
+	)
+}
+
+export async function deleteDepot(depot_id: number): Promise<ActionResult> {
+	const parsedDepot = positiveId.safeParse(depot_id)
+	if (!parsedDepot.success) return { error: { message: "Ungültiges Depot" } }
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
 	return result(
 		(
 			await client
 				.schema("depots")
-				.rpc("change_budget", { p_depot_id: depot_id, p_budget: budget })
+				.from("depots")
+				.delete()
+				.eq("id", parsedDepot.data)
 		).error
-	)
-}
-
-export async function deleteDepot(depot_id: number): Promise<ActionResult> {
-	const { client, error } = await requireAdmin()
-	if (error) return { error }
-	return result(
-		(await client.schema("depots").from("depots").delete().eq("id", depot_id))
-			.error
 	)
 }
 
@@ -183,13 +258,19 @@ export async function grantReward(
 	depot_id: number,
 	amount: number
 ): Promise<ActionResult> {
+	const parsedDepot = positiveId.safeParse(depot_id)
+	const parsedAmount = rewardAmountSchema.safeParse(amount)
+	if (!parsedDepot.success || !parsedAmount.success) {
+		return { error: { message: "Ungültiger Betrag oder Depot" } }
+	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
 	return result(
 		(
-			await client
-				.schema("depots")
-				.rpc("grant_reward", { p_depot_id: depot_id, p_amount: amount })
+			await client.schema("depots").rpc("grant_reward", {
+				p_depot_id: parsedDepot.data,
+				p_amount: parsedAmount.data,
+			})
 		).error
 	)
 }
@@ -203,12 +284,17 @@ export async function setAdminRole(
 	user_id: string,
 	admin: boolean
 ): Promise<ActionResult> {
+	const parsedId = uuidString.safeParse(user_id)
+	const parsedAdmin = z.boolean().safeParse(admin)
+	if (!parsedId.success || !parsedAdmin.success) {
+		return { error: { message: "Ungültige Eingabe" } }
+	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
-	const args = { p_user_id: user_id, p_user_role: "admin" as const }
+	const args = { p_user_id: parsedId.data, p_user_role: "admin" as const }
 	const users = client.schema("users")
 	return result(
-		(admin
+		(parsedAdmin.data
 			? await users.rpc("grant_role", args)
 			: await users.rpc("revoke_role", args)
 		).error
@@ -223,13 +309,19 @@ export async function renameDepot(
 	depot_id: number,
 	name: string
 ): Promise<ActionResult> {
+	const parsedDepot = positiveId.safeParse(depot_id)
+	const parsedName = depotNameSchema.safeParse(name)
+	if (!parsedDepot.success || !parsedName.success) {
+		return { error: { message: "Ungültiger Depotname (1–40 Zeichen)" } }
+	}
 	const { client, error } = await requireAdmin()
 	if (error) return { error }
 	return result(
 		(
-			await client
-				.schema("depots")
-				.rpc("rename_depot", { p_depot_id: depot_id, p_name: name })
+			await client.schema("depots").rpc("rename_depot", {
+				p_depot_id: parsedDepot.data,
+				p_name: parsedName.data,
+			})
 		).error
 	)
 }

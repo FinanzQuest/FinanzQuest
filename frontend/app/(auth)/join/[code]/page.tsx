@@ -50,9 +50,10 @@ async function Content({ params }: { params: Promise<{ code: string }> }) {
 	await connection()
 	const code = decodeURIComponent((await params).code)
 	const client = await getServerClient()
-	const { data, error } = await client
-		.schema("api")
-		.rpc("space_invite_info", { p_code: code })
+	const [{ data, error }, { user }] = await Promise.all([
+		client.schema("api").rpc("space_invite_info", { p_code: code }),
+		getUser(),
+	])
 	const info = data?.[0]
 
 	if (error) {
@@ -90,7 +91,6 @@ async function Content({ params }: { params: Promise<{ code: string }> }) {
 	const domains = info.allowed_email_domains ?? []
 	const domainList = domains.map(d => `@${d}`).join(", ")
 	const next = encodeURIComponent(`/join/${code}`)
-	const { user } = await getUser()
 
 	let body: React.ReactNode
 	let footer: React.ReactNode

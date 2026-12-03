@@ -145,26 +145,24 @@ export function ScenariosTable({ data }: { data: ScenarioTableRow[] }) {
 					: "Keine Szenarien gefunden."
 			}
 			overlays={
-				<>
-					<SimpleAlertDialog
-						open={pending !== null}
-						onOpenChange={o => !o && setPending(null)}
-						title={pending ? SCENARIO_CONFIRM[pending.action].title : null}
-						description={
-							pending
-								? `${pending.row.title}: ${SCENARIO_CONFIRM[pending.action].description(pending.row.runs)}`
-								: null
-						}
-						cancel="Abbrechen"
-						destructive={
-							pending?.action === "delete" || pending?.action === "archive"
-						}
-						confirm={pending ? SCENARIO_CONFIRM[pending.action].confirm : ""}
-						onConfirm={() => {
-							if (pending) runAction(pending.action, pending.row)
-						}}
-					/>
-				</>
+				<SimpleAlertDialog
+					open={pending !== null}
+					onOpenChange={o => !o && setPending(null)}
+					title={pending ? SCENARIO_CONFIRM[pending.action].title : null}
+					description={
+						pending
+							? `${pending.row.title}: ${SCENARIO_CONFIRM[pending.action].description(pending.row.runs)}`
+							: null
+					}
+					cancel="Abbrechen"
+					destructive={
+						pending?.action === "delete" || pending?.action === "archive"
+					}
+					confirm={pending ? SCENARIO_CONFIRM[pending.action].confirm : ""}
+					onConfirm={() => {
+						if (pending) runAction(pending.action, pending.row)
+					}}
+				/>
 			}
 		>
 			<Table>

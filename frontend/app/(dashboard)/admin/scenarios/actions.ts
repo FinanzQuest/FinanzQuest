@@ -1,9 +1,56 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 import { getServerClient } from "@/lib/auth"
 import { hasSpecialRoles } from "@/lib/db"
+import { positiveId } from "@/lib/validation"
 import type { EventWrite, RuleWrite, ScenarioWrite } from "./_lib/admin_db"
+
+const saveScenarioSchema = z.object({
+	id: positiveId.nullable(),
+	scenario: z.object({
+		title: z.string().trim().min(1, { error: "Bitte gib einen Titel an." }),
+		summary: z.string(),
+		description_md: z.string(),
+		asset_id: positiveId,
+		start_date: z.string().min(1),
+		end_date: z.string().min(1),
+		seconds_per_day: z.number().finite().positive(),
+		virtual_start_cash: z.number().finite().positive(),
+		start_exposure: z.number().finite().min(0).max(1),
+		min_return: z.number().finite(),
+		min_bonus_score: z.number().finite().min(0).max(1),
+		reward_virtual_cash: z.number().finite().min(0),
+		bonus_virtual_cash: z.number().finite().min(0),
+	}),
+	rules: z
+		.array(
+			z.object({
+				id: positiveId.optional(),
+				kind: z.enum(["exposure_band", "net_buy", "no_sell"]),
+				from_date: z.string().min(1),
+				to_date: z.string().min(1),
+				min_value: z.number().finite().nullable(),
+				max_value: z.number().finite().nullable(),
+				weight: z.number().finite().min(0),
+				feedback_ok: z.string(),
+				feedback_fail: z.string(),
+			})
+		)
+		.max(50),
+	events: z
+		.array(
+			z.object({
+				event_date: z.string().min(1),
+				title: z.string(),
+				body: z.string(),
+				source_url: z.string().nullable(),
+				kind: z.string(),
+			})
+		)
+		.max(200),
+})
 
 type ActionResult<T> = { res: T; error: null } | { res: null; error: string }
 
@@ -48,17 +95,23 @@ export interface SaveInput {
 export async function saveScenario(
 	input: SaveInput
 ): Promise<ActionResult<{ id: number }>> {
+	const parsed = saveScenarioSchema.safeParse(input)
+	if (!parsed.success) {
+		return fail(
+			parsed.error.issues[0]?.message ??
+				"Ungültige Werte: Prüfe Titel, Datum, Prozentwerte und Geschwindigkeit."
+		)
+	}
 	const db = await admin()
 	if (!db) return fail(NO_ADMIN)
-	if (!input.scenario.title.trim()) return fail("Bitte gib einen Titel an.")
 
 	// one transaction in the DB; after publish it only takes texts, rewards
 	// and rule feedback
+	const { id, scenario, rules, events } = parsed.data
 	const { data, error } = await db.rpc("save_scenario", {
-		p_scenario:
-			input.id === null ? input.scenario : { id: input.id, ...input.scenario },
-		p_rules: input.rules,
-		p_events: input.events,
+		p_scenario: id === null ? scenario : { id, ...scenario },
+		p_rules: rules,
+		p_events: events,
 	})
 	if (error || data === null) return fail(error ? mapError(error) : GENERIC)
 
@@ -70,10 +123,12 @@ export async function saveScenario(
 export async function publishScenario(
 	id: number
 ): Promise<ActionResult<{ days: number }>> {
+	const parsedId = positiveId.safeParse(id)
+	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
 	const db = await admin()
 	if (!db) return fail(NO_ADMIN)
 	const { data, error } = await db.rpc("publish_scenario", {
-		p_scenario_id: id,
+		p_scenario_id: parsedId.data,
 	})
 	if (error || data === null) return fail(error ? mapError(error) : GENERIC)
 	revalidatePath("/admin/scenarios")
@@ -82,12 +137,14 @@ export async function publishScenario(
 }
 
 export async function archiveScenario(id: number): Promise<ActionResult<null>> {
+	const parsedId = positiveId.safeParse(id)
+	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
 	const db = await admin()
 	if (!db) return fail(NO_ADMIN)
 	const { error } = await db
 		.from("scenarios")
 		.update({ status: "archived" })
-		.eq("id", id)
+		.eq("id", parsedId.data)
 	if (error) return fail(mapError(error))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
@@ -98,12 +155,14 @@ export async function archiveScenario(id: number): Promise<ActionResult<null>> {
 export async function unarchiveScenario(
 	id: number
 ): Promise<ActionResult<null>> {
+	const parsedId = positiveId.safeParse(id)
+	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
 	const db = await admin()
 	if (!db) return fail(NO_ADMIN)
 	const { error } = await db
 		.from("scenarios")
 		.update({ status: "draft" })
-		.eq("id", id)
+		.eq("id", parsedId.data)
 	if (error) return fail(mapError(error))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
@@ -112,9 +171,11 @@ export async function unarchiveScenario(
 
 /** Admins can always delete; runs go with the scenario (DB cascade). */
 export async function deleteScenario(id: number): Promise<ActionResult<null>> {
+	const parsedId = positiveId.safeParse(id)
+	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
 	const db = await admin()
 	if (!db) return fail(NO_ADMIN)
-	const { error } = await db.from("scenarios").delete().eq("id", id)
+	const { error } = await db.from("scenarios").delete().eq("id", parsedId.data)
 	if (error) return fail(mapError(error))
 	revalidatePath("/admin/scenarios")
 	revalidatePath("/scenarios")
@@ -125,12 +186,14 @@ export async function deleteScenario(id: number): Promise<ActionResult<null>> {
 export async function duplicateScenario(
 	id: number
 ): Promise<ActionResult<{ id: number }>> {
+	const parsedId = positiveId.safeParse(id)
+	if (!parsedId.success) return fail("Ungültige Szenario-ID.")
 	const db = await admin()
 	if (!db) return fail(NO_ADMIN)
 	const [sc, rules, events] = await Promise.all([
-		db.from("scenarios").select("*").eq("id", id).single(),
-		db.from("scenario_rules").select("*").eq("scenario_id", id),
-		db.from("scenario_events").select("*").eq("scenario_id", id),
+		db.from("scenarios").select("*").eq("id", parsedId.data).single(),
+		db.from("scenario_rules").select("*").eq("scenario_id", parsedId.data),
+		db.from("scenario_events").select("*").eq("scenario_id", parsedId.data),
 	])
 	if (sc.error || !sc.data) return fail("Dieses Szenario gibt es nicht (mehr).")
 	const s = sc.data

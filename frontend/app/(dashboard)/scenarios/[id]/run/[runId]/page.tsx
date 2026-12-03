@@ -22,23 +22,19 @@ async function Run({ params }: { params: Params }) {
 	// per user: the auth client reads the clock before the cookies
 	await connection()
 	const { id, runId: runParam } = await params
+	const scenarioId = Number(id)
 	const runId = Number(runParam)
-	if (!Number.isInteger(runId)) notFound()
+	if (!Number.isInteger(scenarioId) || !Number.isInteger(runId)) notFound()
 
 	const db = (await getServerClient()).schema("depots")
-	const state = await db.rpc("get_scenario_state", {
-		p_run_id: runId,
-	})
+	const [state, { data: scenario }] = await Promise.all([
+		db.rpc("get_scenario_state", { p_run_id: runId }),
+		db.from("scenarios").select("id, title").eq("id", scenarioId).maybeSingle(),
+	])
 	if (state.error || !state.data) notFound()
 	const initial = state.data as unknown as ScenarioState
-	if (initial.run.scenario_id !== Number(id)) notFound()
+	if (initial.run.scenario_id !== scenarioId) notFound()
 	if (initial.run.status === "abandoned") redirect("/scenarios")
-
-	const { data: scenario } = await db
-		.from("scenarios")
-		.select("id, title")
-		.eq("id", initial.run.scenario_id)
-		.maybeSingle()
 
 	return (
 		<ScenarioPlayer title={scenario?.title ?? "Szenario"} initial={initial} />

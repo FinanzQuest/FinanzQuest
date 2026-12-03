@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 import type { AssetType } from "@/database/custom_types"
 import { getUser } from "@/lib/auth"
 import { clearActiveDepotId } from "@/lib/depot_cookie/server"
@@ -8,6 +9,8 @@ import { verifySpaceKey } from "@/lib/space_keys"
 import type { CreateSpaceRow, SpaceAssetListMode } from "@/lib/space_types"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
 import { ALL_ASSET_TYPES, normalizeDomain } from "./_components/types"
+
+const tokenSchema = z.string().min(1).max(2048)
 
 type Result<T> =
 	| { res: T; error: null }
@@ -32,7 +35,10 @@ function keyMessage(message: string): string {
 
 /** Early check for the wizard: key validity plus the caller's account state. */
 export async function getSetupState(token: string): Promise<SetupState> {
-	const key = verifySpaceKey(token)
+	const parsedToken = tokenSchema.safeParse(token)
+	const key = parsedToken.success
+		? verifySpaceKey(parsedToken.data)
+		: ({ res: null, error: { message: "Invalid key" } } as const)
 	const { user } = await getUser()
 	return {
 		keyOk: key.error === null,

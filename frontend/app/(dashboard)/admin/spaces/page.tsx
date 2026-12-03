@@ -33,16 +33,21 @@ async function Content() {
 		users
 			.from("spaces")
 			.select("id, name, is_public, created_at, archived_at")
-			.order("created_at", { ascending: false }),
-		users.from("space_memberships").select("space_id"),
-		users.from("space_admins").select("space_id, user_id, is_owner"),
+			.order("created_at", { ascending: false })
+			.limit(500),
+		users.from("space_memberships").select("space_id").limit(5000),
+		users
+			.from("space_admins")
+			.select("space_id, user_id, is_owner")
+			.limit(2000),
 		users
 			.from("space_creation_keys")
 			.select(
 				"key_id, minted_at, expires_at, note, redeemed_at, redeemed_by, space_id, revoked_at"
 			)
-			.order("minted_at", { ascending: false }),
-		users.rpc("get_all_profiles"),
+			.order("minted_at", { ascending: false })
+			.limit(500),
+		users.rpc("get_all_profiles").limit(5000),
 	])
 	const failed = spaces.error || members.error || admins.error || keys.error
 	if (failed) return <ErrorCard error={new Error(failed.message)} />

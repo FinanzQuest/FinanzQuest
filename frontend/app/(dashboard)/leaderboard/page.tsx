@@ -201,6 +201,7 @@ async function getLeaderboard(): Promise<{
 		.schema("depots")
 		.from("leaderboard")
 		.select("*")
+		.limit(1000)
 	return {
 		rows: data as LeaderboardRow[] | null,
 		error: error?.message ?? null,

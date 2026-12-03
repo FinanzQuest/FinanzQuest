@@ -52,5 +52,6 @@ LANGUAGE sql STABLE AS $$
   FROM depots.transactions dt
   LEFT JOIN depots.get_position_profits(p_depot_id) pp
     ON pp.asset_id = dt.asset_id
-  WHERE dt.depot_id = p_depot_id;
+  WHERE dt.depot_id = p_depot_id
+  ORDER BY dt.tstamp DESC, dt.id DESC;
 $$;

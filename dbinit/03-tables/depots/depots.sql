@@ -26,3 +26,4 @@ CREATE TABLE IF NOT EXISTS depots.depots (
 );
 
 CREATE INDEX IF NOT EXISTS idx_depots_space ON depots.depots (space_id);
+CREATE INDEX IF NOT EXISTS idx_depots_users ON depots.depots USING GIN (users);

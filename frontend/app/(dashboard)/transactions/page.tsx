@@ -254,26 +254,33 @@ const dataFetcher = async (depotId?: number) => {
 		redirect("/login")
 	}
 
-	const { data: depots, error: depotsError } = await client
-		.schema("depots")
-		.from("depots")
-		.select("*")
-		.contains("users", [user.id])
-
-	if (depotsError) {
-		return { error: depotsError }
-	}
-
-	const depot = depots?.find(depot => depot.id === depotId) ?? depots?.at(0)
-
-	if (!depot) {
+	if (depotId === undefined) {
 		return { error: new Error("No depot found") }
 	}
 
-	const { data: transactions, error: transactionsError } = await client
-		.schema("depots")
-		.rpc("get_transactions_with_position", { p_depot_id: depot.id })
+	const [
+		{ data: depot, error: depotError },
+		{ data: transactions, error: transactionsError },
+	] = await Promise.all([
+		client
+			.schema("depots")
+			.from("depots")
+			.select("*")
+			.eq("id", depotId)
+			.limit(1)
+			.maybeSingle(),
+		client
+			.schema("depots")
+			.rpc("get_transactions_with_position", { p_depot_id: depotId })
+			.limit(500),
+	])
 
+	if (depotError) {
+		return { error: depotError }
+	}
+	if (!depot) {
+		return { error: new Error("No depot found") }
+	}
 	if (transactionsError) {
 		return { error: transactionsError }
 	}

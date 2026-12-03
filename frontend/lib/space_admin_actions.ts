@@ -6,8 +6,15 @@
 
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
+import { z } from "zod"
 import { requireAdmin } from "@/lib/require_admin"
 import { mintSpaceKey } from "@/lib/space_keys"
+import { positiveId, uuidString } from "@/lib/validation"
+
+const mintKeySchema = z.object({
+	note: z.string().trim().max(200).optional().default(""),
+	expiresAt: z.string().nullable().optional().default(null),
+})
 
 type Result<T> =
 	| { res: T; error: null }
@@ -18,11 +25,18 @@ export async function mintSpaceKeyAction(input: {
 	note: string
 	expiresAt: string | null
 }): Promise<Result<string>> {
+	const parsed = mintKeySchema.safeParse(input)
+	if (!parsed.success) {
+		return { res: null, error: { message: "Ungültige Eingabe" } }
+	}
+
 	const checked = await requireAdmin()
 	if (checked.error) return { res: null, error: checked.error }
 
-	const note = (input.note ?? "").trim().slice(0, 200)
-	const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null
+	const note = parsed.data.note
+	const expiresAt = parsed.data.expiresAt
+		? new Date(parsed.data.expiresAt)
+		: null
 	if (expiresAt && Number.isNaN(expiresAt.getTime())) {
 		return { res: null, error: { message: "Ungültiges Ablaufdatum" } }
 	}
@@ -64,11 +78,13 @@ export async function mintSpaceKeyAction(input: {
 export async function revokeSpaceKeyAction(
 	keyId: string
 ): Promise<{ error: { message: string } | null }> {
+	const parsed = uuidString.safeParse(keyId)
+	if (!parsed.success) return { error: { message: "Ungültige Schlüssel-ID" } }
 	const checked = await requireAdmin()
 	if (checked.error) return { error: checked.error }
 	const { error } = await checked.client
 		.schema("users")
-		.rpc("revoke_space_key", { p_key_id: keyId })
+		.rpc("revoke_space_key", { p_key_id: parsed.data })
 	if (error) return { error: { message: error.message } }
 	revalidatePath("/admin/spaces")
 	return { error: null }
@@ -80,11 +96,13 @@ async function spaceAdminRpc(
 	fn: SpaceRpc,
 	spaceId: number
 ): Promise<{ error: { message: string } | null }> {
+	const parsed = positiveId.safeParse(spaceId)
+	if (!parsed.success) return { error: { message: "Ungültige Space-ID" } }
 	const checked = await requireAdmin()
 	if (checked.error) return { error: checked.error }
 	const { error } = await checked.client
 		.schema("users")
-		.rpc(fn, { p_space_id: spaceId })
+		.rpc(fn, { p_space_id: parsed.data })
 	if (error) return { error: { message: error.message } }
 	revalidatePath("/", "layout")
 	return { error: null }

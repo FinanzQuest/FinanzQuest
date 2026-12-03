@@ -46,7 +46,7 @@ async function Editor({ params }: { params: Params }) {
 	const id = Number(raw)
 	if (!Number.isInteger(id)) notFound()
 
-	const [sc, rules, events] = await Promise.all([
+	const [sc, rules, events, runCounts] = await Promise.all([
 		db.from("scenarios").select("*").eq("id", id).maybeSingle(),
 		db.from("scenario_rules").select("*").eq("scenario_id", id).order("id"),
 		db
@@ -54,6 +54,7 @@ async function Editor({ params }: { params: Params }) {
 			.select("*")
 			.eq("scenario_id", id)
 			.order("event_date"),
+		getRunCounts(db),
 	])
 	if (!sc.data) notFound()
 
@@ -65,7 +66,7 @@ async function Editor({ params }: { params: Params }) {
 		.eq("id", sc.data.asset_id)
 		.maybeSingle()
 
-	const runs = (await getRunCounts(db)).get(id) ?? 0
+	const runs = runCounts.get(id) ?? 0
 
 	return (
 		<>

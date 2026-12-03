@@ -5,9 +5,20 @@
 // functions enforce users.can_manage_space (42501 otherwise).
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 import type { AssetType } from "@/database/custom_types"
 import { getServerClient } from "./auth"
 import type { SpaceAssetListMode } from "./space_types"
+import { positiveId, trimmedText, uuidString } from "./validation"
+
+const assetTypeSchema = z.enum(["stock", "fund", "crypto", "bond", "commodity"])
+const spaceSettingsSchema = z.object({
+	name: trimmedText(60),
+	domains: z.array(z.string().trim().max(253)).max(20),
+	assetTypes: z.array(assetTypeSchema).min(1),
+	listMode: z.enum(["allowlist", "blocklist"]),
+	assetIds: z.array(positiveId).max(500),
+})
 
 type ActionResult<T = object> =
 	| ({ error?: undefined } & T)
@@ -40,12 +51,17 @@ export async function removeSpaceMember(
 	spaceId: number,
 	userId: string
 ): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	const parsedUser = uuidString.safeParse(userId)
+	if (!parsedSpace.success || !parsedUser.success) {
+		return { error: { message: "Ungültige Eingabe." } }
+	}
 	const { error } = await (await users()).rpc("remove_space_member", {
-		p_space_id: spaceId,
-		p_user_id: userId,
+		p_space_id: parsedSpace.data,
+		p_user_id: parsedUser.data,
 	})
 	if (error) return fail(error)
-	refresh(spaceId)
+	refresh(parsedSpace.data)
 	return {}
 }
 
@@ -55,15 +71,20 @@ export async function grantSpaceReward(
 	depotId: number,
 	amount: number
 ): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	const parsedDepot = positiveId.safeParse(depotId)
+	if (!parsedSpace.success || !parsedDepot.success) {
+		return { error: { message: "Ungültige Eingabe." } }
+	}
 	if (!Number.isInteger(amount) || amount === 0) {
 		return { error: { message: "Bitte gib einen ganzzahligen Betrag ein." } }
 	}
 	const client = await getServerClient()
 	const { error } = await client
 		.schema("depots")
-		.rpc("grant_reward", { p_depot_id: depotId, p_amount: amount })
+		.rpc("grant_reward", { p_depot_id: parsedDepot.data, p_amount: amount })
 	if (error) return fail(error)
-	refresh(spaceId)
+	refresh(parsedSpace.data)
 	return {}
 }
 
@@ -77,14 +98,19 @@ export async function saveSpaceSettings(
 		assetIds: number[]
 	}
 ): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	const parsed = spaceSettingsSchema.safeParse(input)
+	if (!parsedSpace.success || !parsed.success) {
+		return { error: { message: "Ungültige Space-Einstellungen." } }
+	}
 	// one RPC: settings and asset list change in the same transaction
 	const { error } = await (await users()).rpc("update_space_settings", {
-		p_space_id: spaceId,
-		p_name: input.name.trim(),
-		p_domains: input.domains,
-		p_asset_types: input.assetTypes,
-		p_list_mode: input.listMode,
-		p_asset_ids: input.assetIds,
+		p_space_id: parsedSpace.data,
+		p_name: parsed.data.name,
+		p_domains: parsed.data.domains,
+		p_asset_types: parsed.data.assetTypes,
+		p_list_mode: parsed.data.listMode,
+		p_asset_ids: parsed.data.assetIds,
 	})
 	if (error) return fail(error)
 	revalidatePath("/", "layout")
@@ -94,13 +120,15 @@ export async function saveSpaceSettings(
 export async function rotateSpaceInvite(
 	spaceId: number
 ): Promise<ActionResult<{ code: string }>> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	if (!parsedSpace.success) return { error: { message: "Ungültige Space-ID." } }
 	const { data, error } = await (await users()).rpc("rotate_space_invite", {
-		p_space_id: spaceId,
+		p_space_id: parsedSpace.data,
 	})
 	if (error || typeof data !== "string") {
 		return fail(error ?? { message: "Link konnte nicht erneuert werden." })
 	}
-	refresh(spaceId)
+	refresh(parsedSpace.data)
 	return { code: data }
 }
 
@@ -108,18 +136,25 @@ export async function setSpaceInviteEnabled(
 	spaceId: number,
 	enabled: boolean
 ): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	const parsedEnabled = z.boolean().safeParse(enabled)
+	if (!parsedSpace.success || !parsedEnabled.success) {
+		return { error: { message: "Ungültige Eingabe." } }
+	}
 	const { error } = await (await users()).rpc("set_space_invite_enabled", {
-		p_space_id: spaceId,
-		p_enabled: enabled,
+		p_space_id: parsedSpace.data,
+		p_enabled: parsedEnabled.data,
 	})
 	if (error) return fail(error)
-	refresh(spaceId)
+	refresh(parsedSpace.data)
 	return {}
 }
 
 export async function archiveSpace(spaceId: number): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	if (!parsedSpace.success) return { error: { message: "Ungültige Space-ID." } }
 	const { error } = await (await users()).rpc("archive_space", {
-		p_space_id: spaceId,
+		p_space_id: parsedSpace.data,
 	})
 	if (error) return fail(error)
 	revalidatePath("/", "layout")
@@ -127,8 +162,10 @@ export async function archiveSpace(spaceId: number): Promise<ActionResult> {
 }
 
 export async function unarchiveSpace(spaceId: number): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	if (!parsedSpace.success) return { error: { message: "Ungültige Space-ID." } }
 	const { error } = await (await users()).rpc("unarchive_space", {
-		p_space_id: spaceId,
+		p_space_id: parsedSpace.data,
 	})
 	if (error) return fail(error)
 	revalidatePath("/", "layout")
@@ -137,8 +174,10 @@ export async function unarchiveSpace(spaceId: number): Promise<ActionResult> {
 
 /** Permanent deletion; owner / platform admin only (enforced by the DB). */
 export async function deleteSpace(spaceId: number): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	if (!parsedSpace.success) return { error: { message: "Ungültige Space-ID." } }
 	const { error } = await (await users()).rpc("delete_space", {
-		p_space_id: spaceId,
+		p_space_id: parsedSpace.data,
 	})
 	if (error) return fail(error)
 	revalidatePath("/", "layout")
@@ -149,12 +188,17 @@ export async function addSpaceAdmin(
 	spaceId: number,
 	userId: string
 ): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	const parsedUser = uuidString.safeParse(userId)
+	if (!parsedSpace.success || !parsedUser.success) {
+		return { error: { message: "Ungültige Eingabe." } }
+	}
 	const { error } = await (await users()).rpc("add_space_admin", {
-		p_space_id: spaceId,
-		p_user_id: userId,
+		p_space_id: parsedSpace.data,
+		p_user_id: parsedUser.data,
 	})
 	if (error) return fail(error)
-	refresh(spaceId)
+	refresh(parsedSpace.data)
 	return {}
 }
 
@@ -162,12 +206,17 @@ export async function removeSpaceAdmin(
 	spaceId: number,
 	userId: string
 ): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	const parsedUser = uuidString.safeParse(userId)
+	if (!parsedSpace.success || !parsedUser.success) {
+		return { error: { message: "Ungültige Eingabe." } }
+	}
 	const { error } = await (await users()).rpc("remove_space_admin", {
-		p_space_id: spaceId,
-		p_user_id: userId,
+		p_space_id: parsedSpace.data,
+		p_user_id: parsedUser.data,
 	})
 	if (error) return fail(error)
-	refresh(spaceId)
+	refresh(parsedSpace.data)
 	return {}
 }
 
@@ -175,11 +224,16 @@ export async function transferSpaceOwner(
 	spaceId: number,
 	userId: string
 ): Promise<ActionResult> {
+	const parsedSpace = positiveId.safeParse(spaceId)
+	const parsedUser = uuidString.safeParse(userId)
+	if (!parsedSpace.success || !parsedUser.success) {
+		return { error: { message: "Ungültige Eingabe." } }
+	}
 	const { error } = await (await users()).rpc("transfer_space_owner", {
-		p_space_id: spaceId,
-		p_user_id: userId,
+		p_space_id: parsedSpace.data,
+		p_user_id: parsedUser.data,
 	})
 	if (error) return fail(error)
-	refresh(spaceId)
+	refresh(parsedSpace.data)
 	return {}
 }

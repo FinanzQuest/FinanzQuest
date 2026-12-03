@@ -12,18 +12,20 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	if (spaceId === null) return <ErrorCard error={new Error("Ungültige ID")} />
 
 	const client = await getServerClient()
-	const space = await getSpace(client, spaceId)
-	if (space.error) return <ErrorCard error={new Error(space.error.message)} />
-
 	const users = client.schema("users")
-	const [list, invite] = await Promise.all([
+	const [space, list, invite, ownerRights] = await Promise.all([
+		getSpace(client, spaceId),
 		users.from("space_asset_list").select("asset_id").eq("space_id", spaceId),
 		users
 			.from("space_invites")
 			.select("code, enabled")
 			.eq("space_id", spaceId)
 			.maybeSingle(),
+		users.rpc("has_space_owner_rights", {
+			p_space_id: spaceId,
+		}),
 	])
+	if (space.error) return <ErrorCard error={new Error(space.error.message)} />
 	if (list.error) return <ErrorCard error={new Error(list.error.message)} />
 	if (invite.error) {
 		return <ErrorCard error={new Error(invite.error.message)} />
@@ -41,9 +43,6 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 	}
 
 	const s = space.res
-	const ownerRights = await users.rpc("has_space_owner_rights", {
-		p_space_id: spaceId,
-	})
 	const isOwner = ownerRights.data === true
 	const archived = s.archived_at !== null
 	return (

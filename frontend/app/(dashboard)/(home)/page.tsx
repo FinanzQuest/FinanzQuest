@@ -1,4 +1,3 @@
-"use server"
 import { redirect } from "next/navigation"
 import { AutoRefresh } from "@/components/auto_refresh"
 import { ErrorCard } from "@/components/cards/cards"
@@ -121,7 +120,7 @@ const dataFetcher = async (depotId: number) => {
 	const client = await getServerClient()
 	const { user } = await getUser()
 	if (!user) {
-		redirect("/auth/login")
+		redirect("/login")
 	}
 
 	const response = await client

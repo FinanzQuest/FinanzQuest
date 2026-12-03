@@ -22,10 +22,14 @@ async function List() {
 	// per user: the auth client reads the clock before the cookies
 	await connection()
 	const db = await requireAdmin()
-	const { data, error } = await db
-		.from("scenarios")
-		.select("id, title, asset_id, status, updated_at")
-		.order("id", { ascending: false })
+	const [{ data, error }, runCount] = await Promise.all([
+		db
+			.from("scenarios")
+			.select("id, title, asset_id, status, updated_at")
+			.order("id", { ascending: false })
+			.limit(200),
+		getRunCounts(db),
+	])
 	if (error) {
 		return (
 			<p className="text-muted-foreground">
@@ -34,15 +38,16 @@ async function List() {
 		)
 	}
 	const scenarios = data ?? []
-
-	const runCount = await getRunCounts(db)
-
+	const assetIds = [...new Set(scenarios.map(s => s.asset_id))]
 	const client = await getServerClient()
-	const { data: assets } = await client
-		.schema("api")
-		.from("assets")
-		.select("id, symbol")
-		.in("id", [...new Set(scenarios.map(s => s.asset_id))])
+	const { data: assets } =
+		assetIds.length > 0
+			? await client
+					.schema("api")
+					.from("assets")
+					.select("id, symbol")
+					.in("id", assetIds)
+			: { data: [] }
 	const symbolById = new Map((assets ?? []).map(a => [a.id, a.symbol]))
 
 	return (

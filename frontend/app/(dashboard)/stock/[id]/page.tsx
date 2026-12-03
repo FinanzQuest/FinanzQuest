@@ -175,7 +175,7 @@ function getQuote(
 const dataFetcher = async (stockId: number, depotId: number) => {
 	const client = await getServerClient()
 	const { user } = await getUser()
-	if (!user) redirect("/auth/login")
+	if (!user) redirect("/login")
 
 	const empty = {
 		positions: null,

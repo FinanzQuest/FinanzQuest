@@ -1,0 +1,13 @@
+.git
+.gitignore
+.direnv
+.next
+.vercel
+node_modules
+dist
+.env
+.env.*
+*.env
+*.log
+AGENTS.md
+CLAUDE.md
