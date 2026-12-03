@@ -1,4 +1,5 @@
 import { Info } from "lucide-react"
+import { useTranslations } from "next-intl"
 import type { ReactNode } from "react"
 import Tooltip from "@/components/tooltip"
 import { cn } from "@/lib/utils"
@@ -21,6 +22,7 @@ export function FactGrid({
 	facts: Fact[]
 	className?: string
 }) {
+	const t = useTranslations("asset.details")
 	const known = facts.filter(f => f.value != null && f.value !== "")
 	if (known.length === 0) return null
 	return (
@@ -38,7 +40,7 @@ export function FactGrid({
 							<Tooltip name={fact.hint} className="shrink-0 mt-px">
 								<Info
 									className="size-3.5"
-									aria-label={`Erklärung: ${fact.label}`}
+									aria-label={t("explanation", { label: fact.label })}
 								/>
 							</Tooltip>
 						)}
