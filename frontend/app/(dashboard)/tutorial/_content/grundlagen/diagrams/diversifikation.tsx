@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useCallback, useState } from "react"
 import {
 	CartesianGrid,
@@ -76,31 +77,38 @@ function generateData(seed: number) {
 const INITIAL_SEED = 20261122
 
 export function EinzelVsViele() {
+	const t = useTranslations("tutorial_grundlagen.diversifikation")
+	const { currencyFormat } = useFormatters()
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			<div className="flex flex-col gap-1 rounded-xl border bg-muted/40 p-4">
 				<span className="text-sm font-semibold text-foreground">
-					1.000 € - eine Aktie
+					{t("oneStockTitle", { amount: currencyFormat.format(1000) })}
 				</span>
 				<p className="text-xs leading-relaxed text-foreground/60">
-					Unternehmen geht pleite → vollständiger Verlust
+					{t("oneStockDesc")}
 				</p>
-				<span className="mt-1 font-bold text-rose-500">− 1.000 €</span>
+				<span className="mt-1 font-bold text-rose-500">
+					− {currencyFormat.format(1000)}
+				</span>
 			</div>
 			<div className="flex flex-col gap-1 rounded-xl border bg-muted/40 p-4">
 				<span className="text-sm font-semibold text-foreground">
-					1.000 € - 1.000 Aktien
+					{t("manyStocksTitle", { amount: currencyFormat.format(1000) })}
 				</span>
 				<p className="text-xs leading-relaxed text-foreground/60">
-					Ein Unternehmen geht pleite → Verlust von ca. 1 €
+					{t("manyStocksDesc", { loss: currencyFormat.format(1) })}
 				</p>
-				<span className="mt-1 font-bold text-emerald-500">− 1 €</span>
+				<span className="mt-1 font-bold text-emerald-500">
+					− {currencyFormat.format(1)}
+				</span>
 			</div>
 		</div>
 	)
 }
 
 export function Diversifikation() {
+	const t = useTranslations("tutorial_grundlagen.diversifikation")
 	const { currencyFormat } = useFormatters()
 	const [simData, setSimData] = useState(() => generateData(INITIAL_SEED))
 
@@ -112,18 +120,18 @@ export function Diversifikation() {
 
 	const chartData = simData.single.map((d, i) => ({
 		month: d.month,
-		Einzelaktie: d.value,
-		Portfolio: simData.portfolio[i].value,
+		single: d.value,
+		portfolio: simData.portfolio[i].value,
 	}))
 
 	return (
 		<DiagramFrame>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<span className="text-sm font-semibold text-foreground">
-					Simulation: 36 Monate Kursverlauf
+					{t("simTitle")}
 				</span>
 				<Button variant="outline" size="sm" onClick={rerun}>
-					Neue Simulation
+					{t("newSim")}
 				</Button>
 			</div>
 			<ResponsiveContainer width="100%" height={200}>
@@ -137,7 +145,7 @@ export function Diversifikation() {
 						tick={axisTick}
 						tickLine={false}
 						label={{
-							value: "Monate",
+							value: t("monthsAxis"),
 							position: "insideBottomRight",
 							fill: "var(--muted-foreground)",
 							fontSize: 11,
@@ -147,25 +155,27 @@ export function Diversifikation() {
 					<YAxis
 						tick={axisTick}
 						tickLine={false}
-						tickFormatter={v => `${v} €`}
+						tickFormatter={v => currencyFormat.format(v)}
 						width={60}
 					/>
 					<Tooltip
 						contentStyle={tooltipStyle}
-						labelFormatter={v => `Monat ${v}`}
+						labelFormatter={v => t("monthTooltip", { month: String(v) })}
 						formatter={(v, name) => [currencyFormat.format(v as number), name]}
 					/>
 					<Legend wrapperStyle={legendStyle} />
 					<Line
 						type="monotone"
-						dataKey="Einzelaktie"
+						dataKey="single"
+						name={t("singleStock")}
 						stroke="#f43f5e"
 						strokeWidth={2}
 						dot={false}
 					/>
 					<Line
 						type="monotone"
-						dataKey="Portfolio"
+						dataKey="portfolio"
+						name={t("portfolio")}
 						stroke="#10b981"
 						strokeWidth={2.5}
 						dot={false}
@@ -173,9 +183,7 @@ export function Diversifikation() {
 				</LineChart>
 			</ResponsiveContainer>
 			<p className="text-xs text-muted-foreground">
-				Beide Linien starten bei 1.000 €. Die Einzelaktie schwankt stark - das
-				Portfolio aus 20 Aktien ist deutlich stabiler. (Vereinfachte
-				Zufallssimulation, keine echten Kurse.)
+				{t("note", { amount: currencyFormat.format(1000) })}
 			</p>
 		</DiagramFrame>
 	)

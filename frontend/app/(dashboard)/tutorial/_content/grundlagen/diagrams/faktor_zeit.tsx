@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import {
 	CartesianGrid,
@@ -16,10 +17,10 @@ import {
 	axisTick,
 	Controls,
 	DiagramFrame,
-	formatK,
 	legendStyle,
 	SliderField,
 	tooltipStyle,
+	useFormatK,
 } from "./shared"
 
 const Y_MAX = (() => {
@@ -46,7 +47,9 @@ function calcSparplan(startAge: number, monthlyRate: number, rate: number) {
 }
 
 export function FaktorZeit() {
+	const t = useTranslations("tutorial_grundlagen.faktorZeit")
 	const { currencyFormat } = useFormatters()
+	const formatK = useFormatK()
 	const [ageA, setAgeA] = useState(25)
 	const [ageB, setAgeB] = useState(35)
 	const [monthly, setMonthly] = useState(100)
@@ -66,32 +69,29 @@ export function FaktorZeit() {
 		B: dataB.find(d => d.age === age)?.value ?? null,
 	}))
 
-	const nameOf = (key: unknown) =>
-		key === "A" ? `Start mit ${ageA}` : `Start mit ${ageB}`
-
 	return (
 		<DiagramFrame>
 			<div className="grid grid-cols-2 gap-3">
 				<div className="flex flex-col gap-1 rounded-lg border bg-muted/60 p-3">
 					<span className="text-xs text-muted-foreground">
-						Start mit {ageA}
+						{t("startAt", { age: ageA })}
 					</span>
 					<span className="text-xl font-bold text-emerald-500">
 						{currencyFormat.format(endA)}
 					</span>
 					<span className="text-xs text-foreground/60">
-						{65 - ageA} Jahre Anlagezeit
+						{t("investYears", { years: 65 - ageA })}
 					</span>
 				</div>
 				<div className="flex flex-col gap-1 rounded-lg border bg-muted/60 p-3">
 					<span className="text-xs text-muted-foreground">
-						Start mit {ageB}
+						{t("startAt", { age: ageB })}
 					</span>
 					<span className="text-xl font-bold text-foreground/70">
 						{currencyFormat.format(endB)}
 					</span>
 					<span className="text-xs text-foreground/60">
-						{65 - ageB} Jahre Anlagezeit
+						{t("investYears", { years: 65 - ageB })}
 					</span>
 				</div>
 			</div>
@@ -107,7 +107,7 @@ export function FaktorZeit() {
 						tick={axisTick}
 						tickLine={false}
 						label={{
-							value: "Alter",
+							value: t("ageAxis"),
 							position: "insideBottomRight",
 							fill: "var(--muted-foreground)",
 							fontSize: 11,
@@ -123,16 +123,14 @@ export function FaktorZeit() {
 					/>
 					<Tooltip
 						contentStyle={tooltipStyle}
-						labelFormatter={v => `Alter ${v}`}
-						formatter={(v, name) => [
-							currencyFormat.format(v as number),
-							nameOf(name),
-						]}
+						labelFormatter={v => t("ageTooltip", { age: String(v) })}
+						formatter={(v, name) => [currencyFormat.format(v as number), name]}
 					/>
-					<Legend formatter={nameOf} wrapperStyle={legendStyle} />
+					<Legend wrapperStyle={legendStyle} />
 					<Line
 						type="monotone"
 						dataKey="A"
+						name={t("startAt", { age: ageA })}
 						stroke="#10b981"
 						strokeWidth={2.5}
 						dot={false}
@@ -141,6 +139,7 @@ export function FaktorZeit() {
 					<Line
 						type="monotone"
 						dataKey="B"
+						name={t("startAt", { age: ageB })}
 						stroke="var(--muted-foreground)"
 						strokeWidth={2}
 						dot={false}
@@ -152,8 +151,8 @@ export function FaktorZeit() {
 
 			<Controls>
 				<SliderField
-					label="Startalter A"
-					display={`${ageA} Jahre`}
+					label={t("startAgeA")}
+					display={t("ageValue", { age: ageA })}
 					min={18}
 					max={50}
 					step={1}
@@ -161,8 +160,8 @@ export function FaktorZeit() {
 					onChange={v => setAgeA(Math.min(v, ageB - 1))}
 				/>
 				<SliderField
-					label="Startalter B"
-					display={`${ageB} Jahre`}
+					label={t("startAgeB")}
+					display={t("ageValue", { age: ageB })}
 					min={18}
 					max={60}
 					step={1}
@@ -170,8 +169,8 @@ export function FaktorZeit() {
 					onChange={v => setAgeB(Math.max(v, ageA + 1))}
 				/>
 				<SliderField
-					label="Monatliche Rate"
-					display={`${monthly} €`}
+					label={t("monthlyRate")}
+					display={currencyFormat.format(monthly)}
 					min={25}
 					max={500}
 					step={25}
@@ -182,13 +181,12 @@ export function FaktorZeit() {
 
 			{ageA < ageB && (
 				<p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm leading-relaxed text-emerald-700 dark:text-emerald-200">
-					{ageB - ageA} Jahre früher anfangen ergibt{" "}
-					<span className="font-semibold">
-						{currencyFormat.format(endA - endB)} mehr
-					</span>{" "}
-					- obwohl in diesem Zeitraum nur{" "}
-					{currencyFormat.format((ageB - ageA) * 12 * monthly)} mehr eingezahlt
-					wurden. Den Rest erledigt der Zinseszins.
+					{t.rich("summary", {
+						years: ageB - ageA,
+						more: currencyFormat.format(endA - endB),
+						extra: currencyFormat.format((ageB - ageA) * 12 * monthly),
+						strong: chunks => <span className="font-semibold">{chunks}</span>,
+					})}
 				</p>
 			)}
 		</DiagramFrame>

@@ -26,7 +26,9 @@ const dePaths: PathLoaders = {
  * lessons without a translation fall back to German.
  */
 const translatedPaths: Record<Exclude<Locale, "de">, PathLoaders> = {
-	en: {},
+	en: {
+		grundlagen: () => import("./grundlagen/en"),
+	},
 }
 
 async function lessonFrom(

@@ -1,7 +1,9 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import type { ReactNode } from "react"
 import { Slider } from "@/components/ui/slider"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 
 /** base-ui Slider reports a number, or an array for range sliders */
@@ -20,8 +22,14 @@ export const axisTick = { fill: "var(--muted-foreground)", fontSize: 11 }
 
 export const legendStyle = { fontSize: 12, color: "var(--muted-foreground)" }
 
-export function formatK(v: number, digits = 1) {
-	return v >= 1000 ? `${(v / 1000).toFixed(digits)}k €` : `${v} €`
+/** Compact euro amounts for chart axes: 12500 -> "12.5k €" / "€12.5k". */
+export function useFormatK() {
+	const t = useTranslations("tutorial_grundlagen.shared")
+	const { currencyFormat, fmtFixed } = useFormatters()
+	return (v: number, digits = 1) =>
+		v >= 1000
+			? t("thousands", { value: fmtFixed(v / 1000, digits) })
+			: currencyFormat.format(v)
 }
 
 /** Card-like frame; data-no-swipe keeps chart/slider drags from triggering swipes. */
