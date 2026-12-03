@@ -1,0 +1,11 @@
+{
+	"language": {
+		"label": "Sprache",
+		"description": "Sprache der Oberfläche",
+		"select": "Sprache wählen",
+		"options": {
+			"de": "Deutsch",
+			"en": "English"
+		}
+	}
+}

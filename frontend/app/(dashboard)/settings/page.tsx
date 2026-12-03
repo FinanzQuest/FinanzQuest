@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getUser } from "@/lib/auth"
 import { GuestHint } from "./guest_hint"
+import { LanguageRow } from "./language_row"
 import { EmailDialog, NameDialog, PendingEmail } from "./profile_forms"
 import { SettingsCard, SettingsRow } from "./rows"
 import { SoundToggle } from "./sound_toggle"
@@ -58,6 +59,7 @@ async function Profile() {
 				</SettingsRow>
 			</SettingsCard>
 			<SettingsCard title="Allgemein">
+				<LanguageRow />
 				<SoundToggle />
 			</SettingsCard>
 		</>

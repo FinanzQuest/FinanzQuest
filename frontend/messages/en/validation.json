@@ -1,0 +1,28 @@
+{
+	"default": "Invalid input",
+	"invalid_type": "Invalid value",
+	"required": "Must not be empty",
+	"too_small": {
+		"string": "At least {minimum} characters",
+		"number": "Must be at least {minimum}",
+		"number_exclusive": "Must be greater than {minimum}",
+		"array": "At least {minimum} entries",
+		"default": "Too small"
+	},
+	"too_big": {
+		"string": "At most {maximum} characters",
+		"number": "Must be at most {maximum}",
+		"number_exclusive": "Must be less than {maximum}",
+		"array": "At most {maximum} entries",
+		"default": "Too large"
+	},
+	"invalid_format": {
+		"email": "Please enter a valid email address",
+		"uuid": "Invalid ID",
+		"url": "Invalid URL",
+		"regex": "Contains invalid characters",
+		"default": "Invalid format"
+	},
+	"not_multiple_of": "Must be a multiple of {divisor}",
+	"invalid_value": "Invalid selection"
+}

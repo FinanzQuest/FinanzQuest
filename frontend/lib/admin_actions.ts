@@ -176,7 +176,10 @@ export async function changePassword(
 	if (!parsedPassword.success) {
 		return {
 			error: {
-				message: firstZodError(parsedPassword.error, "Ungültiges Passwort"),
+				message: await firstZodError(
+					parsedPassword.error,
+					"Ungültiges Passwort"
+				),
 			},
 		}
 	}
@@ -200,7 +203,9 @@ export async function newUser(input: {
 	const parsed = newUserSchema.safeParse(input)
 	if (!parsed.success) {
 		return {
-			error: { message: firstZodError(parsed.error, "Ungültige Eingabe") },
+			error: {
+				message: await firstZodError(parsed.error, "Ungültige Eingabe"),
+			},
 		}
 	}
 	const { error } = await requireAdmin()

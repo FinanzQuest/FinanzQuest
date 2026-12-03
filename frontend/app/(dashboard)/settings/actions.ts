@@ -6,13 +6,16 @@
 // never from the client.
 
 import { revalidatePath } from "next/cache"
+import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { z } from "zod"
 import {
 	email as emailSchema,
 	name as nameSchema,
 	password as passwordSchema,
 } from "@/app/(auth)/signup/form_schema"
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from "@/i18n/locales"
 import { getUser } from "@/lib/auth"
 import { clearActiveDepotId, getActiveDepotId } from "@/lib/depot_cookie/server"
 import { isLastPlatformAdmin } from "@/lib/require_admin"
@@ -53,6 +56,24 @@ export async function updateName(name: string): Promise<ActionResult> {
 	const client = await createClient()
 	const res = await client.auth.updateUser({ data: { name: parsed.data } })
 	if (res.error) return fail(res.error.message)
+	refresh()
+	return {}
+}
+
+/** Stores the UI language in user_metadata.locale and the NEXT_LOCALE cookie. */
+export async function updateLocale(locale: string): Promise<ActionResult> {
+	const t = await getTranslations("common")
+	if (!isLocale(locale)) return fail(t("errors.generic"))
+	const { error } = await requireUser()
+	if (error) return fail(error)
+	const client = await createClient()
+	const res = await client.auth.updateUser({ data: { locale } })
+	if (res.error) return fail(res.error.message)
+	// new access token with the new user_metadata: the proxy syncs the cookie
+	// from the token and would otherwise reset it to the old locale
+	const refreshed = await client.auth.refreshSession()
+	if (refreshed.error) return fail(refreshed.error.message)
+	;(await cookies()).set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS)
 	refresh()
 	return {}
 }

@@ -39,7 +39,7 @@ export async function loginRedirect(
 	const parsed = loginSchema.safeParse({ email, password, next })
 	if (!parsed.success) {
 		return {
-			message: firstZodError(parsed.error, "Ungültige Anmeldedaten"),
+			message: await firstZodError(parsed.error, "Ungültige Anmeldedaten"),
 			unconfirmed: false,
 		}
 	}
@@ -141,7 +141,7 @@ export async function signUpRedirect(
 		})
 		.safeParse({ fullName, email, password, next })
 	if (!parsed.success) {
-		return { message: firstZodError(parsed.error, "Ungültige Eingabe") }
+		return { message: await firstZodError(parsed.error, "Ungültige Eingabe") }
 	}
 	const client = await createClient()
 	const target = safeNext(parsed.data.next, "")
@@ -180,7 +180,9 @@ export async function resendConfirmation(
 ): Promise<{ message?: string }> {
 	const parsed = resendSchema.safeParse({ email, kind })
 	if (!parsed.success) {
-		return { message: firstZodError(parsed.error, "Ungültige E-Mail-Adresse") }
+		return {
+			message: await firstZodError(parsed.error, "Ungültige E-Mail-Adresse"),
+		}
 	}
 	const client = await createClient()
 	const { error } = await client.auth.resend({
@@ -250,7 +252,7 @@ export async function upgradeGuestRedirect(
 		})
 		.safeParse({ name, email, password, next })
 	if (!parsed.success) {
-		return { message: firstZodError(parsed.error, "Ungültige Eingabe") }
+		return { message: await firstZodError(parsed.error, "Ungültige Eingabe") }
 	}
 	const client = await createClient()
 	const current = await client.auth.getUser()

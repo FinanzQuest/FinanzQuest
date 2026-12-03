@@ -1,0 +1,11 @@
+{
+	"language": {
+		"label": "Language",
+		"description": "Language of the interface",
+		"select": "Choose language",
+		"options": {
+			"de": "Deutsch",
+			"en": "English"
+		}
+	}
+}
