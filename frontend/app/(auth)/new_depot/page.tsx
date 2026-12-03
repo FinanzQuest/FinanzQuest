@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -26,32 +27,30 @@ export default function Page() {
 
 /** The form, or a hint when the user already has a depot (stale tab, back button). */
 async function DepotGate() {
-	const depots = await getUserDepots()
+	const [depots, t] = await Promise.all([
+		getUserDepots(),
+		getTranslations("auth.newDepot"),
+	])
 
 	return depots.length > 0 ? (
 		<>
 			<CardHeader className="text-center">
-				<CardTitle>Du hast bereits ein Depot</CardTitle>
-				<CardDescription>
-					Weitere Depots kannst du in den Einstellungen eröffnen.
-				</CardDescription>
+				<CardTitle>{t("existsTitle")}</CardTitle>
+				<CardDescription>{t("existsBody")}</CardDescription>
 			</CardHeader>
 			<CardContent className="flex justify-center">
 				{/* plain <a>, no server redirect: a full page load bypasses a
 							    stale client cache entry that maps "/" back to here */}
 				<a href="/" className={buttonVariants()}>
-					Zu meinem Depot
+					{t("toDepot")}
 				</a>
 			</CardContent>
 		</>
 	) : (
 		<>
 			<CardHeader className="text-center">
-				<CardTitle>Eröffne dein erstes Depot</CardTitle>
-				<CardDescription>
-					Wir konnten kein Depot für deinen Account finden, bitte eröffne ein
-					neues Depot.
-				</CardDescription>
+				<CardTitle>{t("firstTitle")}</CardTitle>
+				<CardDescription>{t("firstBody")}</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<Inner />

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { getTranslations } from "next-intl/server"
 import { getServerClient, getUser } from "@/lib/auth"
 import { clearActiveDepotId } from "@/lib/depot_cookie/server"
 import { trimmedText } from "@/lib/validation"
@@ -11,23 +12,24 @@ const inviteCodeSchema = trimmedText(128)
 
 /** Joins the space of an invite code; the DB function enforces all rules. */
 export async function joinSpace(code: string): Promise<ActionResult> {
+	const t = await getTranslations("auth.join.actions")
 	const parsed = inviteCodeSchema.safeParse(code)
 	if (!parsed.success) {
-		return { error: { message: "Dieser Einladungslink ist ungültig." } }
+		return { error: { message: t("invalidLink") } }
 	}
 	const { user } = await getUser()
-	if (!user) return { error: { message: "Nicht angemeldet." } }
+	if (!user) return { error: { message: t("notSignedIn") } }
 	const client = await getServerClient()
 	const { error } = await client
 		.schema("users")
 		.rpc("join_space", { p_code: parsed.data })
 	if (error) {
-		let message = "Beitritt fehlgeschlagen. Bitte versuche es später erneut."
+		let message = t("failed")
 		if (error.code === "P0002") {
-			message = "Dieser Einladungslink ist ungültig oder nicht mehr aktiv."
+			message = t("invalidOrInactive")
 		} else if (error.code === "42501") {
-			// the DB messages are already German and user-facing
-			message = error.message
+			// domain not allowed, guest or unconfirmed email
+			message = t("notAllowed")
 		}
 		return { error: { message } }
 	}

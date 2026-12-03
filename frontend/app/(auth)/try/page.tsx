@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,6 +16,7 @@ import { createClient } from "@/utils/supabase/client"
 import { startGuestRedirect } from "../actions"
 
 export default function Page() {
+	const t = useTranslations("auth.try")
 	const router = useRouter()
 	const [error, setError] = useState<string | null>(null)
 	// React strict mode runs effects twice: only one guest sign-up
@@ -62,22 +64,18 @@ export default function Page() {
 		<main className="w-full flex justify-center">
 			<Card className="w-full max-w-md shadow-2xl">
 				<CardHeader className="text-center">
-					<CardTitle>
-						{error ? "Gast-Zugang nicht möglich" : "Gast-Zugang wird erstellt…"}
-					</CardTitle>
-					<CardDescription>
-						{error ?? "Einen Moment, wir richten dein Test-Depot ein."}
-					</CardDescription>
+					<CardTitle>{error ? t("failedTitle") : t("creatingTitle")}</CardTitle>
+					<CardDescription>{error ?? t("creatingBody")}</CardDescription>
 				</CardHeader>
 				{error && (
 					<CardContent className="flex flex-col gap-2">
-						<Button onClick={retry}>Erneut versuchen</Button>
+						<Button onClick={retry}>{t("retry")}</Button>
 						<Button
 							variant="outline"
 							nativeButton={false}
 							render={<Link href="/signup" />}
 						>
-							Konto erstellen
+							{t("createAccount")}
 						</Button>
 					</CardContent>
 				)}
