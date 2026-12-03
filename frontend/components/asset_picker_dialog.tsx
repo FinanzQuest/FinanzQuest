@@ -1,4 +1,5 @@
 import { Search } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
 import URLIcon from "@/components/icon"
 import type { Asset } from "@/database/custom_types"
@@ -27,6 +28,7 @@ export default function AssetPickerDialog({
 	displayName = true,
 	disabled = false,
 }: AssetPickerDialogProps) {
+	const t = useTranslations("trade.picker")
 	const [open, setOpen] = useState(false)
 	const [searchQuery, setSearchQuery] = useState<string>("")
 	const [selectedAsset, setSelectedAsset] = useState<Asset | null | undefined>(
@@ -87,7 +89,7 @@ export default function AssetPickerDialog({
 						) : (
 							<div className="flex items-center gap-2 text-muted-foreground">
 								<Search className="h-4 w-4" />
-								<span>Wähle ein Wertpapier aus</span>
+								<span>{t("choose")}</span>
 							</div>
 						)}
 					</Button>
