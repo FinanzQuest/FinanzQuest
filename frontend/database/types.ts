@@ -1616,6 +1616,7 @@ export type Database = {
 					scenario_id: number
 					source_url: string | null
 					title: string
+					translations: Json
 				}
 				Insert: {
 					body?: string
@@ -1625,6 +1626,7 @@ export type Database = {
 					scenario_id: number
 					source_url?: string | null
 					title: string
+					translations?: Json
 				}
 				Update: {
 					body?: string
@@ -1634,6 +1636,7 @@ export type Database = {
 					scenario_id?: number
 					source_url?: string | null
 					title?: string
+					translations?: Json
 				}
 				Relationships: [
 					{
@@ -1746,6 +1749,7 @@ export type Database = {
 					min_value: number | null
 					scenario_id: number
 					to_date: string
+					translations: Json
 					weight: number
 				}
 				Insert: {
@@ -1758,6 +1762,7 @@ export type Database = {
 					min_value?: number | null
 					scenario_id: number
 					to_date: string
+					translations?: Json
 					weight?: number
 				}
 				Update: {
@@ -1770,6 +1775,7 @@ export type Database = {
 					min_value?: number | null
 					scenario_id?: number
 					to_date?: string
+					translations?: Json
 					weight?: number
 				}
 				Relationships: [
@@ -1894,6 +1900,7 @@ export type Database = {
 					status: string
 					summary: string
 					title: string
+					translations: Json
 					updated_at: string
 					virtual_start_cash: number
 				}
@@ -1914,6 +1921,7 @@ export type Database = {
 					status?: string
 					summary?: string
 					title: string
+					translations?: Json
 					updated_at?: string
 					virtual_start_cash?: number
 				}
@@ -1934,6 +1942,7 @@ export type Database = {
 					status?: string
 					summary?: string
 					title?: string
+					translations?: Json
 					updated_at?: string
 					virtual_start_cash?: number
 				}

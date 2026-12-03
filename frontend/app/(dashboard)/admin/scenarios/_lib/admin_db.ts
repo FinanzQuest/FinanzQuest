@@ -7,15 +7,28 @@ import type {
 	ScenarioRuleRow,
 } from "../../../scenarios/_lib/scenario_types"
 
+// translations is optional: save_scenario keeps the stored value when absent
+type OptionalTranslations = { translations?: ScenarioAdminRow["translations"] }
 export type ScenarioWrite = Omit<
 	ScenarioAdminRow,
-	"id" | "status" | "published_at" | "created_by" | "updated_at"
->
-export type RuleWrite = Omit<ScenarioRuleRow, "id" | "scenario_id">
+	| "id"
+	| "status"
+	| "published_at"
+	| "created_by"
+	| "updated_at"
+	| "translations"
+> &
+	OptionalTranslations
+export type RuleWrite = Omit<
+	ScenarioRuleRow,
+	"id" | "scenario_id" | "translations"
+> &
+	OptionalTranslations
 export type EventWrite = Pick<
 	ScenarioEventRow,
 	"event_date" | "title" | "body" | "source_url" | "kind"
->
+> &
+	OptionalTranslations
 
 /** Server-side admin gate (teachers are not enough); 404 for everyone else. */
 export async function requireAdmin() {

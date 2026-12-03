@@ -1,1 +1,271 @@
-{}
+{
+	"list": {
+		"title": "Scenarios",
+		"intro": "Relive real market phases in fast forward and decide for yourself when to buy or sell. All with virtual money.",
+		"loadError": "The scenarios could not be loaded.",
+		"empty": "No scenarios available yet.",
+		"earned": "{kind, select, bonus {Bonus} other {Reward}} received: {amount}{paid, select, true {} other { (pending)}}",
+		"rewardUpTo": "Reward up to {amount}",
+		"view": "View",
+		"resume": "Resume",
+		"viewResult": "View result"
+	},
+	"detail": {
+		"back": "← All scenarios",
+		"security": "Security",
+		"period": "Period",
+		"startCash": "Starting capital",
+		"pace": "Pace",
+		"paceValue": "{seconds} s per trading day",
+		"virtualNote": "You only trade with virtual money. Time keeps running on its own, but you can pause at any time. A good result and a sensible strategy earn virtual rewards.",
+		"resume": "Resume",
+		"viewResult": "View result"
+	},
+	"player": {
+		"fallbackTitle": "Scenario",
+		"dayOf": "Day {day} of {last}",
+		"resume": "Resume",
+		"pause": "Pause",
+		"confirmAbandon": "Really quit?",
+		"abandon": "Quit",
+		"portfolioValue": "Portfolio value",
+		"priceSinceStart": "Price since start",
+		"pausedHint": "Paused. Time is standing still, so you can trade in peace. Press the space bar to continue."
+	},
+	"chart": {
+		"price": "Price",
+		"ariaLabel": "Price history of the scenario with news, buys and sells",
+		"markerBuy": "B",
+		"markerSell": "S",
+		"news": "News: ",
+		"trade": "{side, select, buy {Buy} other {Sell}}: {units} sh. at {price}"
+	},
+	"trade": {
+		"title": "Trade (virtual)",
+		"cash": "Cash",
+		"shares": "Shares",
+		"value": "Value",
+		"buy": "Buy",
+		"sell": "Sell",
+		"amountEur": "Amount in €",
+		"amountShares": "Shares",
+		"placeholderBuy": "e.g. 500",
+		"placeholderSell": "e.g. 1.5",
+		"execution": "Executed at the closing price of the current day ({price}). Fractional shares are allowed."
+	},
+	"result": {
+		"retry": "Try again",
+		"heading": "{title}: Result",
+		"reached": "You have reached the end of the scenario.",
+		"yourResult": "Your result",
+		"buyHold": "Buy and hold only",
+		"score": "Strategy score",
+		"scoreSub": "Weighted degree to which the rules were met",
+		"ahead": "You did better than buy and hold.",
+		"behind": "Buy and hold would have been better. That happens to most people who trade often.",
+		"comparisonTitle": "Portfolio value compared",
+		"comparisonAria": "Your portfolio value compared to buy and hold",
+		"seriesYou": "You",
+		"seriesBenchmark": "Buy and hold",
+		"legend": "Solid: you. Dashed: buy and hold.",
+		"feedbackTitle": "Feedback on your strategy",
+		"passed": "Passed",
+		"failed": "Missed",
+		"rewardsTitle": "Rewards",
+		"noRewards": "No reward this time. Try again.",
+		"kindBase": "Reward",
+		"kindBonus": "Strategy bonus",
+		"newlyEarned": "Newly earned: {list}",
+		"paid": "{amount} (virtual) was credited to your active portfolio.",
+		"pending": "{amount} is waiting for a portfolio. Create or select a portfolio and it will be credited the next time you finish a scenario.",
+		"more": "More scenarios",
+		"toDepot": "To my portfolio"
+	},
+	"actions": {
+		"generic": "That didn't work. Please try again in a moment.",
+		"invalidScenario": "Invalid scenario.",
+		"scenarioMissing": "This scenario no longer exists.",
+		"loginRequired": "Please sign in to play a scenario.",
+		"rateLimited": "You have already started many scenarios today. Try again tomorrow.",
+		"startFailed": "The scenario could not be started.",
+		"invalidState": "Invalid game state.",
+		"stateFailed": "The game state could not be loaded.",
+		"invalidAmount": "Please enter a valid amount greater than 0.",
+		"notEnoughCash": "You don't have enough virtual cash for that.",
+		"notEnoughUnits": "You don't own that many shares.",
+		"nothingToTrade": "Please enter an amount greater than 0.",
+		"scenarioOver": "The scenario is over, you can no longer trade.",
+		"orderFailed": "The order could not be executed.",
+		"invalidRun": "Invalid run.",
+		"abandonFailed": "The run could not be ended.",
+		"finishFailed": "The result could not be saved.",
+		"resultFailed": "The result could not be loaded."
+	},
+	"start": {
+		"starting": "Starting…",
+		"start": "Start scenario"
+	},
+	"admin": {
+		"actions": {
+			"generic": "That didn't work. Please try again in a moment.",
+			"noAdmin": "You need admin rights for that.",
+			"published": "Published scenarios can only be edited in their texts.",
+			"invalidValues": "Invalid values: check dates, percentages and speed.",
+			"invalidSave": "Invalid values: check title, dates, percentages and speed.",
+			"invalidId": "Invalid scenario ID.",
+			"missing": "This scenario no longer exists.",
+			"copyTitle": "{title} (copy)"
+		},
+		"listTitle": "Scenario editor",
+		"newTitle": "New scenario",
+		"back": "← All scenarios",
+		"loadError": "The scenarios could not be loaded.",
+		"status": {
+			"draft": "Draft",
+			"published": "Published",
+			"archived": "Archived"
+		},
+		"ruleKinds": {
+			"exposure_band": {
+				"label": "Exposure",
+				"hint": "Share of days on which the stock exposure lies within the band"
+			},
+			"net_buy": {
+				"label": "Buy more",
+				"hint": "Net purchases in the period of at least X % of the portfolio value at the start"
+			},
+			"no_sell": {
+				"label": "Don't sell",
+				"hint": "Nothing may be sold during the period"
+			}
+		},
+		"confirm": {
+			"publish": {
+				"title": "Publish scenario?",
+				"description": "Afterwards prices, period and rules are fixed.",
+				"confirm": "Publish"
+			},
+			"archive": {
+				"title": "Archive scenario?",
+				"description": "It disappears from the catalog.",
+				"confirm": "Archive"
+			},
+			"unarchive": {
+				"title": "Restore as draft?",
+				"description": "The scenario becomes a draft again and can be edited.",
+				"confirm": "Restore"
+			},
+			"delete": {
+				"title": "Delete scenario?",
+				"description": "The scenario will be deleted permanently.",
+				"descriptionRuns": "The scenario will be deleted permanently. {runs, plural, one {# run will} other {# runs will}} be deleted as well.",
+				"confirm": "Delete"
+			}
+		},
+		"toast": {
+			"published": "Published.",
+			"archived": "Archived.",
+			"unarchived": "Restored as draft.",
+			"deleted": "Deleted.",
+			"copied": "Copy created as a draft.",
+			"saved": "Saved.",
+			"pickAsset": "Please choose a security.",
+			"pickDates": "Please enter a start and end date."
+		},
+		"table": {
+			"title": "Scenarios",
+			"new": "New scenario",
+			"searchPlaceholder": "Search by title or symbol",
+			"searchLabel": "Search scenarios",
+			"filterStatus": "Filter by status",
+			"allStatus": "All statuses",
+			"none": "No scenarios yet.",
+			"noMatch": "No scenarios found.",
+			"cancel": "Cancel",
+			"colTitle": "Title",
+			"colStatus": "Status",
+			"colRuns": "Runs",
+			"colUpdated": "Updated",
+			"edit": "Edit",
+			"duplicate": "Duplicate",
+			"publish": "Publish",
+			"archive": "Archive",
+			"restore": "Restore as draft",
+			"delete": "Delete"
+		},
+		"form": {
+			"lockedNote": "After publishing, only texts, rewards and rule feedback can be changed.",
+			"textsTitle": "Texts",
+			"fieldTitle": "Title",
+			"fieldSummary": "Short description",
+			"fieldDescription": "Description (Markdown)",
+			"english": "English (optional)",
+			"englishHint": "Empty fields fall back to the German text.",
+			"periodTitle": "Period and game rules",
+			"periodDesc": "Prices are taken from the daily prices when publishing.",
+			"security": "Security",
+			"start": "Start",
+			"end": "End",
+			"secondsPerDay": "Seconds per day",
+			"secondsHint": "at least 0.25",
+			"startCash": "Starting capital (virtual)",
+			"startExposure": "Starting exposure (%)",
+			"zeroToHundred": "0 to 100",
+			"rewardsTitle": "Rewards",
+			"rewardsDesc": "Virtual money, once per student and scenario.",
+			"minReturn": "Minimum return (%)",
+			"minReturnHint": "the reward is paid from this return on, e.g. -15",
+			"reward": "Reward (virtual)",
+			"minScore": "Minimum strategy score (%)",
+			"bonus": "Bonus (virtual)",
+			"rulesTitle": "Strategy rules",
+			"eventsTitle": "Events",
+			"save": "Save",
+			"saveAndPublish": "Save and publish",
+			"archive": "Archive",
+			"restore": "Restore as draft",
+			"duplicate": "Duplicate",
+			"delete": "Delete",
+			"cancel": "Cancel",
+			"pricesError": "The prices could not be loaded.",
+			"pricesLoading": "Loading prices …",
+			"pricesEmpty": "Choose a security and period for the price preview.",
+			"previewAria": "Price preview of the chosen period",
+			"tradingDays": "{count} trading days",
+			"tradingDaysShort": "{count} trading days (at least 20 are needed to publish)"
+		},
+		"rules": {
+			"none": "No rules.",
+			"kind": "Type",
+			"from": "From",
+			"to": "To",
+			"bandFrom": "Exposure from (%)",
+			"atLeast": "At least (%)",
+			"bandTo": "Exposure to (%)",
+			"weight": "Weight",
+			"feedbackOk": "Feedback on success",
+			"feedbackFail": "Feedback on failure",
+			"remove": "Remove rule",
+			"add": "Add rule"
+		},
+		"events": {
+			"none": "No events.",
+			"date": "Date",
+			"title": "Title",
+			"kind": "Type",
+			"text": "Text",
+			"source": "Source (URL)",
+			"remove": "Remove event",
+			"add": "Add event",
+			"kinds": {
+				"news": "News",
+				"macro": "Macro",
+				"company": "Company"
+			}
+		}
+	},
+	"news": {
+		"title": "News",
+		"empty": "No news yet. It will appear as it happens."
+	}
+}

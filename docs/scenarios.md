@@ -21,6 +21,13 @@ earn virtual cash for their main depot. The sandbox never touches real depots.
 | `scenario_trades` | Trades of a run (fill at the close of the current day) |
 | `scenario_rewards` | Earned rewards, PK (user, scenario, kind) |
 
+`scenarios`, `scenario_rules` and `scenario_events` have `translations jsonb`
+(`{"en": {<text field>: ...}}`, CHECK: object with only the key `en`); the
+German columns are the source and the fallback (`frontend/lib/localized.ts`).
+`save_scenario` keeps stored translations when the input omits them;
+`get_scenario_state` events and `get_scenario_result` rules carry them
+(rules: `{"en": {"feedback"}}` matching `passed`). Editable after publish.
+
 At most one `running` run per user and scenario (partial unique index).
 Clients only read their own rows; all writes go through SECURITY DEFINER
 functions.

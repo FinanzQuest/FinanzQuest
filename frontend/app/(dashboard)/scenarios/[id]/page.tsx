@@ -1,12 +1,14 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
+import { getLocale, getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient, getUser } from "@/lib/auth"
 import { currencyFormat } from "@/lib/cash_display_string"
-import { dayFormat, numberFormat } from "@/lib/util"
+import { localized } from "@/lib/localized"
+import { getServerFormatters } from "@/lib/server_formatters"
 import { StartButton } from "../_components/start_button"
 
 type Params = Promise<{ id: string }>
@@ -15,12 +17,9 @@ export default function Page({ params }: { params: Params }) {
 	return (
 		<div className="h-full w-full overflow-y-auto">
 			<div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 md:p-8">
-				<Link
-					href="/scenarios"
-					className="w-fit text-sm text-muted-foreground hover:text-foreground"
-				>
-					← Alle Szenarien
-				</Link>
+				<Suspense fallback={<Skeleton className="h-5 w-32" />}>
+					<BackLink />
+				</Suspense>
 				<Suspense fallback={<Skeleton className="h-64 w-full" />}>
 					<Intro params={params} />
 				</Suspense>
@@ -29,9 +28,24 @@ export default function Page({ params }: { params: Params }) {
 	)
 }
 
+async function BackLink() {
+	const t = await getTranslations("scenarios.detail")
+	return (
+		<Link
+			href="/scenarios"
+			className="w-fit text-sm text-muted-foreground hover:text-foreground"
+		>
+			{t("back")}
+		</Link>
+	)
+}
+
 async function Intro({ params }: { params: Params }) {
 	// per user: the auth client reads the clock before the cookies
 	await connection()
+	const t = await getTranslations("scenarios.detail")
+	const locale = await getLocale()
+	const { dayFormat, numberFormat } = await getServerFormatters()
 	const id = Number((await params).id)
 	if (!Number.isInteger(id)) notFound()
 
@@ -68,29 +82,35 @@ async function Intro({ params }: { params: Params }) {
 			.maybeSingle(),
 	])
 
-	const paragraphs = scenario.description_md
+	const paragraphs = localized(scenario, "description_md", locale)
 		.split(/\n{2,}/)
 		.filter(p => p.trim() !== "")
 
 	return (
 		<article className="flex flex-col gap-4">
 			<header className="flex flex-col gap-1">
-				<h1 className="text-2xl font-semibold">{scenario.title}</h1>
-				<p className="text-muted-foreground">{scenario.summary}</p>
+				<h1 className="text-2xl font-semibold">
+					{localized(scenario, "title", locale)}
+				</h1>
+				<p className="text-muted-foreground">
+					{localized(scenario, "summary", locale)}
+				</p>
 			</header>
 			<dl className="grid grid-cols-2 gap-3 rounded-xl border bg-card p-4 text-sm md:grid-cols-4">
-				<Fact label="Wertpapier" value={asset?.name ?? "–"} />
+				<Fact label={t("security")} value={asset?.name ?? "–"} />
 				<Fact
-					label="Zeitraum"
+					label={t("period")}
 					value={`${dayFormat.format(new Date(scenario.start_date))} – ${dayFormat.format(new Date(scenario.end_date))}`}
 				/>
 				<Fact
-					label="Startkapital"
+					label={t("startCash")}
 					value={currencyFormat.format(Number(scenario.virtual_start_cash))}
 				/>
 				<Fact
-					label="Tempo"
-					value={`${numberFormat.format(Number(scenario.seconds_per_day))} s pro Handelstag`}
+					label={t("pace")}
+					value={t("paceValue", {
+						seconds: numberFormat.format(Number(scenario.seconds_per_day)),
+					})}
 				/>
 			</dl>
 			<div className="flex flex-col gap-3">
@@ -100,17 +120,13 @@ async function Intro({ params }: { params: Params }) {
 					</p>
 				))}
 			</div>
-			<p className="text-sm text-muted-foreground">
-				Du handelst nur mit virtuellem Geld. Die Zeit läuft von allein weiter,
-				Du kannst jederzeit pausieren. Für ein gutes Ergebnis und eine sinnvolle
-				Strategie gibt es virtuelle Belohnungen.
-			</p>
+			<p className="text-sm text-muted-foreground">{t("virtualNote")}</p>
 			{run ? (
 				<Link
 					className={buttonVariants({ variant: "default" })}
 					href={`/scenarios/${id}/run/${run.id}`}
 				>
-					{run.status === "running" ? "Fortsetzen" : "Ergebnis ansehen"}
+					{run.status === "running" ? t("resume") : t("viewResult")}
 				</Link>
 			) : (
 				<StartButton scenarioId={id} />

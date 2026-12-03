@@ -1,11 +1,20 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useRef, useState, useTransition } from "react"
+import { useLocale, useTranslations } from "next-intl"
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useTransition,
+} from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { currencyFormatFixedLength } from "@/lib/cash_display_string"
-import { dayFormat, signedPercentFormat } from "@/lib/util"
+import { localized } from "@/lib/localized"
+import { useFormatters } from "@/lib/use_formatters"
 import type { ScenarioDay, ScenarioState } from "../_lib/scenario_types"
 import {
 	abandonScenario,
@@ -24,6 +33,9 @@ export function ScenarioPlayer({
 	title: string
 	initial: ScenarioState
 }) {
+	const t = useTranslations("scenarios.player")
+	const locale = useLocale()
+	const { dayFormat, signedPercentFormat } = useFormatters()
 	const router = useRouter()
 	const [run, setRun] = useState(initial.run)
 	const [days, setDays] = useState<ScenarioDay[]>(initial.days)
@@ -70,6 +82,16 @@ export function ScenarioPlayer({
 		inFlight.current = p
 		return p
 	}, [run.id])
+
+	const localEvents = useMemo(
+		() =>
+			events.map(e => ({
+				...e,
+				title: localized(e, "title", locale),
+				body: localized(e, "body", locale),
+			})),
+		[events, locale]
+	)
 
 	const running = run.status === "running"
 	const intervalMs = Math.max(run.seconds_per_day, 1) * 1000
@@ -120,8 +142,8 @@ export function ScenarioPlayer({
 				<div>
 					<h1 className="text-xl font-semibold">{title}</h1>
 					<p className="text-sm text-muted-foreground">
-						{current ? dayFormat.format(new Date(current.tstamp)) : ""} · Tag{" "}
-						{run.day_index} von {run.last_day_index}
+						{current ? dayFormat.format(new Date(current.tstamp)) : ""} ·{" "}
+						{t("dayOf", { day: run.day_index, last: run.last_day_index })}
 					</p>
 				</div>
 				<div className="flex items-center gap-2">
@@ -131,7 +153,7 @@ export function ScenarioPlayer({
 						disabled={pending || atEnd}
 						aria-keyshortcuts="Space"
 					>
-						{run.paused ? "Weiter" : "Pause"}
+						{run.paused ? t("resume") : t("pause")}
 					</Button>
 					{confirmAbandon ? (
 						<Button
@@ -144,11 +166,11 @@ export function ScenarioPlayer({
 								})
 							}
 						>
-							Wirklich abbrechen?
+							{t("confirmAbandon")}
 						</Button>
 					) : (
 						<Button variant="ghost" onClick={() => setConfirmAbandon(true)}>
-							Abbrechen
+							{t("abandon")}
 						</Button>
 					)}
 				</div>
@@ -166,7 +188,9 @@ export function ScenarioPlayer({
 						<CardContent className="flex flex-col gap-3">
 							<div className="flex items-end justify-between gap-2">
 								<div>
-									<div className="text-xs text-muted-foreground">Depotwert</div>
+									<div className="text-xs text-muted-foreground">
+										{t("portfolioValue")}
+									</div>
 									<div className="text-2xl font-semibold tabular-nums">
 										{currencyFormatFixedLength.format(
 											Number(run.portfolio_value)
@@ -175,7 +199,7 @@ export function ScenarioPlayer({
 								</div>
 								<div className="text-right text-sm tabular-nums">
 									<div className="text-xs text-muted-foreground">
-										Kurs seit Start
+										{t("priceSinceStart")}
 									</div>
 									<div
 										className={
@@ -191,18 +215,21 @@ export function ScenarioPlayer({
 							<ReplayChart
 								days={days}
 								trades={trades}
-								events={events}
+								events={localEvents}
 								lastDayIndex={run.last_day_index}
 							/>
 							{run.paused && (
 								<p className="text-xs text-muted-foreground">
-									Pausiert. Die Zeit steht, Du kannst in Ruhe handeln. Mit der
-									Leertaste geht es weiter.
+									{t("pausedHint")}
 								</p>
 							)}
 						</CardContent>
 					</Card>
-					<NewsFeed events={events} days={days} className="xl:max-h-[32rem]" />
+					<NewsFeed
+						events={localEvents}
+						days={days}
+						className="xl:max-h-[32rem]"
+					/>
 				</div>
 				<TradePanel run={run} onTraded={refresh} />
 			</div>
