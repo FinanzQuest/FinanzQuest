@@ -1,6 +1,7 @@
 "use client"
 
 import { CircleCheck, CircleX } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function FeedbackBar({ correct, explanation, onContinue }: Props) {
+	const t = useTranslations("tutorial.feedback")
 	const Icon = correct ? CircleCheck : CircleX
 	return (
 		<div
@@ -31,7 +33,7 @@ export function FeedbackBar({ correct, explanation, onContinue }: Props) {
 					/>
 					<div className="min-w-0">
 						<p className={cn("font-bold", correct ? "text-win" : "text-loss")}>
-							{correct ? "Richtig!" : "Nicht ganz"}
+							{correct ? t("correct") : t("incorrect")}
 						</p>
 						<p className="text-sm leading-relaxed text-foreground/80">
 							{explanation}
@@ -43,7 +45,7 @@ export function FeedbackBar({ correct, explanation, onContinue }: Props) {
 					className="h-11 w-full text-base sm:w-auto sm:self-end"
 					onClick={onContinue}
 				>
-					Weiter
+					{t("next")}
 				</Button>
 			</div>
 		</div>
