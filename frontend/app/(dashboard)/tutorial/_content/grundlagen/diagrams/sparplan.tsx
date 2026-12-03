@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { useState } from "react"
 import {
 	Bar,
@@ -11,15 +12,16 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts"
+import { useFormatters } from "@/lib/use_formatters"
 import {
 	axisTick,
 	Controls,
 	DiagramFrame,
-	formatK,
 	legendStyle,
 	SliderField,
 	Stat,
 	tooltipStyle,
+	useFormatK,
 } from "./shared"
 
 function calcSparplan(monthly: number, rate: number, years: number) {
@@ -40,6 +42,9 @@ function calcSparplan(monthly: number, rate: number, years: number) {
 }
 
 export function Sparplan() {
+	const t = useTranslations("tutorial_grundlagen.sparplan")
+	const { currencyFormat, percentFormat } = useFormatters()
+	const formatK = useFormatK()
 	const [monthly, setMonthly] = useState(100)
 	const [rate, setRate] = useState(7)
 	const [years, setYears] = useState(30)
@@ -55,18 +60,18 @@ export function Sparplan() {
 		<DiagramFrame>
 			<div className="flex flex-wrap gap-3">
 				<Stat
-					label={`Endwert nach ${years} Jahren`}
-					value={`${endValue.toLocaleString("de-DE")} €`}
+					label={t("finalValue", { years })}
+					value={currencyFormat.format(endValue)}
 					className="text-emerald-500"
 				/>
 				<Stat
-					label="Eigene Einzahlungen"
-					value={`${last.Eingezahlt.toLocaleString("de-DE")} €`}
+					label={t("ownDeposits")}
+					value={currencyFormat.format(last.Eingezahlt)}
 					className="text-foreground/70"
 				/>
 				<Stat
-					label="Zinseszins-Gewinn"
-					value={`${last.Zinseszins.toLocaleString("de-DE")} €`}
+					label={t("compoundGain")}
+					value={currencyFormat.format(last.Zinseszins)}
 					className="text-blue-400"
 				/>
 			</div>
@@ -81,7 +86,7 @@ export function Sparplan() {
 						dataKey="year"
 						tick={axisTick}
 						tickLine={false}
-						tickFormatter={v => `J. ${v}`}
+						tickFormatter={v => t("yearTick", { year: String(v) })}
 					/>
 					<YAxis
 						tick={axisTick}
@@ -91,15 +96,13 @@ export function Sparplan() {
 					/>
 					<Tooltip
 						contentStyle={tooltipStyle}
-						labelFormatter={v => `Nach ${v} Jahren`}
-						formatter={(v, name) => [
-							`${(v as number).toLocaleString("de-DE")} €`,
-							name,
-						]}
+						labelFormatter={v => t("afterYears", { years: Number(v) })}
+						formatter={(v, name) => [currencyFormat.format(v as number), name]}
 					/>
 					<Legend wrapperStyle={legendStyle} />
 					<Bar
 						dataKey="Eingezahlt"
+						name={t("deposited")}
 						stackId="a"
 						fill="var(--muted-foreground)"
 						opacity={0.7}
@@ -107,6 +110,7 @@ export function Sparplan() {
 					/>
 					<Bar
 						dataKey="Zinseszins"
+						name={t("compound")}
 						stackId="a"
 						fill="#10b981"
 						radius={[4, 4, 0, 0]}
@@ -116,8 +120,8 @@ export function Sparplan() {
 
 			<Controls>
 				<SliderField
-					label="Monatliche Rate"
-					display={`${monthly} €`}
+					label={t("monthlyRate")}
+					display={currencyFormat.format(monthly)}
 					min={25}
 					max={500}
 					step={25}
@@ -125,8 +129,8 @@ export function Sparplan() {
 					onChange={setMonthly}
 				/>
 				<SliderField
-					label="Rendite"
-					display={`${rate} %`}
+					label={t("return")}
+					display={percentFormat.format(rate / 100)}
 					min={1}
 					max={12}
 					step={0.5}
@@ -134,8 +138,8 @@ export function Sparplan() {
 					onChange={setRate}
 				/>
 				<SliderField
-					label="Laufzeit"
-					display={`${years} Jahre`}
+					label={t("term")}
+					display={t("yearsValue", { years })}
 					min={5}
 					max={45}
 					step={1}

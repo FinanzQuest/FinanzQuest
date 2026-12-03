@@ -1,1 +1,48 @@
-{}
+{
+	"margin": {
+		"revenue": "Umsatz",
+		"profit": "Gewinn",
+		"margin": "Gewinnmarge",
+		"costs": "Kosten"
+	},
+	"kgv": {
+		"cheap": "eher günstig bewertet",
+		"average": "durchschnittlich bewertet",
+		"expensive": "eher teuer bewertet",
+		"price": "Aktienkurs",
+		"eps": "Gewinn je Aktie",
+		"pe": "KGV",
+		"earningsYield": "Gewinnrendite",
+		"summary": "Du zahlst {years} Jahresgewinne für die Aktie: {label}."
+	},
+	"volatility": {
+		"calm": "Ruhige Aktie (blau)",
+		"wild": "Wilde Aktie (rot)",
+		"note": "Beispieldaten, nicht echt. Beide Aktien starten bei 100 und haben ähnlichen Trend, aber sehr verschiedene Volatilität."
+	},
+	"beta": {
+		"label": "Beta der Aktie",
+		"note": "Gestrichelt: Gesamtmarkt. Orange: Aktie. Bei Beta {beta} bewegt sie sich etwa {beta}-mal so stark wie der Markt."
+	},
+	"rangeBar": {
+		"price": "Aktueller Kurs",
+		"low": "Tief {value}",
+		"high": "Hoch {value}",
+		"note": "Der Kurs liegt {above} der Spanne über dem Jahrestief und {below} unter dem Jahreshoch."
+	},
+	"candle": {
+		"high": "Höchstkurs",
+		"open": "Eröffnung",
+		"close": "Schlusskurs",
+		"low": "Tiefstkurs",
+		"up": "Kurs gestiegen",
+		"down": "Kurs gefallen",
+		"aria": "Aufbau einer Kerze: Docht, Körper, Eröffnung, Schluss",
+		"noteUp": "Grün: Der Schlusskurs liegt über dem Eröffnungskurs.",
+		"noteDown": "Rot: Der Schlusskurs liegt unter dem Eröffnungskurs.",
+		"noteBody": "Der Körper zeigt Eröffnung bis Schluss, die Dochte Hoch und Tief."
+	},
+	"overlay": {
+		"note": "Schwarz/weiß: Beispielaktie. Alle Linien starten bei 100, so siehst du, wer besser lief. Beispieldaten, nicht echt."
+	}
+}

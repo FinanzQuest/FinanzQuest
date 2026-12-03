@@ -1,1 +1,146 @@
-{}
+{
+	"shared": {
+		"thousands": "€{value}k"
+	},
+	"rentensystem": {
+		"workersPerRetiree": "Workers per retiree",
+		"before": "then",
+		"today": "today"
+	},
+	"prinzipien": {
+		"p1": {
+			"title": "Start early",
+			"desc": "Time is the decisive factor: compound interest needs decades to show its full effect."
+		},
+		"p2": {
+			"title": "Invest regularly",
+			"desc": "A savings plan makes building wealth realistic for everyday life and makes use of the cost-averaging effect."
+		},
+		"p3": {
+			"title": "Diversify broadly",
+			"desc": "ETFs automatically spread your risk across hundreds or thousands of companies."
+		},
+		"p4": {
+			"title": "Keep costs low",
+			"desc": "Over decades, a high TER eats up a considerable share of your return."
+		},
+		"p5": {
+			"title": "Think long term",
+			"desc": "Price swings are part of the deal - if you don't sell in a panic, you benefit in the long run."
+		}
+	},
+	"risikoSkala": {
+		"returnLabel": "Return: {value}",
+		"levels": {
+			"1": "very low",
+			"2": "low",
+			"3": "medium-high",
+			"4": "high",
+			"5": "very high"
+		},
+		"savings": {
+			"label": "Savings account",
+			"rendite": "1-2%",
+			"desc": "No price swings, but often below inflation."
+		},
+		"govBonds": {
+			"label": "Government bonds",
+			"rendite": "2-3%",
+			"desc": "Small swings, steady interest payments."
+		},
+		"etfs": {
+			"label": "ETFs (e.g. MSCI World)",
+			"rendite": "7-9%",
+			"desc": "Noticeable swings - the MSCI World lost almost 40% in 2008. Because it spreads across hundreds of companies, it is much steadier than single stocks, and it has always recovered historically."
+		},
+		"stocks": {
+			"label": "Single stocks",
+			"rendite": "varies widely",
+			"desc": "Depends entirely on the fate of one single company. It can do very well - or you can lose everything."
+		},
+		"crypto": {
+			"label": "Cryptocurrencies",
+			"rendite": "unpredictable",
+			"desc": "Extremely high volatility, highly speculative."
+		}
+	},
+	"anlageklassen": {
+		"title": "Historical performance 2004-2024 (index: 100)",
+		"note": "Bitcoin is available from 2014. Careful: the scale changes a lot when you show it.",
+		"series": {
+			"tagesgeld": "Savings account",
+			"anleihen": "Government bonds",
+			"msci": "MSCI World ETF",
+			"bitcoin": "Bitcoin"
+		}
+	},
+	"diversifikation": {
+		"oneStockTitle": "{amount} - one stock",
+		"oneStockDesc": "Company goes bankrupt → total loss",
+		"manyStocksTitle": "{amount} - 1,000 stocks",
+		"manyStocksDesc": "One company goes bankrupt → loss of about {loss}",
+		"simTitle": "Simulation: 36 months of price moves",
+		"newSim": "New simulation",
+		"monthsAxis": "Months",
+		"monthTooltip": "Month {month}",
+		"singleStock": "Single stock",
+		"portfolio": "Portfolio",
+		"note": "Both lines start at {amount}. The single stock swings wildly - the portfolio of 20 stocks is much steadier. (Simplified random simulation, not real prices.)"
+	},
+	"kaufkraft": {
+		"title": "Purchasing power of {amount} over time",
+		"valueAfter": "Value after {years, plural, one {# year} other {# years}}:",
+		"yearsAxis": "Years",
+		"yearTooltip": "Year {year}",
+		"purchasingPower": "Purchasing power",
+		"inflationRate": "Inflation rate",
+		"period": "Time period",
+		"yearsValue": "{years, plural, one {# year} other {# years}}"
+	},
+	"faktorZeit": {
+		"startAt": "Start at {age}",
+		"investYears": "{years} years invested",
+		"ageAxis": "Age",
+		"ageTooltip": "Age {age}",
+		"startAgeA": "Starting age A",
+		"startAgeB": "Starting age B",
+		"monthlyRate": "Monthly amount",
+		"ageValue": "{age} years",
+		"summary": "Starting {years} years earlier gives you <strong>{more} more</strong> - even though you only paid in {extra} more over that time. Compound interest does the rest."
+	},
+	"sparplan": {
+		"finalValue": "Final value after {years, plural, one {# year} other {# years}}",
+		"ownDeposits": "Your own deposits",
+		"compoundGain": "Compound interest gain",
+		"yearTick": "Yr {year}",
+		"afterYears": "After {years, plural, one {# year} other {# years}}",
+		"deposited": "Deposited",
+		"compound": "Compound interest",
+		"monthlyRate": "Monthly amount",
+		"return": "Return",
+		"term": "Term",
+		"yearsValue": "{years, plural, one {# year} other {# years}}"
+	},
+	"zinseszins": {
+		"growthOver": "Growth over {years, plural, one {# year} other {# years}}",
+		"withoutCompound": "without compound interest",
+		"withCompound": "with compound interest",
+		"yearsAxis": "Years",
+		"yearTooltip": "Year {year}",
+		"startCapital": "Starting amount",
+		"return": "Return",
+		"period": "Time period",
+		"yearsValue": "{years, plural, one {# year} other {# years}}",
+		"legendWith": "With compound interest",
+		"legendWithout": "Without compound interest"
+	},
+	"ter": {
+		"etfCard": "ETF (TER 0.2%)",
+		"fundCard": "Active fund (TER 1.5%)",
+		"etfLegend": "ETF (0.2% TER)",
+		"fundLegend": "Active fund (1.5% TER)",
+		"yearsAxis": "Years",
+		"yearTooltip": "Year {year}",
+		"note": "Same return before costs (7%), starting capital €10,000, 30 years. Difference: <strong>{difference}</strong> - purely from the difference in costs."
+	}
+}
