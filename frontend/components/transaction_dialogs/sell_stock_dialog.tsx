@@ -3,7 +3,6 @@
 import { useLocale, useTranslations } from "next-intl"
 import { sellStock } from "@/database/stock_transactions"
 import type { Locale } from "@/i18n/locales"
-import { getCurrencyFormats } from "@/lib/cash_display_string"
 import { playSound } from "@/lib/sounds"
 import { useFormatters } from "@/lib/use_formatters"
 import PrimitiveDialog, {
@@ -23,10 +22,7 @@ export default function SellStockDialog(props: {
 	triggerClassName?: string
 }) {
 	const t = useTranslations("trade.dialog.sell")
-	const { sharesFormat } = useFormatters()
-	const { currencyFormatFixedLength } = getCurrencyFormats(
-		useLocale() as Locale
-	)
+	const { currencyFormatFixedLength, sharesFormat } = useFormatters()
 	const handleTransaction: TTransactionHandler = async (
 		stock,
 		worth,

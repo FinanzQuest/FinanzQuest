@@ -18,7 +18,6 @@ import {
 	SheetTrigger,
 } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { currencyFormat } from "@/lib/cash_display_string"
 import {
 	positionStats,
 	type Trade,
@@ -76,8 +75,13 @@ export function StockPositionCard({
 	className,
 }: Props) {
 	const t = useTranslations("asset.position")
-	const { dayFormat, numberFormat, signedCurrencyFormat, signedPercentFormat } =
-		useFormatters()
+	const {
+		currencyFormat,
+		dayFormat,
+		numberFormat,
+		signedCurrencyFormat,
+		signedPercentFormat,
+	} = useFormatters()
 	const stats = useMemo(() => positionStats(trades), [trades])
 	if (trades.length === 0) return null
 
@@ -170,7 +174,7 @@ export function StockPositionCard({
 
 function TradeList({ trades }: { trades: Trade[] }) {
 	const t = useTranslations("asset.position")
-	const { formatDateString, numberFormat } = useFormatters()
+	const { currencyFormat, formatDateString, numberFormat } = useFormatters()
 	return (
 		<ul className="flex flex-col divide-y">
 			{trades.map(trade => {

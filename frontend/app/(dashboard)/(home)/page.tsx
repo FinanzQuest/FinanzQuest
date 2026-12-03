@@ -10,7 +10,6 @@ import ChangeStat from "@/components/stat/change_stat"
 import type { PositionSummary, SearchParams } from "@/database/custom_types"
 import type { DepotValuePoint } from "@/database/depots"
 import { getServerClient, getUser } from "@/lib/auth"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { getDepotIdWithInspect } from "@/lib/get_depot_id"
 import { getServerFormatters } from "@/lib/server_formatters"
 import {
@@ -27,7 +26,7 @@ export default async function Page({
 }) {
 	const params = await searchParams
 	const t = await getTranslations("depot.home")
-	const { quoteTimeString } = await getServerFormatters()
+	const { currencyFormat, quoteTimeString } = await getServerFormatters()
 	const {
 		depotId,
 		error: depotIdError,

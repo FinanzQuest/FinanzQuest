@@ -230,5 +230,13 @@
 				"hint": "Wie stark die Aktie im Vergleich zum Gesamtmarkt schwankt. 1 heißt: so stark wie der Markt."
 			}
 		}
+	},
+	"typeGroups": {
+		"stock": "Aktien",
+		"fund": "ETFs",
+		"bond": "Anleihen",
+		"crypto": "Krypto",
+		"commodity": "Rohstoffe",
+		"other": "Andere"
 	}
 }

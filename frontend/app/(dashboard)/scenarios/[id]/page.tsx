@@ -6,7 +6,6 @@ import { Suspense } from "react"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getServerClient, getUser } from "@/lib/auth"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { localized } from "@/lib/localized"
 import { getServerFormatters } from "@/lib/server_formatters"
 import { StartButton } from "../_components/start_button"
@@ -45,7 +44,8 @@ async function Intro({ params }: { params: Params }) {
 	await connection()
 	const t = await getTranslations("scenarios.detail")
 	const locale = await getLocale()
-	const { dayFormat, numberFormat } = await getServerFormatters()
+	const { currencyFormat, dayFormat, numberFormat } =
+		await getServerFormatters()
 	const id = Number((await params).id)
 	if (!Number.isInteger(id)) notFound()
 

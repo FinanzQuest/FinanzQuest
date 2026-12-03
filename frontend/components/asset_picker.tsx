@@ -1,7 +1,6 @@
 import { ArrowRight, Check } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
-import { fmtSignedPercent } from "@/components/asset_details/format"
 import URLIcon from "@/components/icon"
 import { Sparkline } from "@/components/search/sparkline"
 import {
@@ -17,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Asset, AssetType } from "@/database/custom_types"
 import { findAssets, type SearchHit } from "@/database/find_assets"
 import { getIconURL } from "@/lib/icon_url"
+import { useFormatters } from "@/lib/use_formatters"
 import { ASSET_TYPES } from "@/lib/search_params"
 import { cn } from "@/lib/utils"
 import { createClient } from "@/utils/supabase/client"
@@ -55,7 +55,8 @@ export default function StockPicker({
 	onShowAll,
 }: StockPickerProps) {
 	const t = useTranslations("trade.picker")
-	const tSearch = useTranslations("trade.search")
+	const tAsset = useTranslations("asset")
+	const { fmtSignedPercent } = useFormatters()
 	const [hits, setHits] = useState<SearchHit[]>([])
 	const [types, setTypes] = useState<AssetType[]>([])
 
@@ -103,8 +104,8 @@ export default function StockPicker({
 					aria-label={t("assetClass")}
 				>
 					{ASSET_TYPES.map(type => (
-						<ToggleGroupItem key={type.value} value={type.value}>
-							{tSearch(`assetClasses.${type.value}`)}
+						<ToggleGroupItem key={type} value={type}>
+							{tAsset(`typeGroups.${type}`)}
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
@@ -164,7 +165,7 @@ export default function StockPicker({
 										assetTypeStyles[hit.asset_type]
 									)}
 								>
-									{tSearch(`assetTypes.${hit.asset_type}`)}
+									{tAsset(`types.${hit.asset_type}`)}
 								</div>
 							</CommandItem>
 						)

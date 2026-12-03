@@ -15,7 +15,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { localized } from "@/lib/localized"
 import { useFormatters } from "@/lib/use_formatters"
 import type { ScenarioFinish, ScenarioResult } from "../_lib/scenario_types"
@@ -31,7 +30,8 @@ export function ResultScreen({
 }) {
 	const t = useTranslations("scenarios.result")
 	const locale = useLocale()
-	const { dayFormat, signedPercentFormat } = useFormatters()
+	const { currencyFormatFixedLength, dayFormat, signedPercentFormat } =
+		useFormatters()
 	const [data, setData] = useState<{
 		finish: ScenarioFinish
 		result: ScenarioResult

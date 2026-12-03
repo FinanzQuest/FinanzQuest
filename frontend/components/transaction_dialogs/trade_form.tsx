@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { Locale } from "@/i18n/locales"
-import { getCurrencyFormats } from "@/lib/cash_display_string"
 import { useFormatters } from "@/lib/use_formatters"
 import { ceilTo, floorTo } from "@/lib/util"
 
@@ -45,11 +44,14 @@ export default function TradeForm({
 	held,
 }: formProps) {
 	const t = useTranslations("trade.form")
-	const { formatDecimalInput, parseDecimalInput, percentFormat, sharesFormat } =
-		useFormatters()
-	const { currencyFormat, currencyFormatFixedLength } = getCurrencyFormats(
-		useLocale() as Locale
-	)
+	const {
+		currencyFormat,
+		currencyFormatFixedLength,
+		formatDecimalInput,
+		parseDecimalInput,
+		percentFormat,
+		sharesFormat,
+	} = useFormatters()
 	const buy = side === "buy"
 	const [mode, setMode] = useState<Mode>("shares")
 	const [text, setText] = useState("")

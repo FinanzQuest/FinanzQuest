@@ -4,7 +4,6 @@ import type React from "react"
 import { Cell, Pie, PieChart as RechartsPieChart, Tooltip } from "recharts"
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart"
 import type { PositionSummary } from "@/database/custom_types"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 import { Separator } from "../ui/separator"
@@ -26,6 +25,7 @@ export default function PieChart<
 	T extends Record<string, number | string | null>,
 >({ data, dataKey, className }: props<T>) {
 	const t = useTranslations("depot.pie")
+	const { currencyFormat } = useFormatters()
 	const { signedPercentFormat } = useFormatters()
 	const chartConfig = {
 		value: {
@@ -106,6 +106,7 @@ type CustomTooltipProps = {
 
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 	const t = useTranslations("depot.pie")
+	const { currencyFormat } = useFormatters()
 	if (!active || !payload?.length) {
 		return null
 	}

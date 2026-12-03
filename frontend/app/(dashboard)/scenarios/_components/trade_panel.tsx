@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { currencyFormatFixedLength } from "@/lib/cash_display_string"
 import { useFormatters } from "@/lib/use_formatters"
 import { floorTo } from "@/lib/util"
 import type { ScenarioRunState } from "../_lib/scenario_types"
@@ -22,8 +21,12 @@ export function TradePanel({
 	onTraded: () => void
 }) {
 	const t = useTranslations("scenarios.trade")
-	const { formatDecimalInput, parseDecimalInput, sharesFormat } =
-		useFormatters()
+	const {
+		currencyFormatFixedLength,
+		formatDecimalInput,
+		parseDecimalInput,
+		sharesFormat,
+	} = useFormatters()
 	const parseAmount = (text: string): number | null => {
 		const n = parseDecimalInput(text)
 		return Number.isFinite(n) && n > 0 ? n : null

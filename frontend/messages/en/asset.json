@@ -230,5 +230,13 @@
 				"hint": "How much the stock fluctuates compared with the overall market. 1 means: as much as the market."
 			}
 		}
+	},
+	"typeGroups": {
+		"stock": "Stocks",
+		"fund": "ETFs",
+		"bond": "Bonds",
+		"crypto": "Crypto",
+		"commodity": "Commodities",
+		"other": "Other"
 	}
 }

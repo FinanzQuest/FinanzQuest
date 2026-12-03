@@ -1,25 +1,25 @@
 import Link from "next/link"
 import { getLocale, getTranslations } from "next-intl/server"
-import {
-	countryName,
-	fmtPercentPrecise,
-	fmtSignedPercent,
-	sectorName,
-} from "@/components/asset_details/format"
+import { countryName, sectorName } from "@/components/asset_details/format"
 import URLIcon from "@/components/icon"
 import { Badge } from "@/components/ui/badge"
 import type { SearchHit } from "@/database/find_assets"
 import type { Locale } from "@/i18n/locales"
-import {
-	compactMoneyString,
-	getCurrencyFormats,
-} from "@/lib/cash_display_string"
+import { type Formatters, getFormatters } from "@/lib/util"
 import { getStockPagePath } from "@/lib/get_stock_path"
 import { getIconURL } from "@/lib/icon_url"
 import { cn } from "@/lib/utils"
 import { Sparkline } from "./sparkline"
 
-function Change({ value, label }: { value: number | null; label: string }) {
+function Change({
+	value,
+	label,
+	fmtSignedPercent,
+}: {
+	value: number | null
+	label: string
+	fmtSignedPercent: Formatters["fmtSignedPercent"]
+}) {
 	const text = fmtSignedPercent(value)
 	return (
 		<div className="flex flex-col items-end">
@@ -44,30 +44,31 @@ function Change({ value, label }: { value: number | null; label: string }) {
 function keyFigure(
 	hit: SearchHit,
 	marketCapLabel: string,
-	locale: Locale
+	{ compactMoneyString, fmtPercentPrecise }: Formatters
 ): { label: string; value: string } | null {
 	if (hit.asset_type === "fund") {
 		const ter = fmtPercentPrecise(hit.ter)
 		return ter ? { label: "TER", value: ter } : null
 	}
-	const cap = compactMoneyString(hit.market_cap, hit.currency, locale)
+	const cap = compactMoneyString(hit.market_cap, hit.currency)
 	return cap ? { label: marketCapLabel, value: cap } : null
 }
 
 /** One search result: identity, context, sparkline (3 months), returns. */
 export async function ResultRow({ hit }: { hit: SearchHit }) {
-	const [t, tSearch, locale] = await Promise.all([
+	const [t, tAsset, locale] = await Promise.all([
 		getTranslations("trade.resultRow"),
-		getTranslations("trade.search"),
+		getTranslations("asset"),
 		getLocale() as Promise<Locale>,
 	])
-	const { currencyFormat } = getCurrencyFormats(locale)
+	const formatters = getFormatters(locale)
+	const { currencyFormat, fmtSignedPercent } = formatters
 	const icon = getIconURL(hit.symbol, hit.asset_type, 64)
 	const context = [
-		hit.asset_type === "fund" ? hit.issuer : sectorName(hit.sector),
-		hit.asset_type === "fund" ? hit.index_name : countryName(hit.country),
+		hit.asset_type === "fund" ? hit.issuer : sectorName(hit.sector, tAsset),
+		hit.asset_type === "fund" ? hit.index_name : countryName(hit.country, locale, tAsset("countries.other")),
 	].filter(Boolean)
-	const figure = keyFigure(hit, t("marketCap"), locale)
+	const figure = keyFigure(hit, t("marketCap"), formatters)
 	return (
 		<Link
 			href={getStockPagePath(hit.id)}
@@ -83,7 +84,7 @@ export async function ResultRow({ hit }: { hit: SearchHit }) {
 				<div className="flex flex-row items-center gap-2 min-w-0">
 					<span className="font-semibold truncate">{hit.name}</span>
 					<Badge variant="outline" className="shrink-0 hidden sm:inline-flex">
-						{tSearch(`assetTypes.${hit.asset_type}`)}
+						{tAsset(`types.${hit.asset_type}`)}
 					</Badge>
 				</div>
 				<span className="text-sm text-muted-foreground truncate">
@@ -102,10 +103,18 @@ export async function ResultRow({ hit }: { hit: SearchHit }) {
 				{hit.last_close != null ? currencyFormat.format(hit.last_close) : "–"}
 			</span>
 			<div className="hidden md:block">
-				<Change value={hit.return_3m} label={t("months3")} />
+				<Change
+					value={hit.return_3m}
+					label={t("months3")}
+					fmtSignedPercent={fmtSignedPercent}
+				/>
 			</div>
 			<div className="hidden md:block">
-				<Change value={hit.return_1y} label={t("year1")} />
+				<Change
+					value={hit.return_1y}
+					label={t("year1")}
+					fmtSignedPercent={fmtSignedPercent}
+				/>
 			</div>
 			<div className="hidden md:flex flex-col items-end">
 				<span className="tabular-nums font-medium">{figure?.value ?? "–"}</span>

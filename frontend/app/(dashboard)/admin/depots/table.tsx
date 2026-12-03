@@ -44,13 +44,13 @@ import {
 	TableRow,
 } from "@/components/ui/table"
 import type { DepotOverview } from "@/database/custom_types"
+import { useFormatters } from "@/lib/use_formatters"
 import {
 	changeBudget,
 	deleteDepot,
 	grantReward,
 	renameDepot,
 } from "@/lib/admin_actions"
-import { currencyFormat } from "@/lib/cash_display_string"
 import { BudgetForm, RenameForm, RewardForm } from "./forms"
 
 interface DepotTableProps {
@@ -66,6 +66,7 @@ const depotName = (d: DepotOverview) => d.name || `#${d.id}`
 
 export function DepotTable({ data }: DepotTableProps) {
 	const t = useTranslations("admin.depots.table")
+	const { currencyFormat } = useFormatters()
 	const formatCurrency = (value: number | null) =>
 		value === null ? "-" : currencyFormat.format(value)
 	const [sorting, setSorting] = React.useState<SortingState>([])

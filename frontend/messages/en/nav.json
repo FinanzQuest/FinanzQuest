@@ -72,14 +72,6 @@
 			"descending": "Descending",
 			"ascending": "Ascending"
 		},
-		"types": {
-			"stock": "Stocks",
-			"fund": "ETFs",
-			"bond": "Bonds",
-			"crypto": "Crypto",
-			"commodity": "Commodities",
-			"other": "Other"
-		},
 		"all": "All {count}",
 		"tab": "{name} {count}",
 		"empty": {

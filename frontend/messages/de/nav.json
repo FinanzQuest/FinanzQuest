@@ -72,14 +72,6 @@
 			"descending": "Absteigend",
 			"ascending": "Aufsteigend"
 		},
-		"types": {
-			"stock": "Aktien",
-			"fund": "ETFs",
-			"bond": "Anleihen",
-			"crypto": "Krypto",
-			"commodity": "Rohstoffe",
-			"other": "Andere"
-		},
 		"all": "Alle {count}",
 		"tab": "{name} {count}",
 		"empty": {

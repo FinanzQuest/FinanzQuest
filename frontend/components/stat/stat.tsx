@@ -1,4 +1,4 @@
-import { to_display_string } from "@/lib/cash_display_string"
+import { to_display_string } from "@/lib/util"
 import { WinLossIndicator } from "./indicator"
 
 interface props {
