@@ -65,7 +65,7 @@ const dataFetcher = async (client: Client) => {
 		{ data: users, error: userError },
 		{ data: stats, error: statsError },
 	] = await Promise.all([
-		client.schema("users").from("admin_overview").select("*"),
+		client.schema("users").from("admin_overview").select("*").limit(1000),
 		client
 			.schema("users")
 			// NULL = all spaces; nullable in SQL but generated as number

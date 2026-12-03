@@ -16,6 +16,7 @@ import {
 import { getUser } from "@/lib/auth"
 import { clearActiveDepotId, getActiveDepotId } from "@/lib/depot_cookie/server"
 import { isLastPlatformAdmin } from "@/lib/require_admin"
+import { positiveId } from "@/lib/validation"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
 import { createClient } from "@/utils/supabase/server"
 
@@ -116,16 +117,18 @@ export async function renameDepot(
 
 /** Deletes a solo depot or leaves a shared one; redirects if none remain. */
 export async function deleteDepot(depotId: number): Promise<ActionResult> {
+	const parsedDepot = positiveId.safeParse(depotId)
+	if (!parsedDepot.success) return fail("Ungültiges Depot")
 	const { user, error } = await requireUser()
 	if (error) return fail(error)
 	const activeId = await getActiveDepotId(user.id)
 	const client = await createClient()
 	const res = await client
 		.schema("depots")
-		.rpc("delete_own_depot", { p_depot_id: depotId })
+		.rpc("delete_own_depot", { p_depot_id: parsedDepot.data })
 	if (res.error) return fail(res.error.message)
 
-	if (activeId === depotId) await clearActiveDepotId()
+	if (activeId === parsedDepot.data) await clearActiveDepotId()
 
 	// fresh query: the per-request cache of getUserDepots() is stale here
 	const remaining = await client
@@ -166,12 +169,15 @@ export async function createDepot(name: string): Promise<ActionResult> {
 export async function deleteAccount(
 	confirmation: string
 ): Promise<ActionResult> {
+	const parsedConfirmation = z.string().max(200).safeParse(confirmation)
+	if (!parsedConfirmation.success) return fail("Ungültige Bestätigung")
 	const { user, error } = await requireUser()
 	if (error) return fail(error)
 
 	if (user.is_anonymous) {
-		if (confirmation.trim() !== "LÖSCHEN") return fail("Bitte tippe LÖSCHEN")
-	} else if (!(await verifyPassword(user.email, confirmation))) {
+		if (parsedConfirmation.data.trim() !== "LÖSCHEN")
+			return fail("Bitte tippe LÖSCHEN")
+	} else if (!(await verifyPassword(user.email, parsedConfirmation.data))) {
 		return fail("Das Passwort ist falsch")
 	}
 

@@ -74,6 +74,7 @@ interface EditableTableProps {
 	depotId: number
 	data: SavingsPlanWithAsset[]
 	monthlyBudget?: number
+	readOnly?: boolean
 	className?: string
 }
 
@@ -81,6 +82,7 @@ export function SavingsPlanTable({
 	depotId,
 	data,
 	monthlyBudget,
+	readOnly = false,
 	className,
 }: EditableTableProps) {
 	const [sorting, setSorting] = React.useState<SortingState>([])
@@ -415,6 +417,7 @@ export function SavingsPlanTable({
 			minSize: 100,
 			maxSize: 100,
 			cell: ({ row }) => {
+				if (readOnly) return null
 				const isEditing = editingRowId === row.id
 
 				if (isEditing) {
@@ -534,18 +537,20 @@ export function SavingsPlanTable({
 			</div>
 			<ButtonGroup className="flex flex-row flex-wrap justify-stretch *:grow w-full">
 				<ButtonGroup>
-					<NewEntryDialog
-						depotId={depotId}
-						trigger={
-							<Button>
-								<Plus data-icon="inline-start" />
-								Sparplan anlegen
-							</Button>
-						}
-					/>
+					{!readOnly && (
+						<NewEntryDialog
+							depotId={depotId}
+							trigger={
+								<Button>
+									<Plus data-icon="inline-start" />
+									Sparplan anlegen
+								</Button>
+							}
+						/>
+					)}
 				</ButtonGroup>
 				<ButtonGroup className="flex flex-row justify-center">
-					{selectedRows.length > 0 && (
+					{!readOnly && selectedRows.length > 0 && (
 						<Button
 							variant="destructive"
 							onClick={() => {

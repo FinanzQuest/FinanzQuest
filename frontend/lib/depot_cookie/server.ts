@@ -12,7 +12,7 @@ export async function newActiveDepotCookie(id: number, userId: string) {
 		expires: Date.now() + EXPIRES,
 		path: "/",
 		sameSite: "lax" as "lax",
-		httpOnly: false,
+		httpOnly: true,
 	}
 }
 

@@ -104,6 +104,7 @@ export default async function Page(props: {
 						className="bg-background !rounded-lg"
 						monthlyBudget={budget?.monthly_expenses ?? undefined}
 						data={data}
+						readOnly={isInspect}
 					/>
 				)}
 			</div>
@@ -126,7 +127,8 @@ const dataFetcher = async (depotId: number) => {
 			.schema("depots")
 			.from("savings_plans_with_asset")
 			.select("*")
-			.eq("depot_id", depotId),
+			.eq("depot_id", depotId)
+			.limit(500),
 	])
 
 	if (budgetResult.error || savingsPlansResult.error) {

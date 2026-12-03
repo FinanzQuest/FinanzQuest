@@ -1,9 +1,19 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { z } from "zod"
 import { getServerClient } from "@/lib/auth"
+import { positiveId } from "@/lib/validation"
 import { getLessonMeta } from "./catalog"
 import type { CompleteResult } from "./types"
+
+const lessonIdSchema = z.string().trim().min(1).max(120)
+const completeLessonSchema = z.object({
+	lessonId: lessonIdSchema,
+	attemptId: positiveId,
+	score: z.number().min(0).max(1),
+	depotId: positiveId.nullable(),
+})
 
 export interface CompleteLessonInput {
 	lessonId: string
@@ -26,11 +36,12 @@ export type StartLessonResult =
 export async function startLesson(
 	lessonId: string
 ): Promise<StartLessonResult> {
-	if (!getLessonMeta(lessonId)) {
+	const parsedId = lessonIdSchema.safeParse(lessonId)
+	if (!parsedId.success || !getLessonMeta(parsedId.data)) {
 		return { attemptId: null, error: "Unbekannte Lektion", locked: false }
 	}
 	const { data, error } = await (await db()).rpc("start_lesson", {
-		p_lesson_id: lessonId,
+		p_lesson_id: parsedId.data,
 	})
 	if (error || data === null) {
 		switch (error?.code) {
@@ -57,14 +68,16 @@ export async function startLesson(
 export async function completeLesson(
 	input: CompleteLessonInput
 ): Promise<{ res: CompleteResult | null; error: string | null }> {
-	if (!getLessonMeta(input.lessonId)) {
-		return { res: null, error: "Unbekannte Lektion" }
+	const parsed = completeLessonSchema.safeParse(input)
+	if (!parsed.success || !getLessonMeta(parsed.data.lessonId)) {
+		return { res: null, error: "Ungültige Eingabe" }
 	}
+	const { lessonId, attemptId, score, depotId } = parsed.data
 	const { data, error } = await (await db()).rpc("complete_lesson", {
-		p_lesson_id: input.lessonId,
-		p_attempt_id: input.attemptId,
-		p_score: input.score,
-		p_depot_id: input.depotId ?? undefined,
+		p_lesson_id: lessonId,
+		p_attempt_id: attemptId,
+		p_score: score,
+		p_depot_id: depotId ?? undefined,
 	})
 	const row = data?.[0]
 	if (error || !row) {
@@ -91,8 +104,7 @@ export async function completeLesson(
 			firstCompletion: row.first_completion,
 			xpAwarded: row.xp_awarded,
 			virtualCashAwarded: Number(row.virtual_cash_awarded),
-			rewardPending:
-				row.passed && input.depotId === null && row.first_completion,
+			rewardPending: row.passed && depotId === null && row.first_completion,
 			mastery: row.mastery,
 			streak: row.streak,
 			xpTotal: row.xp_total,

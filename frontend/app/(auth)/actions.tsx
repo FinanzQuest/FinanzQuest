@@ -6,19 +6,47 @@
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { z } from "zod"
+import {
+	email as emailSchema,
+	name as nameSchema,
+	password as passwordSchema,
+} from "@/app/(auth)/signup/form_schema"
 import { clearActiveDepotId, setActiveDepotId } from "@/lib/depot_cookie/server"
 import { safeNext } from "@/lib/safe_next"
+import { firstZodError } from "@/lib/validation"
 import { createClient } from "@/utils/supabase/server"
+
+const loginSchema = z.object({
+	email: emailSchema,
+	password: z
+		.string()
+		.min(1, { error: "Bitte gib dein Passwort ein" })
+		.max(200),
+	next: z.string().max(512).optional(),
+})
+const depotNameSchema = z.string().trim().max(40).optional()
+const resendSchema = z.object({
+	email: emailSchema,
+	kind: z.enum(["signup", "email_change"]),
+})
 
 export async function loginRedirect(
 	email: string,
 	password: string,
 	next?: string
 ) {
+	const parsed = loginSchema.safeParse({ email, password, next })
+	if (!parsed.success) {
+		return {
+			message: firstZodError(parsed.error, "Ungültige Anmeldedaten"),
+			unconfirmed: false,
+		}
+	}
 	const client = await createClient()
 	const { error } = await client.auth.signInWithPassword({
-		email,
-		password,
+		email: parsed.data.email,
+		password: parsed.data.password,
 	})
 
 	if (error) {
@@ -73,6 +101,10 @@ async function createAndActivateDepot(
 export async function createFirstDepot(
 	name?: string
 ): Promise<{ message?: string }> {
+	const parsedName = depotNameSchema.safeParse(name)
+	if (!parsedName.success) {
+		return { message: "Der Depotname ist zu lang (max. 40 Zeichen)" }
+	}
 	const client = await createClient()
 	const { data, error } = await client.auth.getUser()
 
@@ -84,7 +116,7 @@ export async function createFirstDepot(
 	// first depot back instead of opening another
 	const res = await client.schema("depots").rpc("create_first_depot", {
 		// empty -> random friendly name (database default)
-		p_name: name?.trim() || undefined,
+		p_name: parsedName.data || undefined,
 	})
 	if (res.error) return { message: res.error.message }
 	if (!res.data) return { message: "Depot not found" }
@@ -100,14 +132,25 @@ export async function signUpRedirect(
 	password: string,
 	next?: string
 ) {
+	const parsed = z
+		.object({
+			fullName: nameSchema,
+			email: emailSchema,
+			password: passwordSchema,
+			next: z.string().max(512).optional(),
+		})
+		.safeParse({ fullName, email, password, next })
+	if (!parsed.success) {
+		return { message: firstZodError(parsed.error, "Ungültige Eingabe") }
+	}
 	const client = await createClient()
-	const target = safeNext(next, "")
+	const target = safeNext(parsed.data.next, "")
 	const origin = (await headers()).get("origin")
 	const { data, error } = await client.auth.signUp({
-		email,
-		password,
+		email: parsed.data.email,
+		password: parsed.data.password,
 		options: {
-			data: { name: fullName },
+			data: { name: parsed.data.fullName },
 			// the mail template falls back to its own next when this is absent
 			emailRedirectTo:
 				target && origin
@@ -122,12 +165,12 @@ export async function signUpRedirect(
 
 	// e-mail verification on: no session until the link in the mail is opened
 	if (!data.session) {
-		return { pendingEmail: email, kind: "signup" as const }
+		return { pendingEmail: parsed.data.email, kind: "signup" as const }
 	}
 
 	await clearActiveDepotId()
 	revalidatePath("/", "layout")
-	redirect(safeNext(next))
+	redirect(safeNext(parsed.data.next))
 }
 
 /** Sends the confirmation mail again (sign-up, or guest upgrade). */
@@ -135,8 +178,15 @@ export async function resendConfirmation(
 	email: string,
 	kind: "signup" | "email_change" = "signup"
 ): Promise<{ message?: string }> {
+	const parsed = resendSchema.safeParse({ email, kind })
+	if (!parsed.success) {
+		return { message: firstZodError(parsed.error, "Ungültige E-Mail-Adresse") }
+	}
 	const client = await createClient()
-	const { error } = await client.auth.resend({ type: kind, email })
+	const { error } = await client.auth.resend({
+		type: parsed.data.kind,
+		email: parsed.data.email,
+	})
 	if (error) {
 		return {
 			message:
@@ -191,16 +241,31 @@ export async function upgradeGuestRedirect(
 	password: string,
 	next?: string
 ) {
+	const parsed = z
+		.object({
+			name: nameSchema,
+			email: emailSchema,
+			password: passwordSchema,
+			next: z.string().max(512).optional(),
+		})
+		.safeParse({ name, email, password, next })
+	if (!parsed.success) {
+		return { message: firstZodError(parsed.error, "Ungültige Eingabe") }
+	}
 	const client = await createClient()
 	const current = await client.auth.getUser()
 	if (current.error || !current.data.user?.is_anonymous) {
 		return { message: "Kein Gast-Zugang" }
 	}
 
-	const target = safeNext(next, "")
+	const target = safeNext(parsed.data.next, "")
 	const origin = (await headers()).get("origin")
 	const { data, error } = await client.auth.updateUser(
-		{ email, password, data: { name } },
+		{
+			email: parsed.data.email,
+			password: parsed.data.password,
+			data: { name: parsed.data.name },
+		},
 		{
 			emailRedirectTo:
 				target && origin
