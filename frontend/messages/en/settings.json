@@ -7,5 +7,135 @@
 			"de": "Deutsch",
 			"en": "English"
 		}
+	},
+	"nav": {
+		"title": "Settings",
+		"profile": "Profile",
+		"security": "Security",
+		"depots": "Portfolios",
+		"space": "Space",
+		"account": "Delete account"
+	},
+	"guestHint": {
+		"title": "You need an account for this",
+		"body": "As a guest you can't change these settings.",
+		"createAccount": "Create account",
+		"keep": "your portfolio will be kept."
+	},
+	"edit": {
+		"change": "Change",
+		"save": "Save",
+		"saveFailed": "Saving failed"
+	},
+	"profile": {
+		"guest": "Guest",
+		"noName": "No name",
+		"personalData": "Personal details",
+		"general": "General",
+		"name": "Name",
+		"email": "Email",
+		"nameDialogTitle": "Change name",
+		"nameChanged": "Name changed",
+		"emailDialogTitle": "Change email",
+		"emailDialogDescription": "We'll send a confirmation link to the new address. It only takes effect after you confirm.",
+		"newEmail": "New email address",
+		"confirmationSent": "Confirmation sent",
+		"confirmationSentDescription": "Open the link in the email sent to the new address.",
+		"pending": "Confirmation pending for {email}",
+		"resend": "Resend",
+		"resendFailed": "Sending failed",
+		"resendSent": "Email sent",
+		"checkInbox": "Check your inbox."
+	},
+	"sound": {
+		"label": "Sounds",
+		"description": "Sounds for buys, sells and lessons"
+	},
+	"security": {
+		"title": "Security",
+		"card": "Sign-in",
+		"password": "Password"
+	},
+	"password": {
+		"dialogTitle": "Change password",
+		"current": "Current password",
+		"new": "New password",
+		"confirm": "Confirm new password",
+		"submit": "Change password",
+		"changed": "Password changed",
+		"currentRequired": "Please enter your password",
+		"mismatch": "The passwords don't match"
+	},
+	"depots": {
+		"title": "Portfolios",
+		"yourDepots": "Your portfolios",
+		"active": "Active",
+		"createdMeta": "Created on {date} · {members, plural, one {# member} other {# members}}",
+		"nameLabel": "Portfolio name",
+		"nameRequired": "Please enter a name",
+		"nameMax": "At most 100 characters",
+		"renameTitle": "Rename portfolio",
+		"rename": "Rename",
+		"save": "Save",
+		"createTitle": "New portfolio",
+		"createDescription": "If you leave the name empty, we'll pick a random one.",
+		"create": "Create",
+		"leave": "Leave",
+		"delete": "Delete",
+		"leaveFailed": "Leaving failed",
+		"deleteFailed": "Deleting failed",
+		"leaveTitle": "Leave “{name}”?",
+		"deleteTitle": "Delete “{name}”?",
+		"leaveDescription": "You'll be removed from this shared portfolio. It stays available for the other members.",
+		"deleteDescription": "The portfolio with all positions and transactions will be permanently deleted.",
+		"cancel": "Cancel",
+		"saveFailed": "Saving failed"
+	},
+	"account": {
+		"title": "Delete account",
+		"cardTitle": "Permanently delete account",
+		"cardDescription": "This can't be undone.",
+		"soloDepots": "Portfolios where you are the only member will be deleted with all positions and transactions.",
+		"progress": "Your learning progress will be deleted.",
+		"sharedDepots": "You'll be removed from shared portfolios; they stay available for the other members.",
+		"confirmWord": "DELETE",
+		"guestLabel": "Type {word} to confirm",
+		"passwordLabel": "Current password to confirm",
+		"submit": "Permanently delete account",
+		"failed": "Deleting failed"
+	},
+	"space": {
+		"title": "Space",
+		"cardTitle": "Your space",
+		"cardDescription": "A space is a closed group, e.g. a class.",
+		"loadFailed": "Your space could not be loaded.",
+		"public": "You are in the public area. With an invite link from your teacher you can join a space.",
+		"memberOf": "You are a member of <b>{name}</b>.",
+		"leave": "Leave space",
+		"leaveTitle": "Leave “{name}”?",
+		"leaveDescription": "Your portfolios move back to the public area.",
+		"cancel": "Cancel",
+		"confirm": "Leave",
+		"leaveFailed": "Leaving failed",
+		"notSignedIn": "Not signed in.",
+		"leaveError": "Leaving failed. Please try again later."
+	},
+	"actions": {
+		"notSignedIn": "Not signed in",
+		"invalidName": "Invalid name",
+		"invalidEmail": "Invalid email address",
+		"guestNeedsAccount": "Guests need an account first",
+		"sameEmail": "That is already your email address",
+		"emailExists": "This email is already registered",
+		"passwordTooShort": "The new password is too short",
+		"currentPasswordWrong": "The current password is wrong",
+		"depotNameInvalid": "Please enter a name (max. 100 characters)",
+		"invalidDepot": "Invalid portfolio",
+		"depotNameTooLong": "The name is too long (max. 100 characters)",
+		"guestOneDepot": "Guests can only have one portfolio",
+		"invalidConfirmation": "Invalid confirmation",
+		"typeWord": "Please type {word}",
+		"passwordWrong": "The password is wrong",
+		"lastAdmin": "You are the last platform admin. Appoint another admin first."
 	}
 }

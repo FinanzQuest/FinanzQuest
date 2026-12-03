@@ -1,20 +1,22 @@
 import Link from "next/link"
+import { getTranslations } from "next-intl/server"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 /** Shown to guests: these settings need a real account. */
-export function GuestHint() {
+export async function GuestHint() {
+	const t = await getTranslations("settings.guestHint")
 	return (
 		<Alert>
-			<AlertTitle>Dafür brauchst du ein Konto</AlertTitle>
+			<AlertTitle>{t("title")}</AlertTitle>
 			<AlertDescription>
-				Als Gast kannst du diese Einstellungen nicht ändern.{" "}
+				{t("body")}{" "}
 				<Link
 					href="/signup"
 					className="font-medium text-foreground underline underline-offset-2"
 				>
-					Konto erstellen
+					{t("createAccount")}
 				</Link>{" "}
-				– dein Depot bleibt erhalten.
+				– {t("keep")}
 			</AlertDescription>
 		</Alert>
 	)

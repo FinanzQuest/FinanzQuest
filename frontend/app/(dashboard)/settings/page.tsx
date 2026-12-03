@@ -1,4 +1,5 @@
 import { connection } from "next/server"
+import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,11 +23,12 @@ function initials(name: string) {
 
 async function Profile() {
 	await connection()
+	const t = await getTranslations("settings.profile")
 	const { user } = await getUser()
 	if (!user) return null
 	const isGuest = user.is_anonymous === true
 	const name = (user.user_metadata?.name as string | undefined) ?? ""
-	const display = isGuest ? "Gast" : name || "Ohne Namen"
+	const display = isGuest ? t("guest") : name || t("noName")
 
 	return (
 		<>
@@ -46,19 +48,19 @@ async function Profile() {
 				</div>
 			</div>
 			{isGuest && <GuestHint />}
-			<SettingsCard title="Persönliche Daten">
+			<SettingsCard title={t("personalData")}>
 				<SettingsRow
-					label="Name"
+					label={t("name")}
 					action={isGuest ? null : <NameDialog initial={name} />}
 				>
 					{display}
 				</SettingsRow>
-				<SettingsRow label="E-Mail" action={isGuest ? null : <EmailDialog />}>
+				<SettingsRow label={t("email")} action={isGuest ? null : <EmailDialog />}>
 					{user.email ?? "–"}
 					{user.new_email && <PendingEmail newEmail={user.new_email} />}
 				</SettingsRow>
 			</SettingsCard>
-			<SettingsCard title="Allgemein">
+			<SettingsCard title={t("general")}>
 				<LanguageRow />
 				<SoundToggle />
 			</SettingsCard>
