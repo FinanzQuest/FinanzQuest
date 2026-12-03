@@ -22,11 +22,23 @@ const dePaths: PathLoaders = {
 
 /**
  * Translations: one line per path once `_content/<path>/<locale>/index.ts`
- * exists, e.g. `grundlagen: () => import("./grundlagen/en"),`. Paths or
+ * exists, e.g. `grundlagen: () => import("./grundlagen/en"),
+		rohstoffe: () => import("./rohstoffe/en"),`. Paths or
  * lessons without a translation fall back to German.
  */
 const translatedPaths: Record<Exclude<Locale, "de">, PathLoaders> = {
-	en: {},
+	en: {
+		grundlagen: () => import("./grundlagen/en"),
+		aktien: () => import("./aktien/en"),
+		anleihen: () => import("./anleihen/en"),
+		etfs: () => import("./etfs/en"),
+		krypto: () => import("./krypto/en"),
+		"krypto-vertiefung": () => import("./krypto_vertiefung/en"),
+		portfolio: () => import("./portfolio/en"),
+		psychologie: () => import("./psychologie/en"),
+		rohstoffe: () => import("./rohstoffe/en"),
+		"rohstoffe-vertiefung": () => import("./rohstoffe_vertiefung/en"),
+	},
 }
 
 async function lessonFrom(
