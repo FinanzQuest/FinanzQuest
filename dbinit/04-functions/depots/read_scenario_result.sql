@@ -8,7 +8,9 @@
 -- (see evaluate_scenario_run: final value, return, buy-and-hold benchmark,
 -- strategy_score, per-rule feedback, user vs benchmark series) plus
 -- rewards [{kind, virtual_amount, run_id, depot_id, paid_at}] of the user for
--- this scenario (pending ones have paid_at NULL).
+-- this scenario (pending ones have paid_at NULL). Each rule additionally gets
+-- translations {"en": {"feedback"}} (the translated feedback_ok or
+-- feedback_fail matching "passed"; {} when there is none, German fallback).
 -- =============================================================================
 
 CREATE OR REPLACE FUNCTION depots.read_scenario_result(p_user_id uuid, p_run_id bigint)
@@ -19,7 +21,8 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_run depots.scenario_runs%ROWTYPE;
+  v_run  depots.scenario_runs%ROWTYPE;
+  v_eval jsonb;
 BEGIN
   IF p_user_id IS NULL THEN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
@@ -35,7 +38,21 @@ BEGIN
     RAISE EXCEPTION 'Run % is not finished', p_run_id USING ERRCODE = '22023';
   END IF;
 
-  RETURN depots.evaluate_scenario_run(p_run_id) || jsonb_build_object(
+  v_eval := depots.evaluate_scenario_run(p_run_id);
+
+  -- translated feedback per rule, chosen like evaluate_scenario_run's "feedback"
+  v_eval := jsonb_set(v_eval, '{rules}', COALESCE((
+    SELECT jsonb_agg(f || jsonb_build_object('translations',
+             CASE WHEN COALESCE(tr.feedback, '') = '' THEN '{}'::jsonb
+                  ELSE jsonb_build_object('en', jsonb_build_object('feedback', tr.feedback)) END)
+           ORDER BY o)
+    FROM jsonb_array_elements(v_eval -> 'rules') WITH ORDINALITY AS t(f, o)
+    LEFT JOIN depots.scenario_rules ru ON ru.id = (f ->> 'rule_id')::bigint
+    LEFT JOIN LATERAL (SELECT ru.translations -> 'en' ->> CASE WHEN (f ->> 'passed')::boolean
+                                                         THEN 'feedback_ok' ELSE 'feedback_fail' END
+                       AS feedback) tr ON true), '[]'::jsonb));
+
+  RETURN v_eval || jsonb_build_object(
     'rewards', COALESCE((
       SELECT jsonb_agg(jsonb_build_object('kind', w.kind, 'virtual_amount', w.virtual_amount,
                                           'run_id', w.run_id, 'depot_id', w.depot_id, 'paid_at', w.paid_at)
