@@ -22,10 +22,9 @@ import {
 	GRID,
 	Labeled,
 	NEUTRAL,
-	num,
-	pct,
 	Stat,
 	tick,
+	useNum,
 } from "./shared"
 
 // two-asset world: stocks and bonds (annual figures in %)
@@ -44,6 +43,7 @@ function mix(w: number, rho: number) {
 
 /** Lesson 4: portfolio curve of two assets, minimum variance point, tangency portfolio. */
 export function FrontierExplorer() {
+	const { num, pct } = useNum()
 	const [rho, setRho] = useState(0.2)
 	const [w, setW] = useState(40)
 	const curve = Array.from({ length: 101 }, (_, i) => mix(i / 100, rho))
@@ -166,6 +166,7 @@ export function FrontierExplorer() {
 
 /** Lesson 5: Security Market Line with an adjustable beta. */
 export function SecurityMarketLine() {
+	const { num, pct } = useNum()
 	const [beta, setBeta] = useState(1.2)
 	const rf = 2
 	const rm = 8
@@ -305,6 +306,7 @@ function bsCall(S: number, K: number, T: number, sigma: number) {
 
 /** Lesson 6: payoff at expiry for long call / long put, adjustable price at expiry. */
 export function OptionPayoff() {
+	const { num } = useNum()
 	const [kind, setKind] = useState<"call" | "put">("call")
 	const [price, setPrice] = useState(112)
 	const K = 100
@@ -396,6 +398,7 @@ export function OptionPayoff() {
 
 /** Lesson 6: call value today vs. intrinsic value, with Delta as slope. */
 export function DeltaCurve() {
+	const { num } = useNum()
 	const [S, setS] = useState(100)
 	const K = 100
 	const data = Array.from({ length: 41 }, (_, i) => {

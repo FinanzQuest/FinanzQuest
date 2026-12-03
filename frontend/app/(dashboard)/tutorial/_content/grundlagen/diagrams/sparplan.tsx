@@ -11,6 +11,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts"
+import { useFormatters } from "@/lib/use_formatters"
 import {
 	axisTick,
 	Controls,
@@ -40,6 +41,7 @@ function calcSparplan(monthly: number, rate: number, years: number) {
 }
 
 export function Sparplan() {
+	const { currencyFormat } = useFormatters()
 	const [monthly, setMonthly] = useState(100)
 	const [rate, setRate] = useState(7)
 	const [years, setYears] = useState(30)
@@ -56,17 +58,17 @@ export function Sparplan() {
 			<div className="flex flex-wrap gap-3">
 				<Stat
 					label={`Endwert nach ${years} Jahren`}
-					value={`${endValue.toLocaleString("de-DE")} €`}
+					value={currencyFormat.format(endValue)}
 					className="text-emerald-500"
 				/>
 				<Stat
 					label="Eigene Einzahlungen"
-					value={`${last.Eingezahlt.toLocaleString("de-DE")} €`}
+					value={currencyFormat.format(last.Eingezahlt)}
 					className="text-foreground/70"
 				/>
 				<Stat
 					label="Zinseszins-Gewinn"
-					value={`${last.Zinseszins.toLocaleString("de-DE")} €`}
+					value={currencyFormat.format(last.Zinseszins)}
 					className="text-blue-400"
 				/>
 			</div>
@@ -92,10 +94,7 @@ export function Sparplan() {
 					<Tooltip
 						contentStyle={tooltipStyle}
 						labelFormatter={v => `Nach ${v} Jahren`}
-						formatter={(v, name) => [
-							`${(v as number).toLocaleString("de-DE")} €`,
-							name,
-						]}
+						formatter={(v, name) => [currencyFormat.format(v as number), name]}
 					/>
 					<Legend wrapperStyle={legendStyle} />
 					<Bar

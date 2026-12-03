@@ -11,6 +11,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts"
+import { useFormatters } from "@/lib/use_formatters"
 import {
 	axisTick,
 	Controls,
@@ -45,6 +46,7 @@ function calcSparplan(startAge: number, monthlyRate: number, rate: number) {
 }
 
 export function FaktorZeit() {
+	const { currencyFormat } = useFormatters()
 	const [ageA, setAgeA] = useState(25)
 	const [ageB, setAgeB] = useState(35)
 	const [monthly, setMonthly] = useState(100)
@@ -75,7 +77,7 @@ export function FaktorZeit() {
 						Start mit {ageA}
 					</span>
 					<span className="text-xl font-bold text-emerald-500">
-						{endA.toLocaleString("de-DE")} €
+						{currencyFormat.format(endA)}
 					</span>
 					<span className="text-xs text-foreground/60">
 						{65 - ageA} Jahre Anlagezeit
@@ -86,7 +88,7 @@ export function FaktorZeit() {
 						Start mit {ageB}
 					</span>
 					<span className="text-xl font-bold text-foreground/70">
-						{endB.toLocaleString("de-DE")} €
+						{currencyFormat.format(endB)}
 					</span>
 					<span className="text-xs text-foreground/60">
 						{65 - ageB} Jahre Anlagezeit
@@ -123,7 +125,7 @@ export function FaktorZeit() {
 						contentStyle={tooltipStyle}
 						labelFormatter={v => `Alter ${v}`}
 						formatter={(v, name) => [
-							`${(v as number).toLocaleString("de-DE")} €`,
+							currencyFormat.format(v as number),
 							nameOf(name),
 						]}
 					/>
@@ -182,11 +184,11 @@ export function FaktorZeit() {
 				<p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm leading-relaxed text-emerald-700 dark:text-emerald-200">
 					{ageB - ageA} Jahre früher anfangen ergibt{" "}
 					<span className="font-semibold">
-						{(endA - endB).toLocaleString("de-DE")} € mehr
+						{currencyFormat.format(endA - endB)} mehr
 					</span>{" "}
 					- obwohl in diesem Zeitraum nur{" "}
-					{((ageB - ageA) * 12 * monthly).toLocaleString("de-DE")} € mehr
-					eingezahlt wurden. Den Rest erledigt der Zinseszins.
+					{currencyFormat.format((ageB - ageA) * 12 * monthly)} mehr eingezahlt
+					wurden. Den Rest erledigt der Zinseszins.
 				</p>
 			)}
 		</DiagramFrame>

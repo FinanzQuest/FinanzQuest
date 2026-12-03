@@ -11,10 +11,14 @@ import {
 } from "recharts"
 import type { OverlayKey } from "@/lib/data/overlays"
 import { BENCHMARKS, MOVING_AVERAGES, OVERLAY_COLOR } from "@/lib/data/overlays"
+import { useFormatters } from "@/lib/use_formatters"
 import { cn } from "@/lib/utils"
 
-const nf = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 })
-const fmt = (n: number) => nf.format(n)
+/** At most one decimal in the active locale ("1,5" / "1.5"). */
+function useFmt() {
+	const { fmtDecimal } = useFormatters()
+	return (n: number) => fmtDecimal(n) ?? ""
+}
 
 function Panel({ children }: { children: React.ReactNode }) {
 	return (
@@ -44,6 +48,7 @@ interface RangeProps {
 }
 
 function Range({ label, value, min, max, step, unit, onChange }: RangeProps) {
+	const fmt = useFmt()
 	const id = useId()
 	return (
 		<div className="flex flex-col gap-1">
@@ -70,6 +75,7 @@ function Range({ label, value, min, max, step, unit, onChange }: RangeProps) {
 /* ---------- Lektion 1: Gewinnmarge ---------- */
 
 export function MarginExplorer() {
+	const fmt = useFmt()
 	const [revenue, setRevenue] = useState(100)
 	const [profit, setProfit] = useState(12)
 	const p = Math.min(profit, revenue)
@@ -111,6 +117,7 @@ export function MarginExplorer() {
 /* ---------- Lektion 2: KGV-Rechner ---------- */
 
 export function KgvCalculator() {
+	const fmt = useFmt()
 	const [price, setPrice] = useState(100)
 	const [eps, setEps] = useState(5)
 	const kgv = price / eps
@@ -194,6 +201,7 @@ const AXIS = {
 /* ---------- Lektion 3: Volatilität ---------- */
 
 export function VolatilityCompare() {
+	const fmt = useFmt()
 	const data = useMemo(() => {
 		const calm = series(120, 100, 0.0005, 0.35, 1)
 		const wild = series(120, 100, 0.0005, 1.6, 2)
@@ -246,6 +254,7 @@ export function VolatilityCompare() {
 /* ---------- Lektion 3: Beta ---------- */
 
 export function BetaExplorer() {
+	const fmt = useFmt()
 	const [beta, setBeta] = useState(1.5)
 	const rows = useMemo(() => {
 		const market = [0, 2, -1, 3, -2, 4, -3, 2, 1, -4, 3, 0]
@@ -306,6 +315,7 @@ export function BetaExplorer() {
 /* ---------- Lektion 3: 52-Wochen-Spanne ---------- */
 
 export function RangeBar() {
+	const fmt = useFmt()
 	const [pos, setPos] = useState(70)
 	const low = 80
 	const high = 140
@@ -433,6 +443,7 @@ function sma(xs: number[], w: number): (number | null)[] {
 }
 
 export function OverlayDemo() {
+	const fmt = useFmt()
 	const [active, setActive] = useState<OverlayKey[]>(["ma100"])
 	const rows = useMemo(() => {
 		const asset = series(N, 100, 0.0006, 0.9, 4)

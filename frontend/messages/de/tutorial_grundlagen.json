@@ -1,1 +1,11 @@
-{}
+{
+	"ter": {
+		"etfCard": "ETF (TER 0,2 %)",
+		"fundCard": "Aktiver Fonds (TER 1,5 %)",
+		"etfLegend": "ETF (0,2 % TER)",
+		"fundLegend": "Aktiver Fonds (1,5 % TER)",
+		"yearsAxis": "Jahre",
+		"yearTooltip": "Jahr {year}",
+		"note": "Gleiche Rendite vor Kosten (7 %), Startkapital 10.000 €, Laufzeit 30 Jahre. Differenz: <strong>{difference}</strong> - allein durch den Kostenunterschied."
+	}
+}

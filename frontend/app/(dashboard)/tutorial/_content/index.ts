@@ -1,9 +1,13 @@
-import { lessonMetas } from "../_engine/catalog"
+import { defaultLocale, type Locale } from "@/i18n/locales"
+import { getLessonMeta } from "../_engine/catalog"
+import { lessonParityDiff } from "../_engine/lesson_parity"
 import type { LessonDef, PathId } from "../_engine/types"
 
 type PathModule = { lessons: Record<string, LessonDef> }
+type PathLoaders = Partial<Record<PathId, () => Promise<PathModule>>>
 
-const pathModules: Partial<Record<PathId, () => Promise<PathModule>>> = {
+/** German content: every path; the source of ids, steps and answer keys. */
+const dePaths: PathLoaders = {
 	grundlagen: () => import("./grundlagen"),
 	aktien: () => import("./aktien"),
 	etfs: () => import("./etfs"),
@@ -16,27 +20,49 @@ const pathModules: Partial<Record<PathId, () => Promise<PathModule>>> = {
 	"rohstoffe-vertiefung": () => import("./rohstoffe_vertiefung"),
 }
 
-/** lessonId -> dynamic import of that lesson's content. */
-export const lessonLoaders: Record<string, () => Promise<LessonDef>> =
-	Object.fromEntries(
-		lessonMetas.flatMap(meta => {
-			const load = pathModules[meta.pathId]
-			if (!load) return []
-			return [
-				[
-					meta.id,
-					async () => {
-						const lesson = (await load()).lessons[meta.id]
-						if (!lesson) throw new Error(`Missing lesson content: ${meta.id}`)
-						return lesson
-					},
-				],
-			]
-		})
-	)
+/**
+ * Translations: one line per path once `_content/<path>/<locale>/index.ts`
+ * exists, e.g. `grundlagen: () => import("./grundlagen/en"),`. Paths or
+ * lessons without a translation fall back to German.
+ */
+const translatedPaths: Record<Exclude<Locale, "de">, PathLoaders> = {
+	en: {},
+}
 
-export function loadLesson(lessonId: string): Promise<LessonDef> {
-	const loader = lessonLoaders[lessonId]
-	if (!loader) return Promise.reject(new Error(`Unknown lesson: ${lessonId}`))
-	return loader()
+async function lessonFrom(
+	load: (() => Promise<PathModule>) | undefined,
+	lessonId: string
+): Promise<LessonDef | undefined> {
+	return load ? (await load()).lessons[lessonId] : undefined
+}
+
+/** Lesson content in `locale`, or German when the path has no translation of it. */
+export async function loadLesson(
+	lessonId: string,
+	locale: Locale = defaultLocale
+): Promise<LessonDef> {
+	const meta = getLessonMeta(lessonId)
+	if (!meta || !dePaths[meta.pathId]) {
+		throw new Error(`Unknown lesson: ${lessonId}`)
+	}
+	const loadGerman = async () => {
+		const lesson = await lessonFrom(dePaths[meta.pathId], lessonId)
+		if (!lesson) throw new Error(`Missing lesson content: ${lessonId}`)
+		return lesson
+	}
+	const translated =
+		locale === "de"
+			? undefined
+			: await lessonFrom(translatedPaths[locale][meta.pathId], lessonId)
+	if (!translated) return loadGerman()
+
+	if (process.env.NODE_ENV !== "production") {
+		const diff = lessonParityDiff(await loadGerman(), translated)
+		if (diff.length > 0) {
+			console.error(
+				`[lesson parity] ${lessonId} (${locale}) does not match de:\n- ${diff.join("\n- ")}`
+			)
+		}
+	}
+	return translated
 }

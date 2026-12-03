@@ -24,14 +24,14 @@ import {
 	GRID,
 	Labeled,
 	NEUTRAL,
-	num,
-	pct,
 	Stat,
 	tick,
+	useNum,
 } from "./shared"
 
 /** Lesson 1: +r % then -r %: the arithmetic mean is 0, the wealth is not. */
 export function WealthPaths() {
+	const { num, pct } = useNum()
 	const [r, setR] = useState(30)
 	const up = 100 * (1 + r / 100)
 	const down = up * (1 - r / 100)
@@ -141,6 +141,7 @@ const BASE = buildBase(60)
 
 /** Lesson 2: scatter of two returns for an adjustable correlation. */
 export function CorrelationScatter() {
+	const { num } = useNum()
 	const [rho, setRho] = useState(0.6)
 	const k = Math.sqrt(1 - rho * rho)
 	const data = BASE.x.map((x, i) => ({
@@ -197,6 +198,7 @@ export function CorrelationScatter() {
 
 /** Lesson 3: Sharpe ratios of three funds. */
 export function SharpeBars() {
+	const { num } = useNum()
 	const rf = 2
 	const funds = [
 		{ n: "A", r: 8, s: 12 },
@@ -237,6 +239,7 @@ export function SharpeBars() {
 
 /** Lesson 3: asset return vs market return for an adjustable beta. */
 export function BetaLine() {
+	const { num, pct } = useNum()
 	const [beta, setBeta] = useState(1.5)
 	const data = [-10, -5, 0, 5, 10].map(m => ({ m, market: m, asset: beta * m }))
 	return (

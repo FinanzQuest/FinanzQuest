@@ -1,1 +1,11 @@
-{}
+{
+	"ter": {
+		"etfCard": "ETF (TER 0.2%)",
+		"fundCard": "Active fund (TER 1.5%)",
+		"etfLegend": "ETF (0.2% TER)",
+		"fundLegend": "Active fund (1.5% TER)",
+		"yearsAxis": "Years",
+		"yearTooltip": "Year {year}",
+		"note": "Same return before costs (7%), starting capital €10,000, 30 years. Difference: <strong>{difference}</strong> - purely from the difference in costs."
+	}
+}

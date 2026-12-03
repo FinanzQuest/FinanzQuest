@@ -203,6 +203,29 @@ function createFormatters(locale: Locale) {
 	const fmtInteger = (v: number | null | undefined) =>
 		finite(v) ? integerFormat.format(v) : null
 
+	const fixedFormats = new Map<string, Intl.NumberFormat>()
+	/**
+	 * Exactly `digits` fraction digits: (1.5, 2) -> "1,50"; "percent" takes a
+	 * ratio: (0.071, 1, "percent") -> "7,1 %".
+	 */
+	function fmtFixed(
+		v: number,
+		digits: number,
+		style: "decimal" | "percent" = "decimal"
+	): string {
+		const key = `${style}:${digits}`
+		let format = fixedFormats.get(key)
+		if (!format) {
+			format = Intl.NumberFormat(tag, {
+				style,
+				minimumFractionDigits: digits,
+				maximumFractionDigits: digits,
+			})
+			fixedFormats.set(key, format)
+		}
+		return format.format(v)
+	}
+
 	/** "2009-09-25" -> "25. September 2009" */
 	function fmtDate(iso: string | null | undefined) {
 		if (!iso) return null
@@ -398,6 +421,7 @@ function createFormatters(locale: Locale) {
 		fmtDecimal,
 		fmtDecimal2,
 		fmtInteger,
+		fmtFixed,
 		fmtDate,
 		relativeDayLabel,
 		formatDate,

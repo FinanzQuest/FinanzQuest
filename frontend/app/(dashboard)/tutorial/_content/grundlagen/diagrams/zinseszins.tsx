@@ -11,6 +11,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts"
+import { useFormatters } from "@/lib/use_formatters"
 import {
 	axisTick,
 	Controls,
@@ -33,6 +34,7 @@ const label = (v: unknown) =>
 	v === "mitZinseszins" ? "Mit Zinseszins" : "Ohne Zinseszins"
 
 export function Zinseszins() {
+	const { currencyFormat } = useFormatters()
 	const [startCapital, setStartCapital] = useState(1000)
 	const [rate, setRate] = useState(7)
 	const [years, setYears] = useState(30)
@@ -95,7 +97,7 @@ export function Zinseszins() {
 						contentStyle={tooltipStyle}
 						labelFormatter={v => `Jahr ${v}`}
 						formatter={(v, name) => [
-							`${(v as number).toLocaleString("de-DE")} €`,
+							currencyFormat.format(v as number),
 							label(name),
 						]}
 					/>
@@ -123,7 +125,7 @@ export function Zinseszins() {
 			<Controls>
 				<SliderField
 					label="Startkapital"
-					display={`${startCapital.toLocaleString("de-DE")} €`}
+					display={currencyFormat.format(startCapital)}
 					min={100}
 					max={10000}
 					step={100}

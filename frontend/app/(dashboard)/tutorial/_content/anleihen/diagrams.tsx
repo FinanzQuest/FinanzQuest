@@ -14,6 +14,7 @@ import {
 	YAxis,
 } from "recharts"
 import { Slider } from "@/components/ui/slider"
+import { useFormatters } from "@/lib/use_formatters"
 
 const GOOD = "#10b981"
 const BAD = "#f43f5e"
@@ -43,8 +44,11 @@ function Stat({ label, value }: { label: string; value: string }) {
 	)
 }
 
-const pct = (v: number, d = 1) =>
-	`${v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d })} %`
+/** Percent value (3 = 3 %) with exactly d decimals, active locale. */
+function usePct() {
+	const { fmtFixed } = useFormatters()
+	return (v: number, d = 1) => fmtFixed(v / 100, d, "percent")
+}
 
 /** Price in % of face value for a bond with annual coupon (in %) and market rate (in %). */
 export function bondPrice(coupon: number, years: number, rate: number): number {
@@ -68,6 +72,8 @@ function ytm(coupon: number, years: number, price: number): number {
 
 /** Lesson 1: cash-flow timeline of a 5-year bond, adjustable purchase price. */
 export function BondCashflow() {
+	const pct = usePct()
+	const { currencyFormat } = useFormatters()
 	const [price, setPrice] = useState(100)
 	const face = 1000
 	const coupon = 30
@@ -99,10 +105,7 @@ export function BondCashflow() {
 			</div>
 			<div className="mt-3 flex gap-3">
 				<Stat label="Kaufkurs" value={pct(price)} />
-				<Stat
-					label="Gewinn gesamt"
-					value={`${total.toLocaleString("de-DE")} €`}
-				/>
+				<Stat label="Gewinn gesamt" value={currencyFormat.format(total)} />
 				<Stat label="Rendite p. a." value={pct(y, 2)} />
 			</div>
 			<Slider
@@ -120,6 +123,8 @@ export function BondCashflow() {
 
 /** Lesson 2: price of a 10y 3% bond as a function of the market rate. */
 export function RatePriceCurve() {
+	const pct = usePct()
+	const { fmtDecimal } = useFormatters()
 	const [rate, setRate] = useState(3)
 	const data = Array.from({ length: 33 }, (_, i) => {
 		const r = i * 0.25
@@ -164,10 +169,7 @@ export function RatePriceCurve() {
 			</div>
 			<div className="mt-3 flex gap-3">
 				<Stat label="Marktzins" value={pct(rate)} />
-				<Stat
-					label="Kurs"
-					value={p.toLocaleString("de-DE", { maximumFractionDigits: 1 })}
-				/>
+				<Stat label="Kurs" value={fmtDecimal(p) ?? ""} />
 				<Stat label="Kursänderung" value={pct(diff)} />
 			</div>
 			<Slider
@@ -296,6 +298,7 @@ const BOND_WORST = -15
 
 /** Lesson 4: stock/bond mix, expected return vs. worst year (simplified). */
 export function MixSlider() {
+	const pct = usePct()
 	const [w, setW] = useState(60)
 	const at = (s: number) => ({
 		s,

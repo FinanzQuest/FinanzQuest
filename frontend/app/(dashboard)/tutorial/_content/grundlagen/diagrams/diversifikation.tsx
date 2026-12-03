@@ -12,6 +12,7 @@ import {
 	YAxis,
 } from "recharts"
 import { Button } from "@/components/ui/button"
+import { useFormatters } from "@/lib/use_formatters"
 import { axisTick, DiagramFrame, legendStyle, tooltipStyle } from "./shared"
 
 /** Seeded PRNG (mulberry32): the first render is deterministic, so the
@@ -100,6 +101,7 @@ export function EinzelVsViele() {
 }
 
 export function Diversifikation() {
+	const { currencyFormat } = useFormatters()
 	const [simData, setSimData] = useState(() => generateData(INITIAL_SEED))
 
 	// event handler: a fresh random seed is fine here (not during render)
@@ -151,10 +153,7 @@ export function Diversifikation() {
 					<Tooltip
 						contentStyle={tooltipStyle}
 						labelFormatter={v => `Monat ${v}`}
-						formatter={(v, name) => [
-							`${(v as number).toLocaleString("de-DE")} €`,
-							name,
-						]}
+						formatter={(v, name) => [currencyFormat.format(v as number), name]}
 					/>
 					<Legend wrapperStyle={legendStyle} />
 					<Line
