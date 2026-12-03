@@ -3,6 +3,7 @@
 // endpoint. The role is checked with the caller's own session (RLS-bound
 // server client), never with the service-role client.
 
+import { getTranslations } from "next-intl/server"
 import type { Client } from "@/database/custom_types"
 import { createClient as createAdminClient } from "@/utils/supabase/admin"
 import { createClient } from "@/utils/supabase/server"
@@ -15,9 +16,10 @@ export async function requireAdmin(): Promise<
 	const client = await createClient()
 	const { error, hasPermission } = await hasSpecialRoles(["admin"], client)
 	if (error || !hasPermission) {
+		const t = await getTranslations("admin")
 		return {
 			client: null,
-			error: { message: error?.message ?? "Could not verify permissions" },
+			error: { message: error?.message ?? t("actions.permissionUnverified") },
 		}
 	}
 	return { client, error: null }

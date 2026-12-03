@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import z from "zod"
 import { email, name, password } from "@/app/(auth)/signup/form_schema"
@@ -22,6 +23,7 @@ export function ChangePasswordForm({
 	onSubmit?: (user_id: string, password: string) => void
 	pending?: boolean
 }) {
+	const t = useTranslations("admin.forms")
 	const formSchema = z.object({
 		password: z.string().min(8).trim(),
 	})
@@ -44,7 +46,7 @@ export function ChangePasswordForm({
 					name="password"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Password</FormLabel>
+							<FormLabel>{t("password")}</FormLabel>
 							<FormControl>
 								<Input type="text" {...field} />
 							</FormControl>
@@ -53,7 +55,7 @@ export function ChangePasswordForm({
 					)}
 				/>
 				<Button type="submit" disabled={pending}>
-					Passwort ändern
+					{t("changePassword")}
 				</Button>
 			</form>
 		</Form>
@@ -68,10 +70,9 @@ export function BanForm({
 	onSubmit?: (user_id: string, duration: number) => void
 	pending?: boolean
 }) {
+	const t = useTranslations("admin.forms")
 	const formSchema = z.object({
-		duration: z.coerce
-			.number<number>({ error: "Bitte gib eine gültige Zahl ein" })
-			.min(1),
+		duration: z.coerce.number<number>({ error: t("invalidNumber") }).min(1),
 	})
 
 	const form = useForm<z.infer<typeof formSchema>>({
@@ -92,7 +93,7 @@ export function BanForm({
 					name="duration"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Sperrdauer (in Tagen)</FormLabel>
+							<FormLabel>{t("banDuration")}</FormLabel>
 							<FormControl>
 								<Input type="text" {...field} />
 							</FormControl>
@@ -101,7 +102,7 @@ export function BanForm({
 					)}
 				/>
 				<Button type="submit" variant="destructive" disabled={pending}>
-					Nutzer sperren
+					{t("banUser")}
 				</Button>
 			</form>
 		</Form>
@@ -121,8 +122,9 @@ export function EditUserForm({
 	) => void
 	pending?: boolean
 }) {
+	const t = useTranslations("admin.forms")
 	const formSchema = z.object({
-		user_name: z.string().trim().min(1, "Bitte gib einen Namen ein"),
+		user_name: z.string().trim().min(1, t("nameRequired")),
 		email,
 	})
 
@@ -142,7 +144,7 @@ export function EditUserForm({
 					name="user_name"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Name</FormLabel>
+							<FormLabel>{t("name")}</FormLabel>
 							<FormControl>
 								<Input type="text" {...field} />
 							</FormControl>
@@ -155,7 +157,7 @@ export function EditUserForm({
 					name="email"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>E-Mail</FormLabel>
+							<FormLabel>{t("email")}</FormLabel>
 							<FormControl>
 								<Input type="email" {...field} />
 							</FormControl>
@@ -164,7 +166,7 @@ export function EditUserForm({
 					)}
 				/>
 				<Button type="submit" disabled={pending}>
-					Speichern
+					{t("save")}
 				</Button>
 			</form>
 		</Form>
@@ -180,6 +182,7 @@ export function NewUserForm({
 		password: string
 	}) => void
 }) {
+	const t = useTranslations("admin.forms")
 	const formSchema = z.object({
 		user_name: name, // Weird focus bug when using name
 		email,
@@ -206,7 +209,7 @@ export function NewUserForm({
 					name="user_name"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Name</FormLabel>
+							<FormLabel>{t("name")}</FormLabel>
 							<FormControl>
 								<Input type="text" {...field} />
 							</FormControl>
@@ -219,7 +222,7 @@ export function NewUserForm({
 					name="email"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Email</FormLabel>
+							<FormLabel>{t("email")}</FormLabel>
 							<FormControl>
 								<Input type="email" {...field} />
 							</FormControl>
@@ -232,7 +235,7 @@ export function NewUserForm({
 					name="password"
 					render={({ field }) => (
 						<FormItem>
-							<FormLabel>Password</FormLabel>
+							<FormLabel>{t("password")}</FormLabel>
 							<FormControl>
 								<Input type="text" {...field} />
 							</FormControl>
@@ -240,7 +243,7 @@ export function NewUserForm({
 						</FormItem>
 					)}
 				/>
-				<Button type="submit">Nutzer erstellen</Button>
+				<Button type="submit">{t("createUser")}</Button>
 			</form>
 		</Form>
 	)

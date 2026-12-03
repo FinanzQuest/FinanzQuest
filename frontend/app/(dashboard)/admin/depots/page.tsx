@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server"
 import { ErrorCard } from "@/components/cards/cards"
 import { PageShell } from "@/components/page_shell"
 import { getServerClient } from "@/lib/auth"
@@ -9,22 +10,31 @@ export default async function Page({
 }: {
 	searchParams: Promise<{ user_id?: string }>
 }) {
+	const t = await getTranslations("admin")
 	const { user_id } = await searchParams
 	if (user_id !== undefined && !uuidString.safeParse(user_id).success) {
-		return <ErrorCard error={new Error("Ungültige Benutzer-ID")} />
+		return <ErrorCard error={new Error(t("errors.invalidUserId"))} />
 	}
 	const { depots, error, profile } = await dataFetcher(user_id)
 
-	if (error) return <ErrorCard error={error} />
+	if (error) {
+		return (
+			<ErrorCard
+				error={new Error(t("errors.detail", { message: error.message }))}
+			/>
+		)
+	}
 
 	return (
 		<PageShell className="gap-6 max-w-none">
 			<div>
 				{profile?.name && (
-					<div className="text-muted-foreground">Depots von</div>
+					<div className="text-muted-foreground">
+						{t("depots.page.depotsOf")}
+					</div>
 				)}
 				<h1 className="text-2xl font-bold tracking-tight">
-					{profile?.name ?? "Alle Depots"}
+					{profile?.name ?? t("depots.page.allDepots")}
 				</h1>
 			</div>
 			<DepotTable data={depots ?? []} />
