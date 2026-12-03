@@ -1,1 +1,48 @@
-{}
+{
+	"margin": {
+		"revenue": "Revenue",
+		"profit": "Profit",
+		"margin": "Profit margin",
+		"costs": "Costs"
+	},
+	"kgv": {
+		"cheap": "on the cheap side",
+		"average": "valued about average",
+		"expensive": "on the expensive side",
+		"price": "Stock price",
+		"eps": "Earnings per share",
+		"pe": "P/E ratio",
+		"earningsYield": "Earnings yield",
+		"summary": "You pay {years} years of earnings for the stock: {label}."
+	},
+	"volatility": {
+		"calm": "Calm stock (blue)",
+		"wild": "Wild stock (red)",
+		"note": "Sample data, not real. Both stocks start at 100 and have a similar trend, but very different volatility."
+	},
+	"beta": {
+		"label": "Stock beta",
+		"note": "Dashed: overall market. Orange: stock. At a beta of {beta} it moves about {beta} times as much as the market."
+	},
+	"rangeBar": {
+		"price": "Current price",
+		"low": "Low {value}",
+		"high": "High {value}",
+		"note": "The price is {above} of the way up the range from the yearly low and {below} below the yearly high."
+	},
+	"candle": {
+		"high": "High",
+		"open": "Open",
+		"close": "Close",
+		"low": "Low",
+		"up": "Price rose",
+		"down": "Price fell",
+		"aria": "Anatomy of a candle: wick, body, open, close",
+		"noteUp": "Green: the close is above the open.",
+		"noteDown": "Red: the close is below the open.",
+		"noteBody": "The body spans open to close, the wicks show the high and low."
+	},
+	"overlay": {
+		"note": "Black/white: sample stock. All lines start at 100, so you can see which did better. Sample data, not real."
+	}
+}
