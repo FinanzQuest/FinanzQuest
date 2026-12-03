@@ -62,6 +62,9 @@ jobs:
 
       - run: yarn install --immutable
 
+      - name: Lesson parity (translations vs German)
+        run: yarn check:lessons
+
       - name: Biome (lint + format)
         # version matches the $schema in biome.json
         run: npx --yes @biomejs/biome@2.6.8 ci .
