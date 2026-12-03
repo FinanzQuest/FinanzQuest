@@ -32,6 +32,7 @@ const translatedPaths: Record<Exclude<Locale, "de">, PathLoaders> = {
 		anleihen: () => import("./anleihen/en"),
 		etfs: () => import("./etfs/en"),
 		krypto: () => import("./krypto/en"),
+		"krypto-vertiefung": () => import("./krypto_vertiefung/en"),
 	},
 }
 
