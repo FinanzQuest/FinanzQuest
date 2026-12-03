@@ -22,12 +22,14 @@ const dePaths: PathLoaders = {
 
 /**
  * Translations: one line per path once `_content/<path>/<locale>/index.ts`
- * exists, e.g. `grundlagen: () => import("./grundlagen/en"),`. Paths or
+ * exists, e.g. `grundlagen: () => import("./grundlagen/en"),
+		rohstoffe: () => import("./rohstoffe/en"),`. Paths or
  * lessons without a translation fall back to German.
  */
 const translatedPaths: Record<Exclude<Locale, "de">, PathLoaders> = {
 	en: {
 		grundlagen: () => import("./grundlagen/en"),
+		rohstoffe: () => import("./rohstoffe/en"),
 	},
 }
 
